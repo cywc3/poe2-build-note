@@ -134,6 +134,26 @@ main{padding-block:20px 60px}
     .supw{display:flex;flex-direction:column;align-items:center;width:64px;text-align:center;font-size:11px;line-height:1.2;color:var(--mute)}
     .supw span{margin-top:4px}
     .supw.on span{color:var(--ink)}
+    .tr{display:block;font-size:10.5px;color:var(--mute);font-weight:500;line-height:1.3;margin-top:1px}
+    .nm .tr{display:inline;margin:0;font-size:11.5px}
+    .upg{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+    .upg h3{font-family:"Noto Sans KR",sans-serif;font-size:14.5px;color:var(--gold);margin-bottom:4px}
+    .upg .hint{margin-bottom:8px}
+    .upl{display:flex;flex-wrap:wrap;gap:6px;counter-reset:u;list-style:none;margin:0;padding:0}
+    .upl li{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:3px 10px 3px 3px;font-size:13px;counter-increment:u}
+    .upl li::before{content:counter(u);width:20px;height:20px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mute)}
+    .upl li img{width:24px;height:24px;object-fit:contain}
+    .upl li .lv{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+    .upl li.nx{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+    .upl li.nx::before{background:var(--gold);color:#1a1209;border-color:var(--gold)}
+    .upl li.no{border-style:dashed;color:#ff8a73}
+    .upl.sp li::before{content:"·";}
+    /* 접었다 폈다 */
+    .card>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
+    .card>h2.fold::after{content:"▾";font-size:14px;color:var(--mute);margin-left:auto;transition:transform .15s}
+    .card.closed>h2.fold::after{transform:rotate(-90deg)}
+    .card.closed>*:not(h2){display:none!important}
+    .card.closed{padding-block:12px}
     .req{font-size:13px;color:var(--mute);margin-top:10px}
     .req b{color:var(--ink)}
     </style>
@@ -142,6 +162,7 @@ main{padding-block:20px 60px}
       <p class="hint">젬을 누르면 장착/미장착이 바뀌어요. 큰 아이콘이 스킬 젬, 아래 작은 아이콘이 보조 젬. <span class="tag new">신규</span> 는 이전 구간에 없던 것.</p>
       <div class="skills" id="skills"></div>
       <div class="req" id="req"></div>
+      <div class="upg" id="upg"></div>
     </section>
 
     <style>
@@ -517,6 +538,7 @@ main{padding-block:20px 60px}
   <section class="card" style="margin-top:20px">
     <h2>스킬 · 보조 젬</h2>
     <p class="hint">가이드 구간의 스킬 순서대로. <span class="st ok">✓</span> 있음 · <span class="st tier">단계</span> 같은 젬인데 단계가 낮음 · <span class="st miss">없음</span></p>
+    <div class="upg" id="meUpg" style="margin:0 0 14px;border:0;padding:0"></div>
     <div class="cmp skg" id="meSkills"></div>
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="ghost" id="meSync">빌드 가이드 탭 장착 표시를 내 캐릭터로 맞추기</button><span class="small" id="meSyncMsg"></span></div>
   </section>
@@ -579,6 +601,44 @@ let D=null, ICON={}, stage=0, owned={}, store=null, saveT=null;
 const CATALOG=[{id:'infil-trap',name:'인필트레이터 · 덫',cls:'Infiltrator',weapon:'Trap',ready:true}];
 
 const ic=p=>p&&ICON[p]?ICON[p]:'';
+// 최소 젬 레벨(티어): gem_tiers.json (poe2db). 보조 젬 = 미가공 보조 젬 레벨, 스킬 젬 = 미가공 스킬 젬 레벨
+let TIER=null; const TL={};
+function tierOf(en,sup){ if(!TIER) return null; const k=String(en).toLowerCase();
+  if(!TL.ok){ for(const g of ['skill','support','spirit','granted']){ TL[g]=new Map(Object.entries(TIER[g]||{}).map(([a,b])=>[a.toLowerCase(),b])); } TL.ok=1; }
+  if(sup) return TL.support.has(k)?['보조젬',TL.support.get(k)]:null;
+  if(TL.skill.has(k)) return ['스킬젬',TL.skill.get(k)]; if(TL.spirit.has(k)) return ['정신젬',TL.spirit.get(k)];
+  if(TL.granted.has(k)) return [TL.granted.get(k)==='weapon'?'무기 스킬':'전직 스킬',null]; return null; }
+function tierTag(en,sup,cls){ const t=tierOf(en,sup); if(!t) return ''; return `<small class="tr">${t[1]==null?esc(t[0]):'최소 '+t[0]+' '+t[1]}</small>`; }
+// 스킬 젬 레벨 올리는 순서: 가이드에 따로 없어서 가이드 메모의 역할(주 피해 → 얼리기·노출 → 표식·저주 → 버프·이동) 기준으로 정함
+const UPG={
+  'lvl 1-5':['freezing-trap','ethereal-knives','viper-strike','frost-bomb','shroud'],
+  'lvl 6-14':['concussive-trap','freezing-trap','frost-bomb','thunderstorm','ethereal-knives','shroud','herald-of-ice'],
+  'lvl 15-30':['concussive-trap','freezing-trap','frost-bomb','freezing-mark','elemental-weakness','fire-trap','shroud','herald-of-ice'],
+  'lvl 31-51':['concussive-trap','freezing-trap','frost-bomb','freezing-mark','elemental-weakness','fire-trap','shroud','herald-of-ice','scrap-collector'],
+  'lvl 52+ concussive':['concussive-trap','freezing-trap','null-trap','frost-bomb','freezing-mark','elemental-weakness','shroud','herald-of-ice','scrap-collector'],
+  'lvl 90 Cluster traps':['cluster-trap','null-trap','despair','contingency-plan','shroud','ghost-dance','wind-dancer','scrap-collector'],
+};
+function renderUpg(si,el,C){
+  const raw=rawVariant(si), list=raw&&UPG[raw.title]; if(!list){ $(el).innerHTML=''; return; }
+  const v=stages()[si].v, inStage=new Map(v.gems.map(g=>[g.slug,g]));
+  const mine=new Map(); if(C) C.skills.forEach(s=>{ const k=norm(s.n); if(!mine.has(k)||mine.get(k)<(s.lv||0)) mine.set(k,s.lv||0); });
+  const rows=list.filter(sl=>inStage.has(sl)).map(sl=>{ const g=inStage.get(sl), en=g.en||g.n, t=tierOf(en,false); return {sl,g,en,kind:t?t[0]:'스킬젬',lv:C?mine.get(norm(en)):undefined}; });
+  const skill=rows.filter(r=>r.kind==='스킬젬'), spirit=rows.filter(r=>r.kind==='정신젬');
+  // 다음에 올릴 것: 순서대로 보면서 지금 가진 스킬 젬 최고 레벨보다 낮은 첫 번째 (없는 젬은 먼저 구하기)
+  let nx=-1; if(C){ const top=Math.max(0,...skill.map(r=>r.lv||0)); nx=skill.findIndex(r=>r.lv!=null&&r.lv<top); }
+  const li=(r,i,isSk)=>{ const icon=r.g.i&&!/BlankGem/.test(r.g.i)?r.g.i:r.g.si; const no=C&&r.lv==null;
+    return `<li class="${isSk&&i===nx?'nx':''} ${no?'no':''}">${img(icon,r.g.n)}<span>${esc(r.g.n)}${C?` <span class="lv">${no?'없음':'레벨 '+r.lv}</span>`:''}${tierTag(r.en,false)}</span></li>`; };
+  $(el).innerHTML=`<h3>스킬 젬 레벨 올리는 순서</h3><p class="hint">미가공 스킬 젬이 생기면 1번부터. 가이드에 따로 순서가 없어서 가이드 메모의 역할(주 피해 → 얼리기·노출 → 표식·저주 → 버프·이동) 기준으로 정했어요.${C&&nx>=0?` 금색이 지금 올릴 젬(가진 스킬 젬 중 가장 높은 레벨보다 낮은 첫 번째).`:''}</p>
+    <ol class="upl">${skill.map((r,i)=>li(r,i,true)).join('')}</ol>
+    ${spirit.length?`<p class="hint" style="margin:10px 0 6px">정신 젬 (미가공 정신 젬으로 따로 올려요)</p><ul class="upl sp">${spirit.map((r,i)=>li(r,i,false)).join('')}</ul>`:''}`;
+}
+// 카드 접기: 제목을 누르면 접고 펴고, 이 기기에 기억
+const FOLD=(()=>{ try{ return JSON.parse(localStorage.getItem('poe2app.fold')||'{}')||{}; }catch(_){ return {}; } })();
+function foldInit(){ document.querySelectorAll('section.card>h2').forEach(h=>{ const card=h.parentElement; const view=card.closest('[id^="v-"]'); const key=(view?view.id:'')+'|'+h.textContent.trim();
+  h.classList.add('fold'); h.setAttribute('role','button'); h.tabIndex=0; const set=c=>{ card.classList.toggle('closed',c); h.setAttribute('aria-expanded',String(!c)); };
+  set(!!FOLD[key]);
+  const tog=()=>{ const c=!card.classList.contains('closed'); set(c); if(c) FOLD[key]=1; else delete FOLD[key]; try{ localStorage.setItem('poe2app.fold',JSON.stringify(FOLD)); }catch(_){ } if(!c) requestAnimationFrame(()=>{ treeDraw(); }); };
+  h.addEventListener('click',tog); h.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(); } }); }); }
 const img=(p,alt)=>ic(p)?`<img src="${ic(p)}" alt="${esc(alt)}" loading="lazy">`:`<span aria-hidden="true" style="font-size:11px;color:var(--mute)">${esc(String(alt).slice(0,2))}</span>`;
 
 function stages(){ if(!D) return []; const [st,eg]=D.builds; return [...st.variants.map(v=>({b:st,v,kind:'스타터'})), ...eg.variants.map(v=>({b:eg,v,kind:'엔드게임'}))]; }
@@ -606,9 +666,10 @@ function renderGuide(){
     const isNew=prev&&!prevSkills.has(g.slug);
     return `<div class="sk">
       <button class="gem ${on?'on':''}" data-k="${esc(kSkill(g.slug))}" aria-pressed="${!!on}" aria-label="${esc(g.n)} 장착 토글">${img(g.i&&!/BlankGem/.test(g.i)?g.i:g.si,g.n)}<span class="ck">✓</span></button>
-      <div><div class="nm">${esc(g.n)} ${isNew?'<span class="tag new">신규</span>':''} ${g.ws?`<span class="tag ws">무기 ${g.ws==='set2'?'II':'I'} 세트</span>`:''}</div>
-      <div class="sups">${g.sup.map(u=>{const k=kSup(g.slug,u[0]); const o=owned[k]; const nw=prev&&!prevSup.has(g.slug+'|'+u[0]); return `<div class="supw ${o?'on':''}"><button class="gem sup ${o?'on':''}" data-k="${esc(k)}" aria-pressed="${!!o}" aria-label="${esc(sn(u))} 장착 토글">${img(u[1],sn(u))}<span class="ck">✓</span></button><span>${esc(sn(u))}${nw?' <b style="color:#ff8a73">•</b>':''}</span></div>`;}).join('')}</div></div>
+      <div><div class="nm">${esc(g.n)} ${tierTag(g.en||g.n,false,'nm')} ${isNew?'<span class="tag new">신규</span>':''} ${g.ws?`<span class="tag ws">무기 ${g.ws==='set2'?'II':'I'} 세트</span>`:''}</div>
+      <div class="sups">${g.sup.map(u=>{const k=kSup(g.slug,u[0]); const o=owned[k]; const nw=prev&&!prevSup.has(g.slug+'|'+u[0]); return `<div class="supw ${o?'on':''}"><button class="gem sup ${o?'on':''}" data-k="${esc(k)}" aria-pressed="${!!o}" aria-label="${esc(sn(u))} 장착 토글">${img(u[1],sn(u))}<span class="ck">✓</span></button><span>${esc(sn(u))}${nw?' <b style="color:#ff8a73">•</b>':''}${tierTag(gname(u[0]),true)}</span></div>`;}).join('')}</div></div>
     </div>`;}).join('');
+  renderUpg(stage,'#upg',null);
   const r=v.req||{}; $('#req').innerHTML=`젬 요구 능력치 — 힘 <b>${r.str??'-'}</b> · 민첩 <b>${r.dex??'-'}</b> · 지능 <b>${r.int??'-'}</b>`;
   // gear
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
@@ -1000,7 +1061,10 @@ function meTodo(si,S,T,G){
   else if(R.slice(0,3).some(r=>r<30)) add(3,`원소 저항 보강 — 지금 ${rs()} (${ar[1]} 기준)`,'캠페인은 최대치를 맞출 필요는 없어요(가이드 메모). 보스 속성에 맞는 저항 반지를 따로 챙겨 두면 좋아요.');
   const gMust=G.filter(x=>x.st==='must');
   gMust.forEach(x=>add(1,`${x.slot}: ★${x.mods.filter(m=>m.must&&m.st==='miss').map(m=>m.ko).join(', ')} 필요`,`가이드가 꼭 필요하다고 찍은 옵션이 없어요. 지금: ${x.it?itemKo(x.it):'비어 있음'}`));
-  S.rows.forEach((r,i)=>{ if(!r.best) add(i<3?1:2,`${r.g.n} 스킬 젬 넣기`,`가이드 이 구간 ${i+1}번째 스킬이에요${r.sups.length?' — 보조: '+r.sups.map(s=>s.ko).join(', '):''}.`); });
+  S.rows.forEach((r,i)=>{ if(r.best) return; const t=tierOf(r.g.en||r.g.n,false), kind=t?t[0]:'스킬젬', sup=r.sups.length?' — 보조: '+r.sups.map(s=>s.ko).join(', '):'';
+    if(kind==='무기 스킬') return;
+    if(kind==='전직 스킬') add(3,`${r.g.n} — 전직 노드로 얻는 스킬`,`전직 노드를 찍으면 생겨요${sup}.`);
+    else add(i<3?1:2,`${r.g.n} ${kind==='정신젬'?'정신 젬':'스킬 젬'} 넣기${t&&t[1]?' (최소 '+kind+' '+t[1]+')':''}`,`가이드 이 구간 ${i+1}번째 스킬이에요${sup}.`); });
   const missSup=[], tier=[];
   S.rows.forEach(r=>{ if(!r.best) return; r.sups.forEach(s=>{ if(s.st==='miss') missSup.push([r.g.n,s.ko]); else if(s.st==='tier') tier.push([r.g.n,s.have,s.ko]); }); });
   if(missSup.length) add(2,`보조 젬 ${missSup.length}개 추가 — ${missSup.slice(0,4).map(x=>x[0]+'에 '+x[1]).join(' · ')}${missSup.length>4?' 외':''}`,'빈 소켓이 있으면 바로 넣고, 없으면 해당 스킬 젬에 소켓을 늘려 주세요.');
@@ -1047,13 +1111,13 @@ function renderMe(){
   const kp=(t,a,b,extra)=>`<div class="kp"><small>${t}</small><b>${b?Math.round(a*100/b):0}%</b><small>${a} / ${b}${extra?' · '+extra:''}</small><div class="tk"><div class="fl" style="width:${b?a*100/b:0}%"></div></div></div>`;
   $('#meKpi').innerHTML=kp('스킬·보조 젬',skd,sk)+kp('패시브',T.done,T.total,`전직 ${T.ascP.filter(p=>p.ok).length}/${T.ascP.length}`)+kp('장비 옵션',gd,G.length);
   { const box=$('#meStages'), b=box.querySelector('[aria-pressed=true]'); if(b) box.scrollLeft=b.offsetLeft-box.offsetLeft-12; }
-  renderPlay(si);
+  renderPlay(si); renderUpg(si,'#meUpg',CH);
   const todo=meTodo(si,S,T,G);
   $('#meTodo').innerHTML=todo.length?todo.map(x=>`<li><span class="pr p${x.p}">${['','먼저','다음','여유 있을 때'][x.p]}</span><div><b>${esc(x.t)}</b><div class="why">${esc(x.why)}</div></div></li>`).join(''):'<li><span class="pr p3">완료</span><div><b>이 구간은 가이드대로 다 맞췄어요</b><div class="why">다음 구간을 눌러서 미리 준비할 걸 확인해 보세요.</div></div></li>';
   // 스킬
   $('#meSkills').innerHTML=S.rows.map(r=>{ const g=r.g; const icon=g.i&&!/BlankGem/.test(g.i)?g.i:g.si;
-    return `<div class="cs"><div class="hd">${img(icon,g.n)}<b>${esc(g.n)}</b>${r.best?`<span class="st ok">✓ 레벨 ${r.best.lv??'?'}</span>`:'<span class="st miss">없음</span>'}</div>
-      ${r.sups.length||r.extra.length?`<div class="sl2">${r.sups.map(s=>`<span class="sp ${s.st}">${img(s.icon,s.ko)}${esc(s.ko)}${s.st==='tier'?' (지금 '+esc(TR.tx.gem(s.have))+')':''}</span>`).join('')}${r.extra.map(x=>`<span class="sp x" title="가이드에 없는 보조">+ ${esc(TR.tx.gem(x))}</span>`).join('')}</div>`:''}</div>`; }).join('')
+    return `<div class="cs"><div class="hd">${img(icon,g.n)}<b>${esc(g.n)}</b>${tierTag(g.en||g.n,false,'nm')}${r.best?`<span class="st ok">✓ 레벨 ${r.best.lv??'?'}</span>`:'<span class="st miss">없음</span>'}</div>
+      ${r.sups.length||r.extra.length?`<div class="sl2">${r.sups.map(s=>`<span class="sp ${s.st}">${img(s.icon,s.ko)}<span>${esc(s.ko)}${s.st==='tier'?' (지금 '+esc(TR.tx.gem(s.have))+')':''}${tierTag(s.en,true)}</span></span>`).join('')}${r.extra.map(x=>`<span class="sp x" title="가이드에 없는 보조">+ ${esc(TR.tx.gem(x))}</span>`).join('')}</div>`:''}</div>`; }).join('')
     +(S.extraSkills.length?`<div class="cs"><div class="small">가이드 이 구간에 없는 내 스킬</div><div class="sl2">${S.extraSkills.map(s=>`<span class="sp x">${esc(TR.tx.gem(s.n))} ${s.lv?'· '+s.lv:''}${s.sup.length?' ('+s.sup.map(x=>esc(TR.tx.gem(x))).join(', ')+')':''}</span>`).join('')}</div></div>`:'');
   // 패시브 (자세한 건 지도로)
   const firstAsc=T.ascP.findIndex(p=>!p.ok), todoN=T.pri.filter(p=>!p.ok);
@@ -1208,7 +1272,8 @@ $('#tokSave').onclick=async()=>{ const v=$('#tokIn').value.trim(); if(!v){ $('#t
 
 async function boot(){
   try{ owned=JSON.parse(localStorage.getItem('poe2app.owned')||'{}')||{}; stage=+(localStorage.getItem('poe2app.stage')||0)||0; }catch(_){}
-  const [site,dict]=await Promise.all([siteRaw(),(await fetch('dict.json')).json()]);
+  const [site,dict,tiers]=await Promise.all([siteRaw(),(await fetch('dict.json')).json(),fetch('gem_tiers.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
+  TIER=tiers; foldInit();
   TR=POE2TR.make(dict); DICTJ=dict;
   const loc=localRaw(); const raw=loc&&newest(loc)>newest(site)?loc:site;
   $('#pickName').textContent=CATALOG[0].name;
