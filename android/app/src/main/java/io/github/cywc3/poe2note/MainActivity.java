@@ -9,6 +9,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Button;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.webkit.CookieManager;
 import android.provider.Settings;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -30,14 +36,16 @@ import java.util.ArrayDeque;
  * POE2 빌드 노트 안드로이드 앱: 사이트(https://cywc3.github.io/poe2-build-note/)를 그대로 띄움.
  * 화면·기능은 전부 웹에 있어서 웹을 고치면 앱도 바로 바뀜.
  * 앱이 하는 일: 바깥 링크 열기, 새 버전 설치, 그리고 데이터 수집 —
- * 안 보이는 브라우저 창(bot)으로 mobalytics·poe.ninja 페이지를 실제로 열고, 웹이 넘겨준 수집 스크립트(collect/*.js)를 그 페이지 안에서 실행해 결과를 웹에 돌려줌.
+ * 안 보이는 브라우저 창(bot)으로 mobalytics·poe.ninja·카카오 거래소 페이지를 실제로 열고, 웹이 넘겨준 수집 스크립트(collect/*.js)를 그 페이지 안에서 실행해 결과를 웹에 돌려줌.
+ * 카카오 거래소는 로그인과 사람 확인이 필요해서, 사용자가 직접 하는 로그인 창(openLogin)을 띄움. 쿠키는 모든 창이 같이 씀.
  */
 public class MainActivity extends Activity {
     static final String HOME = "https://cywc3.github.io/poe2-build-note/";
     static final String SITE = "https://cywc3.github.io/poe2-build-note";
     static final String RELEASES = "https://github.com/cywc3/poe2-build-note/releases/download/";
 
-    WebView web, bot;
+    WebView web, bot, login;
+    LinearLayout loginBox;
     SwipeRefreshLayout swipe;
     final Handler ui = new Handler(Looper.getMainLooper());
     final ArrayDeque<Job> jobs = new ArrayDeque<>();
@@ -92,6 +100,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (loginBox != null) {
+            if (login.canGoBack()) login.goBack(); else closeLogin();
+            return;
+        }
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
@@ -116,7 +128,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
-        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(bot, true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(bot, true);
         bot.addJavascriptInterface(new BotBridge(), "PoeBot");
         bot.setWebViewClient(new WebViewClient() {
             @Override
@@ -133,7 +145,7 @@ public class MainActivity extends Activity {
     void inject(Job j) {
         if (j != cur || j.done) return;
         String id = JSONObject.quote(j.id);
-        String js = "(async()=>{try{"
+        String js = "(async()=>{const __JOB=" + id + ";try{"
                 + "for(let i=0;i<40&&/just a moment|잠시만|attention required/i.test(document.title);i++) await new Promise(r=>setTimeout(r,500));"
                 + "const r=await (async()=>{" + j.script + "\n})();"
                 + "PoeBot.done(" + id + ",true,typeof r==='string'?r:JSON.stringify(r));"
@@ -169,6 +181,77 @@ public class MainActivity extends Activity {
         public void done(String id, boolean ok, String payload) {
             ui.post(() -> finish(id, ok, payload));
         }
+
+        /** 중간 결과 (거래소 검색은 칸마다 바로바로 보여줌) */
+        @JavascriptInterface
+        public void progress(String id, String payload) {
+            ui.post(() -> {
+                Job j = cur;
+                if (j == null || j.done || !j.id.equals(id)) return;
+                ui.removeCallbacks(j.timer);
+                ui.postDelayed(j.timer, j.timeout); // 진행 중이면 시간 제한을 다시 셈
+                web.evaluateJavascript("window.poe2Progress && window.poe2Progress(" + JSONObject.quote(id) + "," + JSONObject.quote(payload == null ? "" : payload) + ")", null);
+            });
+        }
+    }
+
+    /** 사용자가 직접 로그인·사람 확인을 하는 창 (카카오 거래소). 위에 안내와 '완료' 버튼 */
+    void openLogin(String url) {
+        if (loginBox != null) { login.loadUrl(url); return; }
+        loginBox = new LinearLayout(this);
+        loginBox.setOrientation(LinearLayout.VERTICAL);
+        loginBox.setBackgroundColor(Color.parseColor("#100D0B"));
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = (int) (12 * getResources().getDisplayMetrics().density);
+        bar.setPadding(pad, pad, pad, pad);
+        TextView tv = new TextView(this);
+        tv.setText("카카오 거래소 · 로그인·사람 확인은 직접 해 주세요. 다 되면 '완료'");
+        tv.setTextColor(Color.parseColor("#ECE2D0"));
+        tv.setTextSize(14);
+        bar.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button done = new Button(this);
+        done.setText("완료");
+        done.setOnClickListener(v -> closeLogin());
+        bar.addView(done);
+        loginBox.addView(bar);
+        login = new WebView(this);
+        WebSettings s = login.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(login, true);
+        login.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                String u = req.getUrl().toString();
+                if (u.startsWith("http://") || u.startsWith("https://")) return false;
+                // 카카오톡으로 로그인 등 앱 연결 주소
+                try {
+                    Intent it = u.startsWith("intent:") ? Intent.parseUri(u, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, Uri.parse(u));
+                    try { startActivity(it); }
+                    catch (Exception e) {
+                        String fb = it.getStringExtra("browser_fallback_url");
+                        if (fb != null) view.loadUrl(fb);
+                    }
+                } catch (Exception ignored) { }
+                return true;
+            }
+        });
+        loginBox.addView(login, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        ((FrameLayout) swipe.getParent()).addView(loginBox, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        login.loadUrl(url);
+    }
+
+    void closeLogin() {
+        if (loginBox == null) return;
+        CookieManager.getInstance().flush();
+        ((FrameLayout) loginBox.getParent()).removeView(loginBox);
+        login.destroy();
+        login = null;
+        loginBox = null;
+        web.evaluateJavascript("window.poe2LoginDone && window.poe2LoginDone()", null);
     }
 
     void updState(String st, String v) {
@@ -274,13 +357,19 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public void scrape(String id, String url, String script, int timeoutMs) {
-            if (url == null || !(url.startsWith("https://mobalytics.gg/") || url.startsWith("https://poe.ninja/"))) {
+            if (url == null || !(url.startsWith("https://mobalytics.gg/") || url.startsWith("https://poe.ninja/") || url.startsWith("https://poe.kakaogames.com/"))) {
                 ui.post(() -> web.evaluateJavascript("window.poe2Scraped && window.poe2Scraped(" + JSONObject.quote(id) + ",false,'허용되지 않은 주소')", null));
                 return;
             }
             Job j = new Job();
-            j.id = id; j.url = url; j.script = script; j.timeout = Math.max(10000, Math.min(timeoutMs, 180000));
+            j.id = id; j.url = url; j.script = script; j.timeout = Math.max(10000, Math.min(timeoutMs, 300000));
             ui.post(() -> { jobs.add(j); nextJob(); });
+        }
+
+        /** 카카오 거래소 로그인 창 열기 (사용자가 직접 로그인·사람 확인) */
+        @JavascriptInterface
+        public void openLogin(String url) {
+            if (url != null && url.startsWith("https://poe.kakaogames.com/")) ui.post(() -> MainActivity.this.openLogin(url));
         }
 
         @JavascriptInterface

@@ -16,7 +16,9 @@ function extract(state, url) {
   const cv = d.content.find(c => c.__typename === 'NgfDocumentCmWidgetContentVariantsV1');
   const titles = {}, descs = {};
   (cv ? cv.data.childrenVariants : []).forEach(v => { titles[v.id] = v.title.replace(/\s+/g, ' ').trim(); const dv = v.description && v.description.value; descs[v.id] = dv ? txt(dv.root).trim() : ''; });
-  const item = ci => ci && ci.commonItem ? { n: ci.commonItem.name, ...(ci.commonItem.isUnique ? { u: true } : {}), i: ic(ci.commonItem.iconURL), m: (ci.commonItem.explicitDescriptions || []).map(e => (e.mustHave ? '!' : '') + e.description) } : null;
+  const tq = c => { try { const q = c.poe2TradeRequest && c.poe2TradeRequest.query; return q ? JSON.parse(q) : undefined; } catch (e) { return undefined; } };
+  // q: 가이드가 정한 이 칸의 거래소 검색 조건 (필수 옵션·최소 수치)
+  const item = ci => ci && ci.commonItem ? { n: ci.commonItem.name, ...(ci.commonItem.isUnique ? { u: true } : {}), i: ic(ci.commonItem.iconURL), m: (ci.commonItem.explicitDescriptions || []).map(e => (e.mustHave ? '!' : '') + e.description), ...(tq(ci.commonItem) ? { q: tq(ci.commonItem) } : {}) } : null;
   const slot = x => { if (!x) return null; if (x.commonItem) return item(x); if ('set1' in x || 'set2' in x) return { set1: item(x.set1), set2: item(x.set2) }; return null; };
   const variants = d.data.buildVariants.values.map(v => {
     const eq = {};
