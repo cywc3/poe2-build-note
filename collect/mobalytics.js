@@ -1,0 +1,57 @@
+// 폰 앱의 숨은 브라우저가 mobalytics.gg 페이지 안에서 실행하는 수집 스크립트 (async 함수 본문).
+// ARGS = { urls: [스타터 주소, 엔드게임 주소], known: [이미 가진 아이콘 경로...] }
+// 돌려주는 값: { builds: [...], icons: { '~경로': dataURL } }  — 원본(영어) 그대로, 한글 변환은 웹(tr.js)이 함
+const CDN = 'https://cdn.mobalytics.gg/assets/poe-2/images/game/';
+const ic = u => u ? u.replace(CDN, '~') : u;
+const txt = n => !n ? '' : (n.text || '') + (n.children || []).map(txt).join('') + (['paragraph', 'listitem', 'heading'].includes(n.type) ? '\n' : '');
+const NOW = new Date().toISOString();
+
+function extract(state, url) {
+  let d = null;
+  for (const q of state.poe2State.apollo.graphqlV2.queries) {
+    try { const D = q.state.data[0].game.documents; const x = (D.userGeneratedDocumentBySlugifiedName || D.userGeneratedDocumentBySlug || {}).data; if (x) d = x; } catch (e) { }
+  }
+  if (!d) throw new Error('빌드 데이터 없음: ' + url);
+  const cv = d.content.find(c => c.__typename === 'NgfDocumentCmWidgetContentVariantsV1');
+  const titles = {}, descs = {};
+  (cv ? cv.data.childrenVariants : []).forEach(v => { titles[v.id] = v.title.replace(/\s+/g, ' ').trim(); const dv = v.description && v.description.value; descs[v.id] = dv ? txt(dv.root).trim() : ''; });
+  const item = ci => ci && ci.commonItem ? { n: ci.commonItem.name, ...(ci.commonItem.isUnique ? { u: true } : {}), i: ic(ci.commonItem.iconURL), m: (ci.commonItem.explicitDescriptions || []).map(e => (e.mustHave ? '!' : '') + e.description) } : null;
+  const slot = x => { if (!x) return null; if (x.commonItem) return item(x); if ('set1' in x || 'set2' in x) return { set1: item(x.set1), set2: item(x.set2) }; return null; };
+  const variants = d.data.buildVariants.values.map(v => {
+    const eq = {};
+    for (const k of Object.keys(v.equipment || {})) { if (k === 'priorityList' || k === 'chakras') continue; const s = slot(v.equipment[k]); if (s) eq[k] = s; }
+    const gems = ((v.skillGems && v.skillGems.gems) || []).map(g => { const a = g.activeSkill || {}; const e = { slug: a.gemSlug, n: a.name, i: ic(a.gemIconURL), si: ic(a.iconURL), sup: (g.subSkills || []).map(s => [s.gemSlug, ic(s.iconURL)]) }; if (g.weaponSet) e.ws = g.weaponSet; return e; });
+    const tree = {};
+    for (const [k, t] of Object.entries(v.passiveTree || {})) {
+      if (t && !Array.isArray(t) && t.selectedSlugs != null) tree[k] = { nodes: t.selectedSlugs.map(s => +String(s).replace('node-', '')), pri: (t.priorityList || []).map(p => [+String(p.slug).replace('node-', ''), p.name, p.type, ic(p.iconURL)]) };
+      else if (t != null && JSON.stringify(t) !== '[]' && JSON.stringify(t) !== '{}') tree[k] = t;
+    }
+    return { id: v.id, title: titles[v.id] || v.id, ...(descs[v.id] ? { desc: descs[v.id] } : {}), eq, gems, req: v.skillGems && v.skillGems.gemRequirements, tree };
+  });
+  const rich = d.content.filter(c => /RichText/.test(c.__typename)).map(c => { const v = c.data.simplifiedContent || c.data.content || c.data.contentV2; const r = v && (v.value !== undefined ? v.value : v); return { t: c.data.title, x: r && r.root ? txt(r.root).trim() : '' }; }).filter(x => x.x);
+  return { id: d.id, slug: d.slugifiedName, name: d.data.name, author: d.author.name, updated: d.updatedAt, fav: d.favorites && d.favorites.favoritesCount, tags: d.tags.data.map(t => t.groupSlug + ':' + t.name), variants, rich, url, fetched: NOW };
+}
+
+async function page(url) {
+  const h = await fetch(url, { credentials: 'include' }).then(r => { if (!r.ok) throw new Error(url + ' HTTP ' + r.status); return r.text(); });
+  const m = h.match(/window\.__PRELOADED_STATE__=(\{.*?\});?<\/script>/s);
+  if (!m) throw new Error('페이지에 빌드 데이터가 없어요: ' + url);
+  return extract(JSON.parse(m[1]), url);
+}
+
+async function icon(p) {
+  const b = await fetch(CDN + p.slice(1)).then(r => r.blob());
+  const bm = await createImageBitmap(b);
+  const s = Math.min(1, 72 / Math.max(bm.width, bm.height));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width * s)); c.height = Math.max(1, Math.round(bm.height * s));
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.85);
+}
+
+const builds = [];
+for (const u of ARGS.urls) builds.push(await page(u));
+const known = new Set(ARGS.known || []);
+const need = new Set(); JSON.stringify(builds).replace(/"(~[^"]+)"/g, (_, p) => { if (!known.has(p)) need.add(p); return ''; });
+const icons = {};
+await Promise.all([...need].map(async p => { try { icons[p] = await icon(p); } catch (e) { } }));
+return { builds, icons };
