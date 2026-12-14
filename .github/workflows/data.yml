@@ -2,13 +2,9 @@
 # 매일 아침 6시쯤(한국 시간) 한 번 + 앱의 '지금 갱신' 버튼(또는 Actions 화면의 Run workflow)으로 바로 실행.
 # 웹만 바뀌므로 Pages에 바로 반영되고, 앱도 다시 열거나 새로고침하면 새 데이터가 보임 (새 APK는 안 나옴).
 name: 데이터 갱신
+# 주의: GitHub 서버(데이터 센터 IP)는 두 사이트가 403으로 막아서 지금은 자동 예약을 꺼 둠. 수동 실행만 남김.
 on:
-  schedule:
-    - cron: '7 21 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['tools/update_data.py', 'tools/translate.py', '.github/workflows/data.yml']
 permissions:
   contents: write
 concurrency:
