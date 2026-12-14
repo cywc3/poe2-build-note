@@ -90,7 +90,7 @@ def tnode(n):
 TITLES={'lvl 1-5':'레벨 1-5','lvl 6-14':'레벨 6-14','lvl 15-30':'레벨 15-30','lvl 31-51':'레벨 31-51','lvl 52+ concussive':'레벨 52+ (진탕 덫)','lvl 90 Cluster traps':'레벨 90 (집속 덫)'}
 for b in B['builds']:
     for v in b['variants']:
-        v['title']=TITLES.get(v['title'],v['title'])
+        v['title']=TITLES.get(v['title']) or re.sub(r'^lvl\s*','레벨 ',v['title'],flags=re.I)
         for k,x in v['eq'].items():
             if 'set1' in x or 'set2' in x:
                 titem(x.get('set1')); titem(x.get('set2'))
@@ -101,13 +101,19 @@ for b in B['builds']:
         for t in v['tree'].values():
             if isinstance(t,dict) and 'pri' in t:
                 t['pri']=[[p[0],tnode(p[1]),p[2],p[3]] for p in t['pri']]
-B['builds'][0]['nameKo']='Fubgun 쉐도우 레벨링 가이드'
-B['builds'][0]['url']='https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide'
-B['builds'][1]['url']='https://mobalytics.gg/poe-2/builds/fubgun-shadow-endgame-build-guide'
-B['builds'][1]['nameKo']='Fubgun 쉐도우 엔드게임 가이드'
-B['builds'][0]['variants'][0]['desc']='위의 레벨 구간을 따라 캠페인을 진행하세요. 장비 옵션 외에 젬·패시브 트리·플레이 방식 메모는 구간마다 바뀝니다.'
-B['builds'][1]['variants'][0]['desc']='이 빌드는 전직 포인트 6개가 있어야 제대로 돌아갑니다. 그 전까지는 레벨링 구성을 유지하세요.'
-B['builds'][0]['rich']=[]; B['builds'][1]['rich']=[{'t':'개요','x':'Fubgun의 쉐도우 엔드게임 가이드입니다. 레벨링은 레벨링 가이드를 따르세요.'}]
+# 빌드 이름·메모 한글화: 원문이 알고 있는 문장과 같을 때만 바꿈 (작성자가 고치면 원문 그대로 둠)
+NAMES={'[1.0] Shadow leveling Guide by Fubgun':'Fubgun 쉐도우 레벨링 가이드','[1.0] Fubgun Shadow Endgame Guide':'Fubgun 쉐도우 엔드게임 가이드'}
+NOTES={
+ 'Follow the level variants above as you progress throughout the campaign, notes outside of gear stats will change below (gems/passive skill tree/playstyle).':'위의 레벨 구간을 따라 캠페인을 진행하세요. 장비 옵션 외에 젬·패시브 트리·플레이 방식 메모는 구간마다 바뀝니다.',
+ 'You need 6 ascendancy points to play this build, stick with /, until you get':'이 빌드는 전직 포인트 6개가 있어야 제대로 돌아갑니다. 그 전까지는 레벨링 구성을 유지하세요.',
+}
+RICH={'This is my endgame guide for shadow. \nLeveling Guide: https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide':'Fubgun의 쉐도우 엔드게임 가이드입니다. 레벨링은 레벨링 가이드를 따르세요.'}
+for b in B['builds']:
+    b['nameKo']=NAMES.get(b['name'], re.sub(r'^\[[\d.]+\]\s*','',b['name']))
+    for v in b['variants']:
+        if v.get('desc') in NOTES: v['desc']=NOTES[v['desc']]
+    b['rich']=[{'t':'개요','x':RICH[r['x']]} if r['x'] in RICH else r for r in b.get('rich',[]) if r['t']!='Build Overview' or r['x'] in RICH]
+
 # meta
 WM={'Trap':'덫','Dual Dagger':'쌍단검','Bow / Quiver':'활 / 화살통','Dagger':'단검','Crossbow':'쇠뇌','Bow':'활','Two Handed Sword':'양손 검','Staff':'지팡이','Quarterstaff':'육척봉','Spear':'창','Two Handed Mace':'양손 철퇴','Sceptre':'셉터','Wand':'마법봉','Flail':'도리깨'}
 def tdim(rows,f): return [[f(r[0]),r[1]] for r in rows]
