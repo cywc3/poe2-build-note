@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘 앞 그림: 만화책 뷰어·짬 나면과 같은 비율의 12도 기운 둥근 네모, 가운데 P(POE2) 글자는 뚫려서 바탕색이 보임 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="12">
+        <path
+            android:fillColor="#24080E"
+            android:fillType="evenOdd"
+            android:pathData="M43.6,35 L64.4,35 A8.6,8.6 0 0 1 73,43.6 L73,64.4 A8.6,8.6 0 0 1 64.4,73 L43.6,73 A8.6,8.6 0 0 1 35,64.4 L35,43.6 A8.6,8.6 0 0 1 43.6,35 Z M44.5,44 L56.5,44 A7,7 0 0 1 63.5,51 A7,7 0 0 1 56.5,58 L50,58 L50,64 L44.5,64 Z M50,48.5 L56,48.5 A2.5,2.5 0 0 1 58.5,51 A2.5,2.5 0 0 1 56,53.5 L50,53.5 Z" />
+    </group>
+</vector>
