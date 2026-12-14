@@ -1443,6 +1443,18 @@ async function boot(){
       try{ await collectBuild(id,true); }catch(e){ console.warn('내 빌드 갱신 실패',id,e); } }
   },1500);
 }
+/* 앱의 '당겨서 새로고침': 창이 열려 있거나, 안쪽 목록·표·패시브 지도를 만지는 중이면 끔 */
+(()=>{ const A=window.Poe2App; if(!A||!A.setPull) return; let last=null;
+  const set=v=>{ if(v!==last){ last=v; try{ A.setPull(v); }catch(_){} } };
+  const dlgOpen=()=>!!document.querySelector('dialog[open]');
+  const scrolledUp=el=>{ for(;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){
+      if(el.tagName==='CANVAS'||el.id==='tmapBody') return true;
+      const cs=getComputedStyle(el); if(/(auto|scroll)/.test(cs.overflowY+cs.overflowX)&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)) return true; }
+    return false; };
+  document.addEventListener('touchstart',e=>set(!dlgOpen()&&!scrolledUp(e.target)),{capture:true,passive:true});
+  document.addEventListener('touchend',()=>set(!dlgOpen()),{capture:true,passive:true});
+  new MutationObserver(()=>set(!dlgOpen())).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+})();
 boot().catch(e=>{ $('#gTitle').textContent='데이터를 불러오지 못했어요'; $('#gSub').textContent=String(e); });
 }
 </script>

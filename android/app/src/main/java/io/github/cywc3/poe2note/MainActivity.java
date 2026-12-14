@@ -47,6 +47,8 @@ public class MainActivity extends Activity {
     WebView web, bot, login;
     LinearLayout loginBox;
     SwipeRefreshLayout swipe;
+    // 웹이 알려 줌: 창이 열려 있거나 안쪽 목록이 스크롤 중이면 당겨서 새로고침 끔
+    volatile boolean pullOk = true;
     final Handler ui = new Handler(Looper.getMainLooper());
     final ArrayDeque<Job> jobs = new ArrayDeque<>();
     Job cur;
@@ -66,7 +68,7 @@ public class MainActivity extends Activity {
         swipe = new SwipeRefreshLayout(this);
         swipe.addView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         swipe.setColorSchemeColors(0xFFD4A752);
-        swipe.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0);
+        swipe.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0 || !pullOk);
         swipe.setOnRefreshListener(() -> web.reload());
         FrameLayout root = new FrameLayout(this);
         root.addView(swipe, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -342,6 +344,9 @@ public class MainActivity extends Activity {
 
     /** 웹(index.html)에서 window.Poe2App 으로 부르는 기능 */
     class Bridge {
+        @JavascriptInterface
+        public void setPull(boolean ok) { pullOk = ok; }
+
         /** 앱 버전 번호 (Releases 의 app-v1.0.N 의 N 과 같음) */
         @JavascriptInterface
         public int versionCode() {
