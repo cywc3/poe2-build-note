@@ -37,6 +37,19 @@ header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px soli
 .gem .od{position:absolute;top:-6px;left:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--panel);z-index:2;pointer-events:none;font-family:"Noto Sans KR",sans-serif}
 .gem.sup .od{min-width:18px;height:18px;line-height:18px;font-size:11px;top:-5px;left:-5px}
 .gem.on .od{display:none}
+.gem{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#meSkills [data-en]{cursor:pointer}
+#gemDlg{max-width:480px}
+#gemDlg .gh{display:flex;gap:12px;align-items:center}
+#gemDlg .gh img{width:56px;height:56px;object-fit:contain;flex:none}
+#gemDlg .gh b{font-size:19px;color:var(--gem);display:block}
+#gemDlg .gt{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#gemDlg .gt span{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--mute)}
+#gemDlg .gd{margin-top:12px;font-size:15px;line-height:1.7;color:var(--ink)}
+#gemDlg .gm{margin-top:10px;font-size:13px;color:var(--mute);display:grid;gap:3px}
+#gemDlg .gm b{color:var(--ink)}
+#gemDlg .gl{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#gemDlg .gl a{color:var(--gold);font-size:14px}
 .imp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
 .imp .ghost{margin:0;position:relative}
 .imp label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);cursor:pointer;min-height:40px}
@@ -169,7 +182,7 @@ main{padding-block:20px 60px}
     </style>
     <section class="card">
       <h2>스킬 · 보조 젬</h2>
-      <p class="hint">젬을 누르면 장착/미장착이 바뀌어요. 큰 아이콘이 스킬 젬, 아래 작은 아이콘이 보조 젬. <span class="tag new">신규</span> 는 이전 구간에 없던 것.</p>
+      <p class="hint">젬을 누르면 장착/미장착이 바뀌어요. <b style="color:var(--ink)">길게 누르면 젬 설명</b>이 나와요. 큰 아이콘이 스킬 젬, 아래 작은 아이콘이 보조 젬. <span class="tag new">신규</span> 는 이전 구간에 없던 것.</p>
       <div class="im" id="skillsLeft" style="font-size:13px;color:#ff8a73;margin-bottom:6px"></div>
       <div class="imp"><button class="ghost" id="gImport">⇣ 내 캐릭터에서 가져오기</button><label><input type="checkbox" id="gAuto"> 자동 동기화</label><div class="im" id="gImpMsg"></div></div>
       <div class="skills" id="skills"></div>
@@ -625,6 +638,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <button class="ghost" id="pickClose" style="margin-top:10px">닫기</button>
 </dialog>
 
+<dialog id="gemDlg" aria-label="젬 설명">
+  <div class="gh"><img id="gdIcon" alt=""><div><b id="gdName"></b><div class="gt" id="gdTags"></div></div></div>
+  <div class="gd" id="gdDesc"></div>
+  <div class="gm" id="gdMeta"></div>
+  <div class="gl"><a id="gdLink" target="_blank" rel="noopener">poe2db에서 자세히 (수치·레벨별) ↗</a></div>
+  <button class="ghost" id="gdClose" style="margin-top:12px;width:100%">닫기</button>
+</dialog>
 <script src="tr.js"></script>
 <script>
 {
@@ -708,9 +728,9 @@ function renderGuide(){
     const on=owned[kSkill(g.slug)];
     const isNew=prev&&!prevSkills.has(g.slug);
     return `<div class="sk">
-      <button class="gem ${on?'on':''}" data-k="${esc(kSkill(g.slug))}" aria-pressed="${!!on}" aria-label="${esc(g.n)} 장착 토글">${img(g.i&&!/BlankGem/.test(g.i)?g.i:g.si,g.n)}<span class="ck">✓</span></button>
+      <button class="gem ${on?'on':''}" data-k="${esc(kSkill(g.slug))}" data-en="${esc(g.en||g.n)}" aria-pressed="${!!on}" aria-label="${esc(g.n)} 장착 토글">${img(g.i&&!/BlankGem/.test(g.i)?g.i:g.si,g.n)}<span class="ck">✓</span></button>
       <div><div class="nm">${esc(g.n)} ${tierTag(g.en||g.n,false,'nm')} ${isNew?'<span class="tag new">신규</span>':''} ${g.ws?`<span class="tag ws">무기 ${g.ws==='set2'?'II':'I'} 세트</span>`:''}</div>
-      <div class="sups">${g.sup.map(u=>{const k=kSup(g.slug,u[0]); const o=owned[k]; const nw=prev&&!prevSup.has(g.slug+'|'+u[0]); return `<div class="supw ${o?'on':''}"><button class="gem sup ${o?'on':''}" data-k="${esc(k)}" aria-pressed="${!!o}" aria-label="${esc(sn(u))} 장착 토글">${img(u[1],sn(u))}<span class="ck">✓</span></button><span>${esc(sn(u))}${nw?' <b style="color:#ff8a73">•</b>':''}${tierTag(gname(u[0]),true)}</span></div>`;}).join('')}</div></div>
+      <div class="sups">${g.sup.map(u=>{const k=kSup(g.slug,u[0]); const o=owned[k]; const nw=prev&&!prevSup.has(g.slug+'|'+u[0]); return `<div class="supw ${o?'on':''}"><button class="gem sup ${o?'on':''}" data-k="${esc(k)}" data-en="${esc(gname(u[0]))}" data-sup="1" aria-pressed="${!!o}" aria-label="${esc(sn(u))} 장착 토글">${img(u[1],sn(u))}<span class="ck">✓</span></button><span>${esc(sn(u))}${nw?' <b style="color:#ff8a73">•</b>':''}${tierTag(gname(u[0]),true)}</span></div>`;}).join('')}</div></div>
     </div>`;}).join('');
   renderUpg(stage,'#upg',null); numberGems();
   const r=v.req||{}; $('#req').innerHTML=`젬 요구 능력치 — 힘 <b>${r.str??'-'}</b> · 민첩 <b>${r.dex??'-'}</b> · 지능 <b>${r.int??'-'}</b>`;
@@ -1179,9 +1199,9 @@ function renderMe(){
   $('#meTodo').innerHTML=todo.length?todo.map(x=>`<li><span class="pr p${x.p}">${['','먼저','다음','여유 있을 때'][x.p]}</span><div><b>${esc(x.t)}</b><div class="why">${esc(x.why)}</div></div></li>`).join(''):'<li><span class="pr p3">완료</span><div><b>이 구간은 가이드대로 다 맞췄어요</b><div class="why">다음 구간을 눌러서 미리 준비할 걸 확인해 보세요.</div></div></li>';
   // 스킬
   $('#meSkills').innerHTML=S.rows.map(r=>{ const g=r.g; const icon=g.i&&!/BlankGem/.test(g.i)?g.i:g.si;
-    return `<div class="cs"><div class="hd">${img(icon,g.n)}<b>${esc(g.n)}</b>${tierTag(g.en||g.n,false,'nm')}${r.best?`<span class="st ok">✓ 레벨 ${r.best.lv??'?'}</span>`:'<span class="st miss">없음</span>'}</div>
-      ${r.sups.length||r.extra.length?`<div class="sl2">${r.sups.map(s=>`<span class="sp ${s.st}">${img(s.icon,s.ko)}<span>${esc(s.ko)}${s.st==='tier'?' (지금 '+esc(TR.tx.gem(s.have))+')':''}${tierTag(s.en,true)}</span></span>`).join('')}${r.extra.map(x=>`<span class="sp x" title="가이드에 없는 보조">+ ${esc(TR.tx.gem(x))}</span>`).join('')}</div>`:''}</div>`; }).join('')
-    +(S.extraSkills.length?`<div class="cs"><div class="small">가이드 이 구간에 없는 내 스킬</div><div class="sl2">${S.extraSkills.map(s=>`<span class="sp x">${esc(TR.tx.gem(s.n))} ${s.lv?'· '+s.lv:''}${s.sup.length?' ('+s.sup.map(x=>esc(TR.tx.gem(x))).join(', ')+')':''}</span>`).join('')}</div></div>`:'');
+    return `<div class="cs"><div class="hd" data-en="${esc(g.en||g.n)}" role="button" tabindex="0">${img(icon,g.n)}<b>${esc(g.n)}</b>${tierTag(g.en||g.n,false,'nm')}${r.best?`<span class="st ok">✓ 레벨 ${r.best.lv??'?'}</span>`:'<span class="st miss">없음</span>'}</div>
+      ${r.sups.length||r.extra.length?`<div class="sl2">${r.sups.map(s=>`<span class="sp ${s.st}" data-en="${esc(s.en)}" data-sup="1" role="button" tabindex="0">${img(s.icon,s.ko)}<span>${esc(s.ko)}${s.st==='tier'?' (지금 '+esc(TR.tx.gem(s.have))+')':''}${tierTag(s.en,true)}</span></span>`).join('')}${r.extra.map(x=>`<span class="sp x" title="가이드에 없는 보조" data-en="${esc(x)}" data-sup="1" role="button" tabindex="0">+ ${esc(TR.tx.gem(x))}</span>`).join('')}</div>`:''}</div>`; }).join('')
+    +(S.extraSkills.length?`<div class="cs"><div class="small">가이드 이 구간에 없는 내 스킬</div><div class="sl2">${S.extraSkills.map(s=>`<span class="sp x" data-en="${esc(s.n)}" role="button" tabindex="0">${esc(TR.tx.gem(s.n))} ${s.lv?'· '+s.lv:''}${s.sup.length?' ('+s.sup.map(x=>esc(TR.tx.gem(x))).join(', ')+')':''}</span>`).join('')}</div></div>`:'');
   // 패시브 (자세한 건 지도로)
   const firstAsc=T.ascP.findIndex(p=>!p.ok), todoN=T.pri.filter(p=>!p.ok);
   $('#meTree').innerHTML=`<div class="pts"><div><b>${T.done} / ${T.total}</b>가이드 트리 찍음</div><div><b>${CH.points.passives}</b>찍은 패시브</div><div><b>${T.extra.length}</b>가이드 밖 노드</div><div><b>${T.ascTaken}</b>전직 포인트</div>${T.s1.total?`<div><b>${T.s1.done}/${T.s1.total}</b>무기 I 세트</div>`:''}${T.s2.total?`<div><b>${T.s2.done}/${T.s2.total}</b>무기 II 세트</div>`:''}</div>
@@ -1275,6 +1295,41 @@ $('#updGo').addEventListener('click',()=>{ if(!upd) return; const r=APP.installU
 $('#updLater').addEventListener('click',()=>{ $('#updBar').hidden=true; try{sessionStorage.setItem('poe2-updlater',String(upd?.n||''))}catch(_){} });
 if(APP){ setTimeout(checkUpdate,2000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(checkUpdate,600); }); }
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- 젬 설명창: poe2db 한국어판의 젬 목록에서 뽑은 설명(gem_desc.json, 처음 열 때 받음) ----------
+   빌드 가이드: 젬을 길게 누르면 (짧게 누르면 장착 표시) · 내 캐릭터: 그냥 누르면 */
+let GDESC=null, GDIDX=null;
+const gk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function gemDescs(){ if(GDESC) return GDESC; const j=await (await fetch('gem_desc.json')).json(); GDIDX=new Map(Object.keys(j).map(k=>[gk(k),k])); GDESC=j; return j; }
+async function gemTip(el){
+  const en=el.dataset.en, sup=!!el.dataset.sup, im=el.querySelector('img');
+  $('#gdIcon').src=im?im.src:''; $('#gdIcon').hidden=!im; $('#gdName').textContent=TR.tx.gem(en); $('#gdTags').innerHTML=''; $('#gdDesc').textContent='설명 불러오는 중…'; $('#gdMeta').innerHTML='';
+  $('#gdLink').href='https://poe2db.tw/kr/'+encodeURIComponent(String(en).replace(/ /g,'_'));
+  if(!$('#gemDlg').open) $('#gemDlg').showModal();
+  let e=null; try{ await gemDescs(); const k=GDIDX.get(gk(en)); e=k&&GDESC[k]; if(k) $('#gdLink').href='https://poe2db.tw/kr/'+encodeURIComponent(k.replace(/ /g,'_')); }catch(err){ $('#gdDesc').textContent='설명을 불러오지 못했어요: '+err.message; return; }
+  if(!e){ $('#gdDesc').textContent='이 젬은 설명 자료에 없어요. 아래 poe2db 링크에서 볼 수 있어요.'; return; }
+  $('#gdName').textContent=e.ko;
+  $('#gdTags').innerHTML=String(e.t||'').split(/,\s*/).filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
+  $('#gdDesc').textContent=e.d||'';
+  const M=[]; const t=tierOf(en,sup); if(t) M.push(t[1]==null?esc(t[0]):`필요한 미가공 젬: <b>${esc(t[0])} ${t[1]}</b>`); else if(e.g) M.push(`등급 <b>${esc(e.g)}</b>`);
+  if(CH){ if(sup){ const h=CH.skills.filter(x=>x.sup.some(u=>gk(u)===gk(en))).map(x=>TR.tx.gem(x.n)); M.push(h.length?`내 캐릭터: <b>${esc(h.join(', '))}</b>에 끼워져 있어요`:'내 캐릭터: 아직 안 낌'); }
+    else { const h=CH.skills.find(x=>gk(x.n)===gk(en)); M.push(h?`내 캐릭터: <b>레벨 ${h.lv??'?'}</b>${h.sup.length?' · 보조 '+h.sup.length+'개':''}`:'내 캐릭터: 아직 없음'); } }
+  $('#gdMeta').innerHTML=M.map(x=>`<div>${x}</div>`).join('');
+}
+$('#gdClose').onclick=()=>$('#gemDlg').close();
+$('#gemDlg').addEventListener('click',e=>{ if(e.target===$('#gemDlg')) $('#gemDlg').close(); });
+$('#gdLink').addEventListener('click',e=>{ if(APP&&APP.openExternal){ e.preventDefault(); APP.openExternal($('#gdLink').href); } });
+// 빌드 가이드: 길게 누르기 (0.45초). 길게 눌렀으면 뒤따르는 클릭(장착 토글)은 막음. PC는 우클릭으로도
+{ let lpT=null, lpFired=false, sx=0, sy=0; const box=$('#skills');
+  box.addEventListener('pointerdown',e=>{ const g=e.target.closest('.gem[data-en]'); if(!g||e.button>0) return; lpFired=false; sx=e.clientX; sy=e.clientY; clearTimeout(lpT);
+    lpT=setTimeout(()=>{ lpFired=true; try{ navigator.vibrate&&navigator.vibrate(15); }catch(_){ } gemTip(g); },450); });
+  box.addEventListener('pointermove',e=>{ if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12) clearTimeout(lpT); });
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>box.addEventListener(t,()=>clearTimeout(lpT)));
+  box.addEventListener('click',e=>{ if(lpFired){ lpFired=false; e.stopPropagation(); e.preventDefault(); } },true);
+  box.addEventListener('contextmenu',e=>{ const g=e.target.closest('.gem[data-en]'); if(!g) return; e.preventDefault(); if(!lpFired){ lpFired=false; gemTip(g); } }); }
+// 내 캐릭터: 그냥 누르면
+$('#meSkills').addEventListener('click',e=>{ const x=e.target.closest('[data-en]'); if(x) gemTip(x); });
+$('#meSkills').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const x=e.target.closest('[data-en]'); if(x) gemTip(x); } });
 
 /* ---------- 데이터: 빌드마다 원본(영어) → tr.js 로 한글판 명칭. 모두 이 기기에 저장 (+ 토큰 있으면 내 비공개 Gist) ---------- */
 let RAW=null, TR=null, DICTJ=null, collecting=false, CAT=null, BID=null;
