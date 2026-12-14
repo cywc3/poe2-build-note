@@ -39,7 +39,16 @@ header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px soli
 .gem.on .od{display:none}
 .gem{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #meSkills [data-en]{cursor:pointer}
-#gemDlg{max-width:480px}
+#gemDlg{max-width:520px;max-height:88vh;overflow:auto}
+#gemDlg .gp{margin-top:12px;display:grid;gap:2px;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.15)}
+#gemDlg .gp div{display:flex;gap:8px;justify-content:space-between}
+#gemDlg .gp span{color:var(--mute);white-space:nowrap}
+#gemDlg .gp b{color:var(--ink);font-weight:600;text-align:right}
+#gemDlg .gx{margin-top:10px}
+#gemDlg .gx h4{font-size:13px;color:var(--gold);margin:10px 0 4px;font-family:"Noto Sans KR",sans-serif}
+#gemDlg .gx ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#b8d6e6}
+#gemDlg .gq{font-size:13px;color:var(--mute);margin-top:8px}
+#gemDlg .rg{color:var(--gold);font-weight:700}
 #gemDlg .gh{display:flex;gap:12px;align-items:center}
 #gemDlg .gh img{width:56px;height:56px;object-fit:contain;flex:none}
 #gemDlg .gh b{font-size:19px;color:var(--gem);display:block}
@@ -641,6 +650,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="gemDlg" aria-label="젬 설명">
   <div class="gh"><img id="gdIcon" alt=""><div><b id="gdName"></b><div class="gt" id="gdTags"></div></div></div>
   <div class="gd" id="gdDesc"></div>
+  <div id="gdStats"></div>
   <div class="gm" id="gdMeta"></div>
   <div class="gl"><a id="gdLink" target="_blank" rel="noopener">poe2db에서 자세히 (수치·레벨별) ↗</a></div>
   <button class="ghost" id="gdClose" style="margin-top:12px;width:100%">닫기</button>
@@ -1303,7 +1313,7 @@ const gk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 async function gemDescs(){ if(GDESC) return GDESC; const j=await (await fetch('gem_desc.json')).json(); GDIDX=new Map(Object.keys(j).map(k=>[gk(k),k])); GDESC=j; return j; }
 async function gemTip(el){
   const en=el.dataset.en, sup=!!el.dataset.sup, im=el.querySelector('img');
-  $('#gdIcon').src=im?im.src:''; $('#gdIcon').hidden=!im; $('#gdName').textContent=TR.tx.gem(en); $('#gdTags').innerHTML=''; $('#gdDesc').textContent='설명 불러오는 중…'; $('#gdMeta').innerHTML='';
+  $('#gdIcon').src=im?im.src:''; $('#gdIcon').hidden=!im; $('#gdName').textContent=TR.tx.gem(en); $('#gdTags').innerHTML=''; $('#gdDesc').textContent='설명 불러오는 중…'; $('#gdMeta').innerHTML=''; $('#gdStats').innerHTML='';
   $('#gdLink').href='https://poe2db.tw/kr/'+encodeURIComponent(String(en).replace(/ /g,'_'));
   if(!$('#gemDlg').open) $('#gemDlg').showModal();
   let e=null; try{ await gemDescs(); const k=GDIDX.get(gk(en)); e=k&&GDESC[k]; if(k) $('#gdLink').href='https://poe2db.tw/kr/'+encodeURIComponent(k.replace(/ /g,'_')); }catch(err){ $('#gdDesc').textContent='설명을 불러오지 못했어요: '+err.message; return; }
@@ -1311,6 +1321,12 @@ async function gemTip(el){
   $('#gdName').textContent=e.ko;
   $('#gdTags').innerHTML=String(e.t||'').split(/,\s*/).filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
   $('#gdDesc').textContent=e.d||'';
+  // 수치: (낮음—높음)은 젬 레벨에 따라 바뀌는 범위
+  const rg=t=>esc(t).replace(/\(([^()]*—[^()]*)\)/g,'<span class="rg">($1)</span>');
+  const P=(e.p||[]).filter(x=>!/^등급:/.test(x)).map(x=>{ const i=x.indexOf(':'); return i>0?`<div><span>${esc(x.slice(0,i))}</span><b>${rg(x.slice(i+1).trim())}</b></div>`:`<div><b style="text-align:left">${rg(x)}</b></div>`; }).join('');
+  const X=(e.x||[]).map(([h,m])=>`${h?`<h4>${esc(h)}</h4>`:''}<ul>${m.map(x=>`<li>${rg(x)}</li>`).join('')}</ul>`).join('');
+  const hasR=/—/.test(JSON.stringify([e.p,e.x,e.q]));
+  $('#gdStats').innerHTML=(P?`<div class="gp">${P}</div>`:'')+(X?`<div class="gx">${X}</div>`:'')+((e.q||[]).length?`<div class="gq">퀄리티 효과: ${e.q.map(rg).join(' · ')}</div>`:'')+(hasR?`<div class="gq">노란 괄호 <span class="rg">(낮음—높음)</span>은 젬 레벨에 따라 커지는 범위예요. 레벨별 정확한 값은 poe2db 표에서 볼 수 있어요.</div>`:'');
   const M=[]; const t=tierOf(en,sup); if(t) M.push(t[1]==null?esc(t[0]):`필요한 미가공 젬: <b>${esc(t[0])} ${t[1]}</b>`); else if(e.g) M.push(`등급 <b>${esc(e.g)}</b>`);
   if(CH){ if(sup){ const h=CH.skills.filter(x=>x.sup.some(u=>gk(u)===gk(en))).map(x=>TR.tx.gem(x.n)); M.push(h.length?`내 캐릭터: <b>${esc(h.join(', '))}</b>에 끼워져 있어요`:'내 캐릭터: 아직 안 낌'); }
     else { const h=CH.skills.find(x=>gk(x.n)===gk(en)); M.push(h?`내 캐릭터: <b>레벨 ${h.lv??'?'}</b>${h.sup.length?' · 보조 '+h.sup.length+'개':''}`:'내 캐릭터: 아직 없음'); } }
