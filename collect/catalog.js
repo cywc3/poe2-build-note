@@ -27,9 +27,14 @@ for (let p = 0; p < 40; p++) {
 const tag = (d, g) => d.tags.data.filter(t => t.groupSlug === g);
 const docs = raw.map(d => {
   const vs = (d.data.buildVariants && d.data.buildVariants.values) || [];
-  // 주 스킬: 구간마다 첫 번째 스킬 젬, 뒤 구간(높은 레벨)일수록 가중치를 더 줌
+  // 주 스킬: ① 가이드 제목에 이름이 그대로 들어 있는 스킬 ② 구간마다 첫 번째 스킬 젬으로 가장 자주 나온 스킬
+  const title = (d.data.name || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ');
   const score = {}, names = {};
-  vs.forEach((v, i) => { const g = ((v.skillGems && v.skillGems.gems) || []).find(x => x.activeSkill && x.activeSkill.gemSlug); if (g) { const s = g.activeSkill.gemSlug; score[s] = (score[s] || 0) + i + 1; names[s] = g.activeSkill.name; } });
+  vs.forEach(v => ((v.skillGems && v.skillGems.gems) || []).forEach((g, i) => { const a = g.activeSkill; if (!a || !a.gemSlug) return; names[a.gemSlug] = a.name; score[a.gemSlug] = (score[a.gemSlug] || 0) + (i === 0 ? 1 : i < 3 ? 0.2 : 0); }));
+  for (const [s, n] of Object.entries(names)) {
+    const w = String(n).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim();
+    if (w && (' ' + title + ' ').includes(' ' + w + ' ')) score[s] += vs.length * 2 + w.length / 10;
+  }
   const main = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
   const skills = []; const seen = new Set();
   vs.slice().reverse().forEach(v => ((v.skillGems && v.skillGems.gems) || []).forEach(g => { const a = g.activeSkill; if (a && a.gemSlug && !seen.has(a.gemSlug)) { seen.add(a.gemSlug); skills.push([a.gemSlug, a.name]); } }));
