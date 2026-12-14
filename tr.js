@@ -78,7 +78,16 @@
       B.miss = [...miss].sort();
       return B;
     }
-    return { translate, gname };
+    // 내 캐릭터(poe.ninja 원본)용 개별 변환
+    const tx = {
+      gem: n => DICT.gems[n] || DICT.gs[n] || gemLow.get(String(n).toLowerCase()) || n,
+      mod: tmod,
+      base: n => DICT.bases[n] || n,
+      unique: n => DICT.uniques[n] || null,
+      node: n => DICT.nodes[n] || n,
+      cls: tcls,
+    };
+    return { translate, gname, tx };
   }
   root.POE2TR = { make };
 })(typeof window !== 'undefined' ? window : globalThis);

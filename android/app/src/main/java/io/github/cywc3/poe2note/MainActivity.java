@@ -206,7 +206,9 @@ public class MainActivity extends Activity {
         int pad = (int) (12 * getResources().getDisplayMetrics().density);
         bar.setPadding(pad, pad, pad, pad);
         TextView tv = new TextView(this);
-        tv.setText("카카오 거래소 · 로그인·사람 확인은 직접 해 주세요. 다 되면 '완료'");
+        tv.setText(url.startsWith("https://poe.ninja/")
+                ? "poe.ninja · pathofexile.com 계정으로 직접 로그인해 주세요. 다 되면 '완료'"
+                : "카카오 거래소 · 로그인·사람 확인은 직접 해 주세요. 다 되면 '완료'");
         tv.setTextColor(Color.parseColor("#ECE2D0"));
         tv.setTextSize(14);
         bar.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -366,10 +368,15 @@ public class MainActivity extends Activity {
             ui.post(() -> { jobs.add(j); nextJob(); });
         }
 
-        /** 카카오 거래소 로그인 창 열기 (사용자가 직접 로그인·사람 확인) */
+        /** 로그인 창 열기 (사용자가 직접 로그인·사람 확인) — 카카오 거래소, poe.ninja(캐릭터 새로고침용) */
         @JavascriptInterface
         public void openLogin(String url) {
-            if (url != null && url.startsWith("https://poe.kakaogames.com/")) ui.post(() -> MainActivity.this.openLogin(url));
+            if (canLogin(url)) ui.post(() -> MainActivity.this.openLogin(url));
+        }
+
+        @JavascriptInterface
+        public boolean canLogin(String url) {
+            return url != null && (url.startsWith("https://poe.kakaogames.com/") || url.startsWith("https://poe.ninja/"));
         }
 
         @JavascriptInterface
