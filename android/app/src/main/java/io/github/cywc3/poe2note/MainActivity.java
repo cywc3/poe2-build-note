@@ -6,6 +6,9 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.FrameLayout;
 import android.provider.Settings;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -21,19 +24,32 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.InputStream;
+import java.util.ArrayDeque;
 
 /**
  * POE2 빌드 노트 안드로이드 앱: 사이트(https://cywc3.github.io/poe2-build-note/)를 그대로 띄움.
  * 화면·기능은 전부 웹에 있어서 웹을 고치면 앱도 바로 바뀜.
- * 앱이 하는 일은 바깥 링크 열기와 새 버전 설치뿐.
+ * 앱이 하는 일: 바깥 링크 열기, 새 버전 설치, 그리고 데이터 수집 —
+ * 안 보이는 브라우저 창(bot)으로 mobalytics·poe.ninja 페이지를 실제로 열고, 웹이 넘겨준 수집 스크립트(collect/*.js)를 그 페이지 안에서 실행해 결과를 웹에 돌려줌.
  */
 public class MainActivity extends Activity {
     static final String HOME = "https://cywc3.github.io/poe2-build-note/";
     static final String SITE = "https://cywc3.github.io/poe2-build-note";
     static final String RELEASES = "https://github.com/cywc3/poe2-build-note/releases/download/";
 
-    WebView web;
+    WebView web, bot;
     SwipeRefreshLayout swipe;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    final ArrayDeque<Job> jobs = new ArrayDeque<>();
+    Job cur;
+
+    /** 수집 작업 하나: 주소를 열고, 페이지가 뜨면 스크립트를 실행 */
+    static class Job {
+        String id, url, script;
+        int timeout;
+        boolean done;
+        Runnable timer;
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -44,7 +60,9 @@ public class MainActivity extends Activity {
         swipe.setColorSchemeColors(0xFFD4A752);
         swipe.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0);
         swipe.setOnRefreshListener(() -> web.reload());
-        setContentView(swipe);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(swipe, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -87,6 +105,70 @@ public class MainActivity extends Activity {
             // 열 수 있는 앱이 없으면 그냥 무시
         }
         return true;
+    }
+
+    /** 안 보이는 브라우저 창 (화면 뒤 1px, 투명). 수집할 때만 만듦 */
+    void ensureBot() {
+        if (bot != null) return;
+        bot = new WebView(this);
+        bot.setAlpha(0f);
+        WebSettings s = bot.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(bot, true);
+        bot.addJavascriptInterface(new BotBridge(), "PoeBot");
+        bot.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                Job j = cur;
+                if (j == null || j.done || url == null || url.startsWith("about:")) return;
+                // 페이지가 바뀔 때마다(확인 페이지를 지나 실제 페이지가 뜨면) 다시 실행. 먼저 끝난 쪽만 받음
+                ui.postDelayed(() -> inject(j), 1500);
+            }
+        });
+        ((FrameLayout) swipe.getParent()).addView(bot, 0, new FrameLayout.LayoutParams(1, 1));
+    }
+
+    void inject(Job j) {
+        if (j != cur || j.done) return;
+        String id = JSONObject.quote(j.id);
+        String js = "(async()=>{try{"
+                + "for(let i=0;i<40&&/just a moment|잠시만|attention required/i.test(document.title);i++) await new Promise(r=>setTimeout(r,500));"
+                + "const r=await (async()=>{" + j.script + "\n})();"
+                + "PoeBot.done(" + id + ",true,typeof r==='string'?r:JSON.stringify(r));"
+                + "}catch(e){PoeBot.done(" + id + ",false,String(e&&e.message||e));}})()";
+        bot.evaluateJavascript(js, null);
+    }
+
+    void nextJob() {
+        if (cur != null || jobs.isEmpty()) return;
+        Job j = jobs.poll();
+        cur = j;
+        ensureBot();
+        j.timer = () -> finish(j.id, false, "시간 초과 (" + (j.timeout / 1000) + "초)");
+        ui.postDelayed(j.timer, j.timeout);
+        bot.loadUrl(j.url);
+    }
+
+    void finish(String id, boolean ok, String payload) {
+        Job j = cur;
+        if (j == null || j.done || !j.id.equals(id)) return;
+        j.done = true;
+        ui.removeCallbacks(j.timer);
+        cur = null;
+        String js = "window.poe2Scraped && window.poe2Scraped(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(payload == null ? "" : payload) + ")";
+        web.evaluateJavascript(js, null);
+        bot.loadUrl("about:blank");
+        nextJob();
+    }
+
+    /** 숨은 브라우저 페이지 안의 스크립트가 결과를 돌려줄 때 */
+    class BotBridge {
+        @JavascriptInterface
+        public void done(String id, boolean ok, String payload) {
+            ui.post(() -> finish(id, ok, payload));
+        }
     }
 
     void updState(String st, String v) {
@@ -183,6 +265,22 @@ public class MainActivity extends Activity {
             }
             new Thread(() -> downloadAndInstall(url)).start();
             return "start";
+        }
+
+        /**
+         * 데이터 수집: url 을 안 보이는 브라우저 창에서 열고, 페이지 안에서 script(async 함수 본문)를 실행.
+         * 끝나면 웹의 window.poe2Scraped(id, 성공여부, 결과문자열) 을 부름. 여러 개를 부르면 차례로 실행.
+         * mobalytics·poe.ninja 주소만 받음.
+         */
+        @JavascriptInterface
+        public void scrape(String id, String url, String script, int timeoutMs) {
+            if (url == null || !(url.startsWith("https://mobalytics.gg/") || url.startsWith("https://poe.ninja/"))) {
+                ui.post(() -> web.evaluateJavascript("window.poe2Scraped && window.poe2Scraped(" + JSONObject.quote(id) + ",false,'허용되지 않은 주소')", null));
+                return;
+            }
+            Job j = new Job();
+            j.id = id; j.url = url; j.script = script; j.timeout = Math.max(10000, Math.min(timeoutMs, 180000));
+            ui.post(() -> { jobs.add(j); nextJob(); });
         }
 
         @JavascriptInterface

@@ -51,6 +51,23 @@ header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px soli
 #updBar button#updGo{background:#1a1209;color:var(--gold)}
 </style>
 <div id="updBar" hidden><div class="wrap"><span id="updMsg">새 버전이 나왔어요</span><button id="updLater">나중에</button><button id="updGo">설치</button></div></div>
+<style>
+#dataBar{border-bottom:1px solid var(--line);background:var(--panel)}
+#dataBar .wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-block:6px;font-size:13px;color:var(--mute)}
+#dataBar .when{margin-right:auto;display:flex;gap:12px;flex-wrap:wrap}
+#dataBar .when b{color:var(--ink);font-weight:500}
+#dataBar .when .old{color:#ff8a73}
+#dataBar button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:4px 12px;min-height:40px;cursor:pointer;font-size:13px}
+#dataBar button:disabled{opacity:.5;cursor:default}
+#dataBar #refBtn{border-color:var(--gold);color:var(--gold);font-weight:700}
+#dataMsg{width:100%;font-size:12.5px}
+#dataMsg:empty{display:none}
+</style>
+<div id="dataBar"><div class="wrap">
+  <span class="when"><span>가이드 <b id="whenGuide">—</b></span><span>메타 <b id="whenMeta">—</b></span></span>
+  <button id="refBtn" title="최신 데이터 받기">↻ 새로고침</button><button id="setBtn" aria-label="데이터 설정">⚙</button>
+  <span id="dataMsg" role="status"></span>
+</div></div>
 
 <style>
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -289,6 +306,23 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .bo small{color:var(--mute);display:block}
 .bo.off{opacity:.55;cursor:default}
 </style>
+<dialog id="setDlg">
+  <h2 style="color:var(--gold);font-size:22px">데이터 설정</h2>
+  <div style="font-size:14px;color:var(--mute);display:grid;gap:10px;margin:12px 0">
+    <p style="margin:0">데이터는 <b style="color:var(--ink)">폰 앱</b>이 mobalytics·poe.ninja를 직접 열어서 받아요. 앱을 열 때 하루가 지났으면 자동으로, 또는 <b style="color:var(--ink)">↻ 새로고침</b>을 누르면 바로 받아요.</p>
+    <p style="margin:0">아래에 GitHub 토큰을 넣어 두면 폰이 받은 데이터를 저장소에 올려서 <b style="color:var(--ink)">PC 웹도 같이 갱신</b>돼요. 토큰은 이 기기에만 저장돼요.</p>
+    <details><summary style="cursor:pointer;color:var(--gold)">토큰 만드는 법</summary>
+      <ol style="padding-left:18px;margin:8px 0 0">
+        <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token</li>
+        <li>Repository access: <b>Only select repositories</b> → <code>cywc3/poe2-build-note</code></li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+        <li>만료 기간은 원하는 만큼(최대 1년) → 만든 토큰(github_pat_…)을 아래에 붙여넣기</li>
+      </ol></details>
+  </div>
+  <label style="display:grid;gap:6px;font-size:14px">GitHub 토큰<input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…" style="font:16px monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
+  <p id="tokMsg" style="font-size:13px;color:var(--mute);min-height:1.4em"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="tokSave" style="color:var(--gold);border-color:var(--gold)">저장하고 확인</button><button class="ghost" id="tokDel">토큰 지우기</button><button class="ghost" id="setClose" style="margin-left:auto">닫기</button></div>
+</dialog>
 <dialog id="pickDlg">
   <h2 style="color:var(--gold);font-size:22px">빌드 선택</h2>
   <p class="hint" style="color:var(--mute);font-size:14px">빌드를 고르면 mobalytics에서 즐겨찾기가 가장 많은 스타터·엔드게임 가이드를 기준으로 보여줘요.</p>
@@ -296,6 +330,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <button class="ghost" id="pickClose">닫기</button>
 </dialog>
 
+<script src="tr.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -410,7 +445,7 @@ function renderMeta(){
   const fl=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
   $('#topFlt').innerHTML=`<button data-f="all" aria-pressed="${topFilter==='all'}">전체</button>`+fl.map(f=>`<button data-f="${esc(f)}" aria-pressed="${topFilter===f}">${esc(f)}</button>`).join('');
   renderTop();
-  $('#srcLine').innerHTML=`출처: 빌드 — <a href="https://mobalytics.gg/poe-2/infiltrator-builds" target="_blank" rel="noopener">mobalytics.gg</a>, 메타 — <a href="https://poe.ninja/ko/poe2/builds/${esc(M.leagueUrl)}" target="_blank" rel="noopener">poe.ninja</a>. 데이터는 받아온 시점 기준이에요.`;
+  $('#srcLine').innerHTML=`출처: 빌드 — <a href="https://mobalytics.gg/poe-2/infiltrator-builds" target="_blank" rel="noopener">mobalytics.gg</a>, 메타 — <a href="https://poe.ninja/ko/poe2/builds/${esc(M.leagueUrl)}" target="_blank" rel="noopener">poe.ninja</a>. 데이터 기준 시각은 맨 위에 있어요.`;
 }
 function renderTop(){
   const T=D.meta.trap, G=guideNames(); document.querySelectorAll('#topFlt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===topFilter));
@@ -501,12 +536,86 @@ $('#updLater').addEventListener('click',()=>{ $('#updBar').hidden=true; try{sess
 if(APP){ setTimeout(checkUpdate,2000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(checkUpdate,600); }); }
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+/* ---------- 데이터: 원본(data.json, 영어) → tr.js 로 한글판 명칭 ---------- */
+let RAW=null, TR=null, collecting=false;
+const SCR={};
+const BUILD_URLS=['https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide','https://mobalytics.gg/poe-2/builds/fubgun-shadow-endgame-build-guide'];
+const REPO='cywc3/poe2-build-note';
+const ts=raw=>({guide:Math.min(...raw.builds.map(b=>Date.parse(b.fetched||b.updated)||0)), meta:Date.parse(raw.meta.fetched)||0});
+const newest=raw=>{ const t=ts(raw); return Math.max(t.guide,t.meta); };
+const fmtT=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+function msg(t){ $('#dataMsg').textContent=t||''; }
+function whenBar(){ if(!RAW) return; const t=ts(RAW), old=x=>Date.now()-x>36*3600e3; $('#whenGuide').textContent=fmtT(t.guide); $('#whenMeta').textContent=fmtT(t.meta); $('#whenGuide').className=old(t.guide)?'old':''; $('#whenMeta').className=old(t.meta)?'old':''; }
+function applyRaw(raw){
+  RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
+  D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
+  renderGuide(); renderMeta(); whenBar();
+}
+function localRaw(){ try{ return JSON.parse(localStorage.getItem('poe2app.raw')||'null'); }catch(_){ return null; } }
+function keepLocal(raw){ try{ localStorage.setItem('poe2app.raw',JSON.stringify(raw)); }catch(_){ } }
+async function siteRaw(){ return (await fetch('data.json?'+Date.now(),{cache:'no-store'})).json(); }
+
+// 폰 앱: 안 보이는 브라우저로 사이트를 열어 수집 (collect/*.js 를 그 페이지 안에서 실행)
+window.poe2Scraped=(id,ok,payload)=>{ const p=SCR[id]; delete SCR[id]; if(p) ok?p.res(payload):p.rej(new Error(payload)); };
+async function scrape(url,file,args,timeout){
+  const src=await (await fetch(file+'?'+Date.now(),{cache:'no-store'})).text();
+  return new Promise((res,rej)=>{ const id='j'+Date.now()+Math.random().toString(36).slice(2); SCR[id]={res:x=>res(JSON.parse(x)),rej}; APP.scrape(id,url,'const ARGS='+JSON.stringify(args)+';\n'+src,timeout); });
+}
+const canCollect=()=>!!(APP&&APP.scrape);
+async function collect(auto){
+  if(collecting) return; collecting=true; $('#refBtn').disabled=true;
+  const next=structuredClone(RAW); const done=[], fail=[];
+  try{
+    msg(auto?'하루가 지나서 최신 데이터를 받는 중… (mobalytics)':'mobalytics에서 가이드 받는 중…');
+    try{ const r=await scrape(BUILD_URLS[0],'collect/mobalytics.js',{urls:BUILD_URLS,known:Object.keys(RAW.icons||{})},90000);
+      next.builds=r.builds; const need=new Set(); JSON.stringify(r.builds).replace(/"(~[^"]+)"/g,(_,p)=>{need.add(p);return '';});
+      const icons={}; for(const p of need){ if(r.icons[p]) icons[p]=r.icons[p]; else if(RAW.icons&&RAW.icons[p]) icons[p]=RAW.icons[p]; } next.icons=icons; done.push('가이드');
+    }catch(e){ fail.push('가이드('+e.message+')'); }
+    msg('poe.ninja에서 시즌 메타 받는 중…');
+    try{ next.meta=await scrape('https://poe.ninja/poe2/builds','collect/ninja.js',{cls:'Infiltrator',weapon:'Trap'},90000); done.push('메타'); }
+    catch(e){ fail.push('메타('+e.message+')'); }
+    if(done.length){ applyRaw(next); keepLocal(next); }
+    let up='';
+    if(done.length&&token()){ msg('저장소에 올리는 중…'); try{ await upload(next); up=' · 저장소에도 올렸어요 (PC 웹은 1~2분 뒤 반영)'; }catch(e){ up=' · 저장소에 못 올렸어요: '+e.message; } }
+    else if(done.length) up=' · PC 웹도 같이 갱신하려면 ⚙에서 GitHub 토큰을 넣어 주세요';
+    msg((done.length?done.join('·')+' 최신으로 받았어요':'받지 못했어요')+(fail.length?' — 실패: '+fail.join(', '):'')+up);
+  } finally { collecting=false; $('#refBtn').disabled=false; }
+}
+// GitHub 저장소의 data.json 을 바꿈 (토큰: 이 기기 localStorage 에만)
+const token=()=>{ try{ return localStorage.getItem('poe2app.ghtoken')||''; }catch(_){ return ''; } };
+const gh=(path,opt={})=>fetch('https://api.github.com/repos/'+REPO+path,{...opt,headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token(),'x-github-api-version':'2022-11-28',...(opt.headers||{})}});
+function b64(str){ const u=new TextEncoder().encode(str); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+async function upload(raw){
+  const cur=await gh('/contents/data.json?ref=main'); if(!cur.ok) throw new Error('HTTP '+cur.status); const {sha}=await cur.json();
+  const when=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const r=await gh('/contents/data.json',{method:'PUT',body:JSON.stringify({message:'데이터 갱신 '+when+' (폰 앱)',content:b64(JSON.stringify(raw)),sha,branch:'main'})});
+  if(!r.ok) throw new Error('HTTP '+r.status+' '+((await r.json().catch(()=>({}))).message||''));
+}
+$('#refBtn').addEventListener('click',async()=>{
+  if(canCollect()) return collect(false);
+  if(APP){ msg('앱을 새 버전으로 업데이트하면 여기서 바로 받아 올 수 있어요. 지금은 저장소의 최신 데이터를 다시 읽어요.'); }
+  try{ $('#refBtn').disabled=true; const r=await siteRaw(); if(newest(r)>newest(RAW)){ applyRaw(r); msg('저장소의 최신 데이터로 바꿨어요'); } else if(!APP) msg('이미 최신이에요. 데이터는 폰 앱이 받아서 올려요 (앱에서 ↻ 새로고침)'); }
+  catch(e){ msg('다시 읽지 못했어요: '+e.message); } finally{ $('#refBtn').disabled=false; }
+});
+$('#setBtn').onclick=()=>{ $('#tokIn').value=token(); $('#tokMsg').textContent=token()?'토큰이 저장돼 있어요':'토큰 없음'; $('#setDlg').showModal(); };
+$('#setClose').onclick=()=>$('#setDlg').close();
+$('#tokDel').onclick=()=>{ try{localStorage.removeItem('poe2app.ghtoken')}catch(_){} $('#tokIn').value=''; $('#tokMsg').textContent='토큰을 지웠어요'; };
+$('#tokSave').onclick=async()=>{ const v=$('#tokIn').value.trim(); if(!v){ $('#tokMsg').textContent='토큰을 붙여넣어 주세요'; return; }
+  try{ localStorage.setItem('poe2app.ghtoken',v); }catch(_){ $('#tokMsg').textContent='이 기기에 저장할 수 없어요'; return; }
+  $('#tokMsg').textContent='확인 중…';
+  try{ const r=await gh(''); const j=await r.json(); if(!r.ok) throw new Error(j.message||('HTTP '+r.status)); $('#tokMsg').textContent=j.permissions&&j.permissions.push?'✓ 저장소에 올릴 수 있어요':'토큰은 맞는데 쓰기 권한이 없어요 (Contents: Read and write)'; }
+  catch(e){ $('#tokMsg').textContent='확인 실패: '+e.message; } };
+
 async function boot(){
   try{ owned=JSON.parse(localStorage.getItem('poe2app.owned')||'{}')||{}; stage=+(localStorage.getItem('poe2app.stage')||0)||0; }catch(_){}
-  const res=await fetch('data.json'); D=await res.json(); ICON=D.icons||{};
-  if(stage>=stages().length) stage=0;
+  const [site,dict]=await Promise.all([siteRaw(),(await fetch('dict.json')).json()]);
+  TR=POE2TR.make(dict);
+  const loc=localRaw(); const raw=loc&&newest(loc)>newest(site)?loc:site;
   $('#pickName').textContent=CATALOG[0].name;
-  renderGuide(); renderMeta(); show(location.hash==='#meta'?'meta':'guide');
+  applyRaw(raw); show(location.hash==='#meta'?'meta':'guide');
+  if(!APP) $('#setBtn').hidden=true;
+  // 앱: 데이터가 하루(20시간) 넘게 지났으면 자동으로 받기
+  if(canCollect()){ const t=ts(RAW); if(Date.now()-Math.min(t.guide,t.meta)>20*3600e3) setTimeout(()=>collect(true),1500); }
 }
 boot().catch(e=>{ $('#gTitle').textContent='데이터를 불러오지 못했어요'; $('#gSub').textContent=String(e); });
 }

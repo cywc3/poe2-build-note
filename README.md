@@ -16,7 +16,7 @@ Path of Exile 2 개인용 빌드 도우미 웹앱. GitHub Pages + 안드로이�
 - 안드로이드 앱: [Releases](https://github.com/cywc3/poe2-build-note/releases/latest)의 `poe2note.apk`
 
 ## 앱 업데이트
-- 웹(index.html·data.json)을 고치면 Pages에 바로 반영 → 앱도 그대로 바뀜(앱은 사이트를 띄우기만 함).
+- 웹(index.html 등)을 고치면 Pages에 바로 반영 → 앱도 그대로 바뀜(앱은 사이트를 띄우기만 함).
 - `android/` 를 고치면 Actions가 APK를 만들어 Releases에 `app-v1.0.N`으로 올림.
   앱을 열면 최신 Release를 확인해 새 버전 알림 → `설치`를 누르면 앱 안에서 받아 바로 설치.
 
@@ -28,17 +28,26 @@ Path of Exile 2 개인용 빌드 도우미 웹앱. GitHub Pages + 안드로이�
 2. **Settings → Pages → Deploy from a branch → `main` / root** → Save
 3. **Actions → 안드로이드 앱 빌드 → Run workflow** 로 첫 APK 만들기 → Releases에서 폰으로 받아 설치
 
-## 데이터 갱신
-데이터는 브라우저로 사이트를 열어 뽑아 옴 (mobalytics는 페이지에 박힌 데이터, poe.ninja는 protobuf API + 한국어 사전).
-1. 원본: `tools/raw/bundle.json`(빌드·메타·아이콘), `tools/raw/ko.json`(poe.ninja 한국어·영어 사전)
-2. `python3 tools/translate.py` → `data.json` (한글판 명칭으로 변환)
-3. 커밋·푸시
+## 데이터 갱신 (자동)
+GitHub 서버에서는 두 사이트가 403으로 막혀서, **폰 앱이 직접** 받아 와요. PC·Claude 필요 없음.
+- 앱을 열 때 데이터가 20시간 넘게 지났으면 자동으로, 또는 위 **↻ 새로고침**을 누르면 바로 받음
+- 앱 안의 안 보이는 브라우저 창이 mobalytics·poe.ninja를 실제로 열고, `collect/*.js`를 그 페이지 안에서 실행
+  (mobalytics: 페이지에 박힌 빌드 데이터 / poe.ninja: 리그 페이지의 데이터 버전 → 빌드 검색(protobuf) → 이름 사전)
+- 받은 원본(영어)은 `tr.js`가 `dict.json`으로 한글판 명칭으로 바꿔 보여줌
+- 앱의 ⚙에 GitHub 토큰(이 저장소 Contents 읽기·쓰기만)을 넣어 두면 `data.json`을 저장소에 올려서 PC 웹도 갱신됨
+- 맨 위에 가이드·메타가 각각 언제 기준인지 표시 (36시간 넘으면 붉게)
+
+사전·트리 다시 만들기 (새 패치로 젬·노드가 바뀌었을 때): `tools/raw/ko.json`을 poe.ninja 한국어·영어 사전으로 바꾸고
+`python3 tools/build_dict.py` → `dict.json`, `python3 tools/build_tree.py` → `tree.json`
 
 ## 파일
 | 파일 | 역할 |
 |---|---|
 | `index.html` | 앱 화면 전부 |
-| `data.json` | 빌드·메타 데이터 + 아이콘(data URI) |
+| `data.json` | 빌드·메타 원본 데이터(영어) + 아이콘(data URI). 폰 앱이 갱신해서 올림 |
+| `tr.js` / `dict.json` | 원본 → 한글판 명칭 변환과 그 사전 |
+| `tree.json` | 패시브 트리 지도 (노드 위치·연결·한글 이름·효과) |
+| `collect/` | 폰 앱이 각 사이트 안에서 실행하는 수집 스크립트 |
 | `sw.js` / `manifest.webmanifest` | 오프라인 껍데기, 홈 화면 설치 |
 | `android/` | 안드로이드 앱 (WebView + 새 버전 설치) |
-| `tools/` | 데이터 변환 스크립트와 원본 |
+| `tools/` | dict.json·tree.json 만드는 스크립트와 poe.ninja 사전 원본 |
