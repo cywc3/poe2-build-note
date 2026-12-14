@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POE2 빌드 노트</title>
+<meta name="theme-color" content="#100d0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100d0b;--panel:#1a1512;--line:#3a2e24;--ink:#ece2d0;--mute:#a8987f;--gold:#d4a752;--red:#c8432f;--blue:#5f8fd0;--green:#7fb069;--gem:#62a8c9}
+:root[data-theme=light]{color-scheme:light;--bg:#f4ede1;--panel:#fffaf1;--line:#d8c8ad;--ink:#21180f;--mute:#6f604b;--gold:#9a6b14;--red:#b0331f;--gem:#1f6f93}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,"Noto Sans KR",serif;line-height:1.1;margin:0}
+a{color:var(--gold)}button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px solid var(--line)}
+@media(min-width:700px){header{position:sticky;top:0;z-index:5}}
+:root[data-theme=light] header{background:linear-gradient(180deg,#e9dcc4,#f4ede1)}
+.bar{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.logo{font-family:Cinzel,serif;font-size:20px;color:var(--gold);letter-spacing:.5px;margin-right:auto;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;min-height:40px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--gold);color:#1a1209;font-weight:700}
+.pick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 12px;cursor:pointer;min-height:44px}
+.pick small{color:var(--mute);display:block;font-size:12px;line-height:1.2}
+</style>
+<header><div class="wrap bar">
+  <div class="logo">POE2 빌드 노트</div>
+  <button class="pick" id="pickBtn" aria-label="빌드 선택"><span><small>내 빌드</small><b id="pickName">—</b></span> ▾</button>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-guide" aria-selected="true" data-v="guide">빌드 가이드</button>
+    <button role="tab" id="tab-meta" aria-selected="false" data-v="meta">시즌 메타</button>
+  </nav>
+</div></header>
+<style>
+#updBar{background:var(--gold);color:#1a1209}
+#updBar .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-block:8px;font-size:14px}
+#updBar span{margin-right:auto;font-weight:700}
+#updBar button{border:1px solid #1a1209;background:none;color:#1a1209;border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer;font-weight:700}
+#updBar button#updGo{background:#1a1209;color:var(--gold)}
+</style>
+<div id="updBar" hidden><div class="wrap"><span id="updMsg">새 버전이 나왔어요</span><button id="updLater">나중에</button><button id="updGo">설치</button></div></div>
+
+<style>
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero .wrap{padding-block:22px 18px;display:grid;gap:14px}
+.hero h1{font-size:clamp(26px,4.5vw,44px);color:var(--ink)}
+.hero .sub{color:var(--mute);font-size:14px}
+.hero .sub a{white-space:nowrap}
+.stages{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.stage{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;min-height:48px;text-align:left}
+.stage small{display:block;color:var(--mute);font-size:12px}
+.stage[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.stage .pct{font-size:12px;color:var(--gold)}
+.meter{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
+.meter .track{flex:1;height:8px;background:var(--panel);border:1px solid var(--line);border-radius:5px;overflow:hidden;max-width:420px}
+.meter .fill{height:100%;background:linear-gradient(90deg,var(--gold),#f0d28a);width:0;transition:width .3s}
+.meter b{color:var(--ink)}
+</style>
+<section class="hero" id="v-guide-hero">
+  <div class="wrap">
+    <div>
+      <h1 id="gTitle">불러오는 중…</h1>
+      <div class="sub" id="gSub"></div>
+    </div>
+    <div class="stages" id="stages" role="group" aria-label="레벨 구간"></div>
+    <div class="meter"><span>장착 현황 <b id="ownTxt">0 / 0</b></span><div class="track"><div class="fill" id="ownFill"></div></div><button class="ghost" id="resetBtn">이 구간 초기화</button></div>
+  </div>
+</section>
+
+<style>
+main{padding-block:20px 60px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:20px;margin-bottom:4px;color:var(--gold)}
+.card .hint{color:var(--mute);font-size:13px;margin:0 0 12px}
+.ghost{border:1px solid var(--line);background:none;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--mute);font-size:13px;min-height:36px}
+.ghost:hover{color:var(--ink);border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+
+<main class="wrap" id="v-guide">
+<div class="grid">
+  <div style="display:grid;gap:20px">
+    <style>
+    .skills{display:grid;gap:10px}
+    .sk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(0,0,0,.12)}
+    .gem{position:relative;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:10px;width:56px;height:56px;flex:none}
+    .gem img{width:100%;height:100%;object-fit:contain;filter:grayscale(1) brightness(.45);transition:filter .15s}
+    .gem.on img{filter:none}
+    .gem::after{content:"";position:absolute;inset:0;border-radius:10px;border:2px dashed var(--line)}
+    .gem.on::after{border:2px solid var(--gem);box-shadow:0 0 12px rgba(98,168,201,.35)}
+    .gem .ck{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--gem);color:#06131a;font-size:13px;font-weight:700;display:none;place-items:center;z-index:1}
+    .gem.on .ck{display:grid}
+    .gem.sup{width:44px;height:44px}
+    .sk .nm{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .tag{font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--mute);font-weight:500}
+    .tag.new{border-color:var(--red);color:#ff8a73}
+    .tag.ws{border-color:var(--blue);color:#9cc0f0}
+    .sups{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .supw{display:flex;flex-direction:column;align-items:center;width:64px;text-align:center;font-size:11px;line-height:1.2;color:var(--mute)}
+    .supw span{margin-top:4px}
+    .supw.on span{color:var(--ink)}
+    .req{font-size:13px;color:var(--mute);margin-top:10px}
+    .req b{color:var(--ink)}
+    </style>
+    <section class="card">
+      <h2>스킬 · 보조 젬</h2>
+      <p class="hint">젬을 누르면 장착/미장착이 바뀌어요. 큰 아이콘이 스킬 젬, 아래 작은 아이콘이 보조 젬. <span class="tag new">신규</span> 는 이전 구간에 없던 것.</p>
+      <div class="skills" id="skills"></div>
+      <div class="req" id="req"></div>
+    </section>
+
+    <style>
+    .tree{display:grid;gap:14px}
+    .asc{display:flex;gap:10px;flex-wrap:wrap;counter-reset:a}
+    .asc div{display:flex;align-items:center;gap:8px;border:1px solid var(--gold);border-radius:30px;padding:4px 12px 4px 4px;font-size:14px;counter-increment:a}
+    .asc div::before{content:counter(a);width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1a1209;font-weight:700;display:grid;place-items:center;font-size:12px}
+    .asc img,.nt img{width:30px;height:30px;border-radius:50%;background:#000}
+    .nts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;counter-reset:n}
+    .nt{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px;border-radius:8px;border:1px solid var(--line);counter-increment:n}
+    .nt::before{content:counter(n);color:var(--mute);font-size:12px;width:18px;text-align:right}
+    .nt.new{border-color:var(--red)}
+    .pts{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+    .pts b{color:var(--ink);font-size:20px;display:block;line-height:1.1}
+    .links{display:flex;gap:8px;flex-wrap:wrap}
+    .links a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-size:14px}
+    </style>
+    <section class="card">
+      <h2>패시브 트리</h2>
+      <p class="hint">찍는 순서(우선순위) 그대로예요. 전체 트리 그림은 링크로 열어서 보세요.</p>
+      <div class="tree" id="tree"></div>
+    </section>
+  </div>
+
+  <style>
+  .doll{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+  .it{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.12)}
+  .it img{width:52px;height:52px;object-fit:contain}
+  .it .sl{font-size:11px;color:var(--mute)}
+  .it .in{font-weight:700;font-size:14px;line-height:1.25}
+  .it.u .in{color:#e0893e}
+  .it ul{margin:4px 0 0;padding:0;list-style:none;font-size:12.5px;color:#9db6e0;line-height:1.4}
+  :root[data-theme=light] .it ul{color:#2f5592}
+  .it li.must{color:var(--gold);font-weight:700}
+  .it li.must::before{content:"★ "}
+  .notes{white-space:pre-wrap;font-size:14px;color:var(--mute);margin-top:12px}
+  </style>
+  <section class="card">
+    <h2>장비</h2>
+    <p class="hint">★ 표시는 가이드가 꼭 필요하다고 찍은 옵션이에요.</p>
+    <div class="doll" id="gear"></div>
+    <div class="notes" id="notes"></div>
+  </section>
+</div>
+</main>
+
+<style>
+#v-meta{display:none;padding-block:0 60px}
+.mhero{padding-block:24px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.mhero{grid-template-columns:minmax(0,1fr)}}
+.mhero h1{font-size:clamp(26px,4vw,40px)}
+.kpis{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px}
+.kpis div{font-size:13px;color:var(--mute)}
+.kpis b{display:block;font-size:30px;color:var(--ink);font-family:Cinzel,serif;line-height:1.1}
+.bars{display:grid;gap:5px}
+.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:13.5px}
+.br .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .tk{height:14px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden}
+:root[data-theme=light] .br .tk{background:rgba(0,0,0,.05)}
+.br .fl{height:100%;background:#6d5a45;border-radius:3px}
+.br.me .fl{background:var(--gold)}
+.br.me .lb{color:var(--gold);font-weight:700}
+.br .v{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.br.hasit .lb::after{content:" ✓";color:var(--green)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
+.legend{font-size:12.5px;color:var(--mute);margin:0 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--gold);margin-right:4px;vertical-align:-1px}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.split div{display:grid;place-items:center;font-size:12px;color:#1a1209;font-weight:700;white-space:nowrap;overflow:hidden}
+.gap{display:grid;gap:6px}
+.gap .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px solid var(--line);padding:4px 0}
+.gap .row b{color:var(--gold);font-variant-numeric:tabular-nums}
+</style>
+<div id="v-meta" class="wrap">
+  <section class="mhero">
+    <div>
+      <h1 id="mTitle">시즌 메타</h1>
+      <p class="hero sub" style="border:0" id="mSub"></p>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="card">
+      <h2>전직 분포 (상위 15)</h2>
+      <p class="legend"><i></i>내 빌드의 전직</p>
+      <div class="bars" id="clsBars"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:8px">
+    <h2>같은 전직, 무기 선택</h2>
+    <p class="hint" id="wmHint"></p>
+    <div class="split" id="wmSplit"></div>
+  </section>
+
+  <div class="mgrid">
+    <section class="card">
+      <h2>가이드 vs 상위권</h2>
+      <p class="hint">가이드(엔드게임)에 있는 젬이 실제로 얼마나 쓰이는지, 그리고 많이 쓰는데 가이드엔 없는 것.</p>
+      <div class="gap" id="gapIn"></div>
+      <h3 style="font-size:15px;margin:16px 0 6px;color:var(--red)">많이 쓰는데 가이드엔 없음</h3>
+      <div class="gap" id="gapOut"></div>
+    </section>
+    <section class="card"><h2>메인 스킬</h2><p class="legend">✓ 가이드에 있음</p><div class="bars" id="mSkills"></div></section>
+    <section class="card"><h2>보조 젬 포함 전체 젬</h2><p class="legend">✓ 가이드에 있음</p><div class="bars" id="mAll"></div></section>
+    <section class="card"><h2>스피릿 스킬</h2><div class="bars" id="mSpirit"></div></section>
+    <section class="card"><h2>유니크 아이템</h2><div class="bars" id="mItems"></div></section>
+    <section class="card"><h2>전직 노드 · 키스톤</h2><div class="bars" id="mKeys"></div></section>
+  </div>
+
+  <style>
+  .top{width:100%;border-collapse:collapse;font-size:14px}
+  .top th{text-align:left;color:var(--mute);font-weight:500;font-size:12.5px;padding:6px;border-bottom:1px solid var(--line)}
+  .top td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .top td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chips{display:flex;gap:4px;flex-wrap:wrap}
+  .chip{font-size:11.5px;padding:1px 7px;border-radius:20px;background:rgba(98,168,201,.14);color:var(--gem);white-space:nowrap}
+  .chip.in{background:rgba(212,167,82,.18);color:var(--gold)}
+  .flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .flt button{border:1px solid var(--line);background:none;border-radius:20px;padding:4px 12px;cursor:pointer;font-size:13px;min-height:36px;color:var(--mute)}
+  .flt button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+  </style>
+  <section class="card" style="margin-top:16px">
+    <h2>상위 100명 (레벨순)</h2>
+    <p class="hint">이름을 누르면 poe.ninja 캐릭터 페이지(장비·트리 전체)가 열려요. 금색 칩은 가이드에도 있는 스킬.</p>
+    <div class="flt" id="topFlt"></div>
+    <div class="scroll"><table class="top stack" id="topTbl"><thead><tr><th>캐릭터</th><th>레벨</th><th>생명력</th><th>에너지 보호막</th><th>유효 체력</th><th>스킬</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="hint" id="srcLine" style="margin-top:16px"></p>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;max-width:560px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.bl{display:grid;gap:8px;margin:14px 0}
+.bo{display:flex;justify-content:space-between;gap:12px;text-align:left;border:1px solid var(--line);background:none;border-radius:12px;padding:12px;cursor:pointer}
+.bo[aria-pressed=true]{border-color:var(--gold)}
+.bo small{color:var(--mute);display:block}
+.bo.off{opacity:.55;cursor:default}
+</style>
+<dialog id="pickDlg">
+  <h2 style="color:var(--gold);font-size:22px">빌드 선택</h2>
+  <p class="hint" style="color:var(--mute);font-size:14px">빌드를 고르면 mobalytics에서 즐겨찾기가 가장 많은 스타터·엔드게임 가이드를 기준으로 보여줘요.</p>
+  <div class="bl" id="buildList"></div>
+  <button class="ghost" id="pickClose">닫기</button>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SLOTS={mainHand:'무기',offHand:'보조',helmet:'투구',body:'갑옷',gloves:'장갑',boots:'신발',amulet:'목걸이',leftRing:'반지',rightRing:'반지',extraRing:'반지 3',belt:'허리띠',flask1:'생명력 플라스크',flask2:'마나 플라스크',charm1:'호신부',charm2:'호신부',charm3:'호신부'};
+const ROMAN=new Set(['i','ii','iii','iv','v']);
+const gname=s=>String(s).split('-').map(w=>ROMAN.has(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const norm=s=>String(s).toLowerCase().replace(/[\s'’:,.\-·]/g,'');
+const fam=s=>norm(String(s).replace(/\s+(I|II|III|IV|V)$/,''));
+const sn=u=>u[2]||gname(u[0]);
+let D=null, ICON={}, stage=0, owned={}, store=null, saveT=null;
+
+// builds catalog: one ready build for now; others listed from meta so the picker shows the season
+const CATALOG=[{id:'infil-trap',name:'인필트레이터 · 덫',cls:'Infiltrator',weapon:'Trap',ready:true}];
+
+const ic=p=>p&&ICON[p]?ICON[p]:'';
+const img=(p,alt)=>ic(p)?`<img src="${ic(p)}" alt="${esc(alt)}" loading="lazy">`:`<span aria-hidden="true" style="font-size:11px;color:var(--mute)">${esc(String(alt).slice(0,2))}</span>`;
+
+function stages(){ if(!D) return []; const [st,eg]=D.builds; return [...st.variants.map(v=>({b:st,v,kind:'스타터'})), ...eg.variants.map(v=>({b:eg,v,kind:'엔드게임'}))]; }
+const kSkill=s=>'s:'+s, kSup=(s,u)=>'u:'+s+'|'+u;
+
+function stageKeys(v){ const ks=[]; v.gems.forEach(g=>{ks.push(kSkill(g.slug)); g.sup.forEach(u=>ks.push(kSup(g.slug,u[0])));}); return ks; }
+
+function renderStages(){
+  const S=stages();
+  $('#stages').innerHTML=S.map((s,i)=>{ const ks=stageKeys(s.v); const n=ks.filter(k=>owned[k]).length; return `<button class="stage" aria-pressed="${i===stage}" data-i="${i}"><small>${s.kind}</small>${esc(s.v.title)} <span class="pct">${ks.length?Math.round(n*100/ks.length):0}%</span></button>`; }).join('');
+}
+
+function renderGuide(){
+  const S=stages(); if(!S.length) return; const s=S[stage], v=s.v, prev=stage>0?S[stage-1].v:null;
+  $('#gTitle').textContent=s.b.nameKo||s.b.name;
+  $('#gSub').innerHTML=`${esc(s.b.author)} · 즐겨찾기 ${Number(s.b.fav).toLocaleString()} · ${esc(s.kind)} 가이드 · ${new Date(s.b.updated).toLocaleDateString('ko-KR')} 업데이트 · <a href="https://mobalytics.gg/poe-2/builds/${esc(s.b.slug)}" target="_blank" rel="noopener">mobalytics에서 보기 ↗</a>`;
+  const prevSkills=new Set(prev?prev.gems.map(g=>g.slug):[]), prevSup=new Set(prev?prev.gems.flatMap(g=>g.sup.map(u=>g.slug+'|'+u[0])):[]);
+  $('#skills').innerHTML=v.gems.map(g=>{
+    const on=owned[kSkill(g.slug)];
+    const isNew=prev&&!prevSkills.has(g.slug);
+    return `<div class="sk">
+      <button class="gem ${on?'on':''}" data-k="${esc(kSkill(g.slug))}" aria-pressed="${!!on}" aria-label="${esc(g.n)} 장착 토글">${img(g.i&&!/BlankGem/.test(g.i)?g.i:g.si,g.n)}<span class="ck">✓</span></button>
+      <div><div class="nm">${esc(g.n)} ${isNew?'<span class="tag new">신규</span>':''} ${g.ws?`<span class="tag ws">무기 ${g.ws==='set2'?'II':'I'} 세트</span>`:''}</div>
+      <div class="sups">${g.sup.map(u=>{const k=kSup(g.slug,u[0]); const o=owned[k]; const nw=prev&&!prevSup.has(g.slug+'|'+u[0]); return `<div class="supw ${o?'on':''}"><button class="gem sup ${o?'on':''}" data-k="${esc(k)}" aria-pressed="${!!o}" aria-label="${esc(sn(u))} 장착 토글">${img(u[1],sn(u))}<span class="ck">✓</span></button><span>${esc(sn(u))}${nw?' <b style="color:#ff8a73">•</b>':''}</span></div>`;}).join('')}</div></div>
+    </div>`;}).join('');
+  const r=v.req||{}; $('#req').innerHTML=`젬 요구 능력치 — 힘 <b>${r.str??'-'}</b> · 민첩 <b>${r.dex??'-'}</b> · 지능 <b>${r.int??'-'}</b>`;
+  // gear
+  const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
+  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if(x.set1||x.set2){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); } else items.push([SLOTS[k]||k,x]); });
+  $('#gear').innerHTML=items.map(([sl,x])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div><ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
+  const notes=[v.desc, ...(s.b.rich||[]).map(r=>r.x)].filter(Boolean).join('\n\n');
+  $('#notes').textContent=notes?('가이드 메모\n'+notes):'';
+  // tree
+  const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
+  const prevPri=new Set(prev&&prev.tree&&prev.tree.mainTree?prev.tree.mainTree.pri.map(p=>p[0]):[]);
+  const mainSet=new Set(main.nodes);
+  const notables=main.pri.filter(p=>mainSet.has(p[0]));
+  const nn=x=>(x&&(x.nodes||x.selectedSlugs)||[]).length; const s1=nn(t.set1Tree), s2=nn(t.set2Tree);
+  $('#tree').innerHTML=`<div class="pts"><div><b>${main.nodes.length}</b>메인 트리</div>${s1?`<div><b>${s1}</b>무기 I 세트</div>`:''}${s2?`<div><b>${s2}</b>무기 II 세트</div>`:''}<div><b>${(asc.nodes||[]).length}</b>전직 포인트</div></div>
+   ${asc.pri.length?`<div><div class="sl" style="font-size:13px;color:var(--mute);margin-bottom:6px">전직 노드 순서</div><div class="asc">${asc.pri.map(p=>`<div>${img(p[3],p[1])}${esc(p[1])}</div>`).join('')}</div></div>`:''}
+   <div><div style="font-size:13px;color:var(--mute);margin-bottom:6px">주요 노드 우선순위 (${notables.length})</div><div class="nts">${notables.map(p=>`<div class="nt ${prev&&!prevPri.has(p[0])?'new':''}">${img(p[3],p[1])}<span>${esc(p[1])}</span></div>`).join('')}</div></div>
+   <div class="links"><a href="https://mobalytics.gg/poe-2/builds/${esc(s.b.slug)}" target="_blank" rel="noopener">트리 그림 보기 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}?class=Infiltrator&weaponmode=Trap" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
+  renderMeter();
+}
+function renderMeter(){ const S=stages(); const ks=stageKeys(S[stage].v); const n=ks.filter(k=>owned[k]).length; $('#ownTxt').textContent=`${n} / ${ks.length}`; $('#ownFill').style.width=(ks.length?n*100/ks.length:0)+'%'; renderStages(); }
+
+document.addEventListener('click',e=>{
+  const g=e.target.closest('.gem[data-k]'); if(g){ const k=g.dataset.k; owned[k]=!owned[k]; if(!owned[k]) delete owned[k]; const on=!!owned[k]; g.classList.toggle('on',on); g.setAttribute('aria-pressed',on); const w=g.closest('.supw'); if(w) w.classList.toggle('on',on); document.querySelectorAll(`.gem[data-k="${CSS.escape(k)}"]`).forEach(x=>{x.classList.toggle('on',on);}); renderMeter(); save(); return; }
+  const st=e.target.closest('.stage'); if(st){ stage=+st.dataset.i; try{localStorage.setItem('poe2app.stage',stage)}catch(_){} renderGuide(); return; }
+  const tb=e.target.closest('.tabs button'); if(tb){ show(tb.dataset.v); return; }
+  const f=e.target.closest('#topFlt button'); if(f){ topFilter=f.dataset.f; renderTop(); return; }
+});
+$('#resetBtn').onclick=()=>{ stageKeys(stages()[stage].v).forEach(k=>delete owned[k]); renderGuide(); save(); };
+
+function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
+addEventListener('hashchange',()=>show(location.hash==='#meta'?'meta':'guide'));
+
+// picker
+$('#pickBtn').onclick=()=>{ const all=D?D.meta.all.dims.class:[]; const extra=all.filter(c=>c[0]!==(D.meta.myClass||'인필트레이터')).slice(0,6);
+  $('#buildList').innerHTML=CATALOG.map(c=>`<button class="bo" aria-pressed="true"><span><b>${esc(c.name)}</b><small>스타터: Fubgun 레벨링 가이드 · 엔드게임: Fubgun 엔드게임 가이드</small></span><span>✓</span></button>`).join('')+extra.map(c=>`<div class="bo off"><span><b>${esc(c[0])}</b><small>시즌 점유 ${c[1]}% · Claude에게 "이 빌드 추가해줘"라고 하면 넣어드려요</small></span></div>`).join('');
+  $('#pickDlg').showModal(); };
+$('#pickClose').onclick=()=>$('#pickDlg').close();
+
+// meta
+let topFilter='all';
+function bars(el,rows,opt={}){ const max=Math.max(...rows.map(r=>r[1]),1); $(el).innerHTML=rows.map(r=>`<div class="br ${opt.me&&opt.me(r[0])?'me':''} ${opt.has&&opt.has(r[0])?'hasit':''}"><span class="lb" title="${esc(r[0])}">${esc(r[0])}</span><div class="tk"><div class="fl" style="width:${r[1]*100/max}%"></div></div><span class="v">${r[1]}%</span></div>`).join(''); }
+function guideNames(){ const eg=D.builds[1].variants[0]; const s=new Set(); eg.gems.forEach(g=>{s.add(norm(g.n)); g.sup.forEach(u=>s.add(norm(sn(u))));}); return s; }
+function renderMeta(){
+  const M=D.meta, T=M.trap, all=M.all;
+  const cls=all.dims.class.filter(c=>c[1]>0); const MY=M.myClass||'인필트레이터'; const rank=cls.findIndex(c=>c[0]===MY)+1; const me=cls.find(c=>c[0]===MY);
+  $('#mTitle').textContent=`인필트레이터, 이번 시즌 ${rank}위 — ${me?me[1]:'?'}%`;
+  $('#mSub').textContent=`${M.league} 리그 · 기준 ${new Date(M.fetched).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} (poe.ninja, 레벨 상위 캐릭터 집계)`;
+  const trapShare=(T.total*100/M.infil.total).toFixed(0);
+  $('#kpis').innerHTML=`<div><b>${all.total.toLocaleString()}</b>집계된 전체 캐릭터</div><div><b>${M.infil.total.toLocaleString()}</b>인필트레이터</div><div><b>${T.total.toLocaleString()}</b>그중 덫 사용 (${trapShare}%)</div>`;
+  bars('#clsBars',cls.slice(0,15),{me:n=>n===MY});
+  const wm=M.infil.dims.weaponmode.filter(w=>w[1]>=1); const cols=['#d4a752','#a8987f','#7a6a55','#5a4c3c','#463a2e'];
+  $('#wmHint').textContent=`인필트레이터 ${M.infil.total.toLocaleString()}명 중 무기 구성 — 덫이 ${wm[0]?wm[0][1]:'?'}%로 주류`;
+  $('#wmSplit').innerHTML=wm.map((w,i)=>`<div style="width:${w[1]}%;background:${cols[i%cols.length]}" title="${esc(w[0])} ${w[1]}%">${w[1]>8?esc(w[0])+' '+w[1]+'%':''}</div>`).join('');
+  const G=guideNames(); const has=n=>G.has(norm(n));
+  bars('#mSkills',T.dims.skills.slice(0,15),{has});
+  bars('#mAll',T.dims.allskills.slice(0,25),{has});
+  bars('#mSpirit',T.dims.spiritgems.slice(0,10),{has});
+  bars('#mItems',T.dims.items.filter(r=>!/^(Rare|Magic|Normal|Unique) /.test(r[0])).slice(0,15));
+  bars('#mKeys',T.dims.keypassives.slice(0,15));
+  // guide vs top
+  const allMap=new Map(T.dims.allskills.map(r=>[norm(r[0]),r[1]]));
+  const eg=D.builds[1].variants[0]; const gl=[]; eg.gems.forEach(g=>{gl.push([g.n,true]); g.sup.forEach(u=>gl.push([sn(u),false]));});
+  const seen=new Set(); const rows=gl.filter(x=>!seen.has(norm(x[0]))&&seen.add(norm(x[0]))).map(x=>[x[0],allMap.get(norm(x[0])),x[1]]).sort((a,b)=>(b[1]??-1)-(a[1]??-1));
+  $('#gapIn').innerHTML=rows.map(r=>`<div class="row"><span>${r[2]?'<b style="color:var(--ink)">'+esc(r[0])+'</b>':esc(r[0])}</span><b>${r[1]!=null?r[1]+'%':'<span style="color:var(--mute)">상위 30 밖</span>'}</b></div>`).join('');
+  const F=new Set([...G].map(x=>x.replace(/(i|ii|iii|iv|v)$/,''))); const famIn=new Set(); D.builds[1].variants[0].gems.forEach(g=>{famIn.add(fam(g.n)); g.sup.forEach(u=>famIn.add(fam(sn(u))));}); const out=T.dims.allskills.filter(r=>!famIn.has(fam(r[0]))).slice(0,8);
+  $('#gapOut').innerHTML=out.map(r=>`<div class="row"><span>${esc(r[0])}</span><b>${r[1]}%</b></div>`).join('');
+  // top filter chips
+  const freq={}; T.chars.forEach(c=>c.sk.forEach(s=>{ if(s) freq[s]=(freq[s]||0)+1; }));
+  const fl=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+  $('#topFlt').innerHTML=`<button data-f="all" aria-pressed="${topFilter==='all'}">전체</button>`+fl.map(f=>`<button data-f="${esc(f)}" aria-pressed="${topFilter===f}">${esc(f)}</button>`).join('');
+  renderTop();
+  $('#srcLine').innerHTML=`출처: 빌드 — <a href="https://mobalytics.gg/poe-2/infiltrator-builds" target="_blank" rel="noopener">mobalytics.gg</a>, 메타 — <a href="https://poe.ninja/ko/poe2/builds/${esc(M.leagueUrl)}" target="_blank" rel="noopener">poe.ninja</a>. 데이터는 받아온 시점 기준이에요.`;
+}
+function renderTop(){
+  const T=D.meta.trap, G=guideNames(); document.querySelectorAll('#topFlt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===topFilter));
+  const rows=T.chars.filter(c=>topFilter==='all'||c.sk.includes(topFilter));
+  $('#topTbl tbody').innerHTML=rows.map(c=>`<tr><td><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}/character/${encodeURIComponent(c.a)}/${encodeURIComponent(c.n)}" target="_blank" rel="noopener">${esc(c.n)}</a></td><td class="n">${c.l}</td><td class="n">${Number(c.life).toLocaleString()}</td><td class="n">${Number(c.es).toLocaleString()}</td><td class="n">${esc(c.ehp)}</td><td><div class="chips">${c.sk.filter(Boolean).map(s=>`<span class="chip ${G.has(norm(s))?'in':''}">${esc(s)}</span>`).join('')}</div></td></tr>`).join('');
+}
+
+// 장착 상태는 이 기기(브라우저·앱)에 저장
+function save(){ try{localStorage.setItem('poe2app.owned',JSON.stringify(owned))}catch(_){} }
+
+/* ---------- 앱 새 버전: Releases 의 최신 APK 를 받아 바로 설치 (안드로이드 앱 안에서만) ---------- */
+const APP=window.Poe2App||null;
+const REL='https://api.github.com/repos/cywc3/poe2-build-note/releases/latest';
+let upd=null;
+function myCode(){ if(!APP) return 0; if(APP.versionCode) return +APP.versionCode()||0; const m=String(APP.version?.()||'').match(/^1\.0\.(\d+)/); return m?+m[1]:0; }
+async function checkUpdate(){
+  if(!APP) return; let r=null;
+  try{ const c=JSON.parse(sessionStorage.getItem('poe2-rel')||'null'); if(c&&Date.now()-c.at<3600000) r=c.r; }catch(_){}
+  if(!r){ try{ const j=await (await fetch(REL,{headers:{accept:'application/vnd.github+json'}})).json(); const a=(j.assets||[]).find(x=>/\.apk$/.test(x.name)); const m=String(j.tag_name||'').match(/^app-v1\.0\.(\d+)$/); if(!a||!m) return; r={n:+m[1],url:a.browser_download_url}; try{sessionStorage.setItem('poe2-rel',JSON.stringify({at:Date.now(),r}))}catch(_){} }catch(_){ return; } }
+  const mine=myCode(); if(!mine||r.n<=mine){ $('#updBar').hidden=true; return; }
+  try{ if(sessionStorage.getItem('poe2-updlater')===String(r.n)) return; }catch(_){}
+  upd=r; $('#updMsg').textContent=`새 버전(1.0.${r.n})이 나왔어요`; $('#updGo').disabled=false; $('#updGo').textContent='설치'; $('#updBar').hidden=false;
+}
+window.poe2Upd=(st,v)=>{ if(st==='p') $('#updMsg').textContent=`받는 중… ${v}%`; else if(st==='ok'){ $('#updMsg').textContent='설치 화면에서 "업데이트"를 눌러 주세요'; $('#updGo').disabled=false; $('#updGo').textContent='다시 설치'; } else if(st==='err'){ $('#updMsg').textContent='받지 못했어요: '+v; $('#updGo').disabled=false; $('#updGo').textContent='다시 시도'; } };
+$('#updGo').addEventListener('click',()=>{ if(!upd) return; const r=APP.installUpdate(upd.url); if(r==='perm') $('#updMsg').textContent="'이 출처 허용'을 켜고 돌아와서 설치를 다시 눌러 주세요"; else if(r==='start'){ $('#updGo').disabled=true; $('#updMsg').textContent='받는 중…'; } else $('#updMsg').textContent='설치 파일 주소가 이상해요'; });
+$('#updLater').addEventListener('click',()=>{ $('#updBar').hidden=true; try{sessionStorage.setItem('poe2-updlater',String(upd?.n||''))}catch(_){} });
+if(APP){ setTimeout(checkUpdate,2000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(checkUpdate,600); }); }
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+async function boot(){
+  try{ owned=JSON.parse(localStorage.getItem('poe2app.owned')||'{}')||{}; stage=+(localStorage.getItem('poe2app.stage')||0)||0; }catch(_){}
+  const res=await fetch('data.json'); D=await res.json(); ICON=D.icons||{};
+  if(stage>=stages().length) stage=0;
+  $('#pickName').textContent=CATALOG[0].name;
+  renderGuide(); renderMeta(); show(location.hash==='#meta'?'meta':'guide');
+}
+boot().catch(e=>{ $('#gTitle').textContent='데이터를 불러오지 못했어요'; $('#gSub').textContent=String(e); });
+}
+</script>
+</body>
+</html>
