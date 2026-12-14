@@ -32,7 +32,17 @@ header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px soli
 .tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
 .tabs button{border:0;background:none;padding:8px 12px;border-radius:7px;cursor:pointer;min-height:40px;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--gold);color:#1a1209;font-weight:700}
-.tabs button{white-space:nowrap}
+.tabs button{white-space:nowrap;position:relative}
+/* 카톡 알림처럼: 먼저 맞춰야 할 것 개수 */
+.nb{position:absolute;top:-6px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:11.5px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+.nb[hidden]{display:none}
+.nb.nbi{position:static;display:inline-block;vertical-align:3px;margin-left:4px;box-shadow:none;font-family:inherit}
+.imp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.imp .ghost{margin:0;position:relative}
+.imp label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);cursor:pointer;min-height:40px}
+.imp input{width:18px;height:18px;accent-color:var(--gold)}
+.imp .im{font-size:13px;color:var(--mute);flex-basis:100%}
+.imp .im a{color:var(--gold);cursor:pointer;text-decoration:underline}
 @media(max-width:560px){.tabs{width:100%}.tabs button{flex:1;padding:8px 4px;font-size:14px}}
 .pick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 12px;cursor:pointer;min-height:44px}
 .pick small{color:var(--mute);display:block;font-size:12px;line-height:1.2}
@@ -44,7 +54,7 @@ header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px soli
     <button role="tab" id="tab-guide" aria-selected="true" data-v="guide">빌드 가이드</button>
     <button role="tab" id="tab-meta" aria-selected="false" data-v="meta">시즌 메타</button>
     <button role="tab" id="tab-trade" aria-selected="false" data-v="trade">거래소</button>
-    <button role="tab" id="tab-me" aria-selected="false" data-v="me">내 캐릭터</button>
+    <button role="tab" id="tab-me" aria-selected="false" data-v="me">내 캐릭터<span class="nb" id="meBadge" hidden></span></button>
   </nav>
 </div></header>
 <style>
@@ -160,6 +170,7 @@ main{padding-block:20px 60px}
     <section class="card">
       <h2>스킬 · 보조 젬</h2>
       <p class="hint">젬을 누르면 장착/미장착이 바뀌어요. 큰 아이콘이 스킬 젬, 아래 작은 아이콘이 보조 젬. <span class="tag new">신규</span> 는 이전 구간에 없던 것.</p>
+      <div class="imp"><button class="ghost" id="gImport">⇣ 내 캐릭터에서 가져오기</button><label><input type="checkbox" id="gAuto"> 자동 동기화</label><div class="im" id="gImpMsg"></div></div>
       <div class="skills" id="skills"></div>
       <div class="req" id="req"></div>
       <div class="upg" id="upg"></div>
@@ -529,7 +540,7 @@ details.on>.onote{margin-top:8px}
   </section>
 
   <section class="card" style="margin-top:16px">
-    <h2>지금 할 일</h2>
+    <h2>지금 할 일 <span class="nb nbi" id="meBadge2" hidden></span></h2>
     <p class="hint">가이드의 이 구간과 지금 캐릭터를 비교해서 급한 것부터 골랐어요.</p>
     <ol class="todo" id="meTodo"></ol>
   </section>
@@ -1164,6 +1175,7 @@ function renderMe(){
   { const box=$('#meStages'), b=box.querySelector('[aria-pressed=true]'); if(b) box.scrollLeft=b.offsetLeft-box.offsetLeft-12; }
   renderPlay(si); renderUpg(si,'#meUpg',CH);
   const todo=meTodo(si,S,T,G);
+  setBadge(nowCount(todo));
   $('#meTodo').innerHTML=todo.length?todo.map(x=>`<li><span class="pr p${x.p}">${['','먼저','다음','여유 있을 때'][x.p]}</span><div><b>${esc(x.t)}</b><div class="why">${esc(x.why)}</div></div></li>`).join(''):'<li><span class="pr p3">완료</span><div><b>이 구간은 가이드대로 다 맞췄어요</b><div class="why">다음 구간을 눌러서 미리 준비할 걸 확인해 보세요.</div></div></li>';
   // 스킬
   $('#meSkills').innerHTML=S.rows.map(r=>{ const g=r.g; const icon=g.i&&!/BlankGem/.test(g.i)?g.i:g.si;
@@ -1195,12 +1207,29 @@ $('#meChar').addEventListener('change',e=>{ const [n]=e.target.value.split('|');
 $('#meRef').onclick=()=>canCollect()?meFetch(true):syncNow(true);
 // 카카오 계정 사용자는 ① 카카오로 로그인 → ② 거래소에서 English → ③ poe.ninja 계정 연결 순서가 필요 → 앱의 순서 창 (예전 앱은 poe.ninja 로그인 창만)
 $('#meLogin').onclick=()=>{ if(APP&&APP.openNinjaConnect){ APP.openNinjaConnect(); return; } if(APP&&APP.openLogin) APP.openLogin(NINJA+'/account'); };
-$('#meSync').onclick=()=>{ if(!CH) return; let n=0;
-  stages().forEach((s,i)=>{ const R=cmpSkills(i); R.rows.forEach(r=>{ const g=r.g; const k=kSkill(g.slug); if(r.best){ owned[k]=true; n++; } else delete owned[k];
-    r.sups.forEach(u=>{ const kk=kSup(g.slug,u.slug); if(r.best&&u.st==='ok'){ owned[kk]=true; } else delete owned[kk]; }); }); });
-  save(); renderGuide(); $('#meSyncMsg').textContent='맞췄어요 ✓ (빌드 가이드 탭의 모든 구간)'; };
+/* 빌드 가이드 탭의 장착 표시(스킬·보조 젬)를 내 캐릭터 기준으로 맞춤 — 모든 구간 */
+function syncOwned(){ if(!CH||!D) return null; let sk=0, sup=0;
+  stages().forEach((s,i)=>{ const R=cmpSkills(i); R.rows.forEach(r=>{ const g=r.g; const k=kSkill(g.slug); if(r.best){ owned[k]=true; sk++; } else delete owned[k];
+    r.sups.forEach(u=>{ const kk=kSup(g.slug,u.slug); if(r.best&&u.st==='ok'){ owned[kk]=true; sup++; } else delete owned[kk]; }); }); });
+  save(); return {sk,sup}; }
+$('#meSync').onclick=()=>{ if(!syncOwned()) return; renderGuide(); $('#meSyncMsg').textContent='맞췄어요 ✓ (빌드 가이드 탭의 모든 구간)'; };
+function impMsg(extra){ const el=$('#gImpMsg'); if(!el) return;
+  if(!CH){ el.innerHTML=extra||'내 캐릭터를 아직 안 받았어요. <a data-go="me">내 캐릭터 탭</a>에서 계정을 넣어 주세요.'; return; }
+  const n=firstCount();
+  el.innerHTML=(extra?extra+' · ':'')+`${esc(CH.name)} (레벨 ${CH.level}) 기준 · 받은 시각 ${esc(ago(CH.fetched))}${PS.autoSync?' · 캐릭터를 새로 받으면 자동으로 맞춰요':''}${n?` · <a data-go="me">지금 맞출 것 ${n}개 보기</a>`:''}`; }
+$('#gImport').onclick=async()=>{
+  if(canCollect()&&ME.acc&&(!CH||Date.now()-Date.parse(CH.fetched)>10*60e3)){ impMsg('내 캐릭터 받는 중…'); await meFetch(false); }
+  const r=syncOwned(); if(!r){ impMsg(ME.acc?'내 캐릭터를 받지 못했어요. 내 캐릭터 탭에서 확인해 주세요.':null); return; }
+  renderGuide(); impMsg(`가져왔어요 ✓ 스킬 ${r.sk}개 · 보조 젬 ${r.sup}개 (모든 구간)`); };
+$('#gAuto').onchange=e=>{ PS.autoSync=e.target.checked; savePS(); if(PS.autoSync&&CH){ const r=syncOwned(); renderGuide(); impMsg(r?`자동 동기화를 켰어요 ✓ 스킬 ${r.sk}개 · 보조 젬 ${r.sup}개`:''); } else impMsg(); };
+document.addEventListener('click',e=>{ const a=e.target.closest('a[data-go]'); if(a){ e.preventDefault(); show(a.dataset.go); } });
+/* 지금 맞춰야 할 것('먼저'+'다음') 개수 → 내 캐릭터 탭에 카톡처럼 빨간 숫자 */
+const nowCount=todo=>todo.filter(x=>x.p<=2).length;
+function firstCount(){ if(!CH||!D) return 0; try{ const si=meStageIdx(); return nowCount(meTodo(si,cmpSkills(si),cmpTree(si),cmpGear(si))); }catch(e){ console.warn(e); return 0; } }
+function setBadge(n){ const b=$('#meBadge'); if(!b) return; [b,$('#meBadge2')].forEach(x=>{ if(x){ x.hidden=!n; x.textContent=n>99?'99+':String(n); } }); b.title=n?`지금 맞출 것 ${n}개`:''; $('#tab-me').setAttribute('aria-label',n?`내 캐릭터 (지금 맞출 것 ${n}개)`:'내 캐릭터'); }
+function updBadge(){ setBadge(firstCount()); }
 
-function setChar(c,keep){ CH=c; if(keep){ try{ localStorage.setItem('poe2app.char',JSON.stringify(c)); }catch(_){ } } if(D){ renderMe(); if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH.tree); } }
+function setChar(c,keep){ CH=c; if(keep){ try{ localStorage.setItem('poe2app.char',JSON.stringify(c)); }catch(_){ } } if(D){ let r=null; if(PS.autoSync) r=syncOwned(); renderMe(); renderGuide(); if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH.tree); impMsg(r?`자동으로 맞췄어요 ✓ 스킬 ${r.sk}개 · 보조 젬 ${r.sup}개`:null); } updBadge(); }
 function localChar(){ try{ return JSON.parse(localStorage.getItem('poe2app.char')||'null'); }catch(_){ return null; } }
 async function meFetch(refresh){
   if(!canCollect()||meBusy) return; meBusy=true; $('#meRef').disabled=true; $('#meChar').disabled=true;
@@ -1265,7 +1294,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
@@ -1282,6 +1311,7 @@ function applyRaw(raw){
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
   $('#pickName').textContent=`${D.meta.myClass} · ${D.skillKo}`;
   renderGuide(); renderMeta(); whenBar(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe();
+  $('#gAuto').checked=!!PS.autoSync; impMsg(); updBadge();
 }
 function applyBuild(raw){ BID=raw.id; owned=PS.owned[BID]=PS.owned[BID]||{}; stage=PS.stage[BID]||0; tAuto=false; meAuto=false; applyRaw(raw); }
 
