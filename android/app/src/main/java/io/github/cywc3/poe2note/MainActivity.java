@@ -22,6 +22,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.os.Message;
 
 import androidx.core.content.FileProvider;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -123,10 +125,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (loginBox != null) {
-            if (login.canGoBack()) login.goBack(); else closeLogin();
-            return;
-        }
+        if (loginBox != null) { loginBack(); return; }
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
@@ -219,35 +218,82 @@ public class MainActivity extends Activity {
     }
 
     /** 사용자가 직접 로그인·사람 확인을 하는 창 (카카오 거래소). 위에 안내와 '완료' 버튼 */
-    void openLogin(String url) {
+    void openLogin(String url) { openLogin(url, false); }
+
+    /** 로그인 창. steps=true 면 poe.ninja 계정 연결 순서(① 카카오 로그인 → ② 거래소 English → ③ poe.ninja 연결) 버튼을 보여줌.
+     *  로그인·사람 확인·승인은 전부 사용자가 직접 함. 모든 단계가 같은 창(같은 쿠키)에서 이어짐. */
+    void openLogin(String url, boolean steps) {
         if (loginBox != null) { login.loadUrl(url); return; }
         loginBox = new LinearLayout(this);
         loginBox.setOrientation(LinearLayout.VERTICAL);
         loginBox.setBackgroundColor(Color.parseColor("#100D0B"));
+        int pad = (int) (12 * getResources().getDisplayMetrics().density);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = (int) (12 * getResources().getDisplayMetrics().density);
-        bar.setPadding(pad, pad, pad, pad);
+        bar.setPadding(pad, pad, pad, steps ? pad / 2 : pad);
         TextView tv = new TextView(this);
-        tv.setText(url.startsWith("https://poe.ninja/")
+        tv.setText(steps ? "poe.ninja 계정 연결 · 아래 순서대로 직접 해 주세요. 다 되면 '완료'"
+                : url.startsWith("https://poe.ninja/")
                 ? "poe.ninja · pathofexile.com 계정으로 직접 로그인해 주세요. 다 되면 '완료'"
                 : "카카오 거래소 · 로그인·사람 확인은 직접 해 주세요. 다 되면 '완료'");
         tv.setTextColor(Color.parseColor("#ECE2D0"));
         tv.setTextSize(14);
         bar.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button back = new Button(this);
+        back.setText("◀");
+        back.setOnClickListener(v -> loginBack());
+        bar.addView(back);
         Button done = new Button(this);
         done.setText("완료");
         done.setOnClickListener(v -> closeLogin());
         bar.addView(done);
         loginBox.addView(bar);
-        login = new WebView(this);
-        WebSettings s = login.getSettings();
+        if (steps) {
+            TextView hint = new TextView(this);
+            hint.setTextColor(Color.parseColor("#E3B95F"));
+            hint.setTextSize(13);
+            hint.setPadding(pad, 0, pad, pad / 2);
+            LinearLayout row = new LinearLayout(this);
+            row.setPadding(pad / 2, 0, pad / 2, pad / 2);
+            String[][] S = {
+                {"① 카카오 로그인", "https://poe.kakaogames.com/", "카카오 계정으로 패스 오브 엑자일 2에 로그인하세요. 로그인되면 ②를 누르세요."},
+                {"② 거래소 English", "https://poe.kakaogames.com/trade2", "거래소 화면에서 언어 'English'를 누르세요 (사람 확인이 나오면 직접 통과). 영어 화면이 되면 ③을 누르세요."},
+                {"③ poe.ninja 연결", "https://poe.ninja/account", "poe.ninja에서 계정 연결(Connect / Login with Path of Exile)을 누르고, 나오는 승인 화면에서 직접 승인하세요. 끝나면 '완료'."}};
+            for (String[] st : S) {
+                Button b = new Button(this);
+                b.setText(st[0]);
+                b.setAllCaps(false);
+                b.setTextSize(12);
+                b.setOnClickListener(v -> { closeChildren(); hint.setText(st[2]); login.loadUrl(st[1]); });
+                row.addView(b, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            loginBox.addView(row);
+            hint.setText(S[0][2]);
+            loginBox.addView(hint);
+        }
+        loginFrame = new FrameLayout(this);
+        login = makeLoginView();
+        loginFrame.addView(login, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        loginBox.addView(loginFrame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        ((FrameLayout) swipe.getParent()).addView(loginBox, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        login.loadUrl(url);
+    }
+
+    FrameLayout loginFrame;
+    final ArrayDeque<WebView> loginKids = new ArrayDeque<>();
+
+    /** 로그인 창용 WebView: 쿠키 공유, 카카오톡 앱 연결 주소 처리, 새 창(팝업)은 위에 겹쳐 띄움 (계정 연결 승인 창이 팝업일 때) */
+    WebView makeLoginView() {
+        WebView w = new WebView(this);
+        WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
+        s.setSupportMultipleWindows(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
         CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(login, true);
-        login.setWebViewClient(new WebViewClient() {
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
+        w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 String u = req.getUrl().toString();
@@ -264,16 +310,48 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        loginBox.addView(login, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        ((FrameLayout) swipe.getParent()).addView(loginBox, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        login.loadUrl(url);
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                if (loginFrame == null) return false;
+                WebView kid = makeLoginView();
+                kid.setBackgroundColor(Color.WHITE);
+                loginFrame.addView(kid, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                loginKids.push(kid);
+                ((WebView.WebViewTransport) resultMsg.obj).setWebView(kid);
+                resultMsg.sendToTarget();
+                return true;
+            }
+            @Override
+            public void onCloseWindow(WebView window) {
+                if (loginKids.remove(window)) { loginFrame.removeView(window); window.destroy(); }
+            }
+        });
+        return w;
+    }
+
+    void closeChildren() {
+        while (!loginKids.isEmpty()) { WebView k = loginKids.pop(); if (loginFrame != null) loginFrame.removeView(k); k.destroy(); }
+    }
+
+    /** 뒤로: 팝업이 있으면 그 안에서 뒤로/닫기, 아니면 로그인 창 안에서 뒤로, 더 없으면 창 닫기 */
+    void loginBack() {
+        WebView top = loginKids.peek();
+        if (top != null) {
+            if (top.canGoBack()) top.goBack();
+            else { loginKids.pop(); loginFrame.removeView(top); top.destroy(); }
+            return;
+        }
+        if (login.canGoBack()) login.goBack(); else closeLogin();
     }
 
     void closeLogin() {
         if (loginBox == null) return;
         CookieManager.getInstance().flush();
+        closeChildren();
         ((FrameLayout) loginBox.getParent()).removeView(loginBox);
         login.destroy();
+        loginFrame = null;
         login = null;
         loginBox = null;
         web.evaluateJavascript("window.poe2LoginDone && window.poe2LoginDone()", null);
@@ -398,6 +476,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openLogin(String url) {
             if (canLogin(url)) ui.post(() -> MainActivity.this.openLogin(url));
+        }
+
+        /** poe.ninja 계정 연결 순서 창 (카카오 로그인 → 거래소 English → poe.ninja 연결) */
+        @JavascriptInterface
+        public void openNinjaConnect() {
+            ui.post(() -> MainActivity.this.openLogin("https://poe.kakaogames.com/", true));
         }
 
         @JavascriptInterface

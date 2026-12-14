@@ -511,7 +511,7 @@ details.on>.onote{margin-top:8px}
     </div>
     <div class="mebtns">
       <button class="tbtn" id="meRef" title="poe.ninja 캐릭터 새로고침 후 다시 받기">↻ 닌자 새로고침</button>
-      <button class="tbtn out" id="meLogin" hidden>poe.ninja 로그인</button>
+      <button class="tbtn out" id="meLogin" hidden>poe.ninja 계정 연결</button>
     </div>
   </section>
   <div id="meMsg" role="status"></div>
@@ -1191,7 +1191,8 @@ $('#meAct').addEventListener('change',e=>{ const v=e.target.value; ME.act=v===au
 $('#meAcc').addEventListener('change',e=>{ const v=e.target.value.trim().replace('#','-'); if(!v||v===ME.acc) return; ME.acc=v; ME.name=''; meSave(); if(canCollect()) meFetch(false); });
 $('#meChar').addEventListener('change',e=>{ const [n]=e.target.value.split('|'); ME.name=n; meSave(); meFetch(false); });
 $('#meRef').onclick=()=>canCollect()?meFetch(true):syncNow(true);
-$('#meLogin').onclick=()=>{ if(APP&&APP.openLogin) APP.openLogin(NINJA+'/account'); };
+// 카카오 계정 사용자는 ① 카카오로 로그인 → ② 거래소에서 English → ③ poe.ninja 계정 연결 순서가 필요 → 앱의 순서 창 (예전 앱은 poe.ninja 로그인 창만)
+$('#meLogin').onclick=()=>{ if(APP&&APP.openNinjaConnect){ APP.openNinjaConnect(); return; } if(APP&&APP.openLogin) APP.openLogin(NINJA+'/account'); };
 $('#meSync').onclick=()=>{ if(!CH) return; let n=0;
   stages().forEach((s,i)=>{ const R=cmpSkills(i); R.rows.forEach(r=>{ const g=r.g; const k=kSkill(g.slug); if(r.best){ owned[k]=true; n++; } else delete owned[k];
     r.sups.forEach(u=>{ const kk=kSup(g.slug,u.slug); if(r.best&&u.st==='ok'){ owned[kk]=true; } else delete owned[kk]; }); }); });
@@ -1207,7 +1208,7 @@ async function meFetch(refresh){
     if(!ME.name){ ME.name=c.name; meSave(); }
     setChar(c,true);
     const R=c.refreshed, when=`poe.ninja 갱신 ${ago(c.updated)}`;
-    let m=!refresh?`받았어요 · ${when}`:R==='ok'?`새로고침 완료 · 최신 데이터예요`:R==='same'?`새로고침을 요청했는데 아직 바뀐 게 없어요 (${when}). 게임에서 방금 바꿨다면 1~2분 뒤에 다시 눌러 주세요.`:R==='login'?`poe.ninja 새로고침은 로그인이 필요해요. "poe.ninja 로그인"을 눌러 pathofexile.com 계정으로 한 번 로그인해 주세요. 지금은 poe.ninja에 있던 데이터로 보여줘요 (${when}).`:R==='wait'?`poe.ninja가 잠시 뒤에 다시 하라고 해요 (${when}).`:`새로고침 요청 실패 (${R}). 있던 데이터로 보여줘요 (${when}).`;
+    let m=!refresh?`받았어요 · ${when}`:R==='ok'?`새로고침 완료 · 최신 데이터예요`:R==='same'?`새로고침을 요청했는데 아직 바뀐 게 없어요 (${when}). 게임에서 방금 바꿨다면 1~2분 뒤에 다시 눌러 주세요.`:R==='login'?`poe.ninja 새로고침은 로그인이 필요해요. "poe.ninja 계정 연결"을 눌러 ① 카카오 로그인 → ② 거래소 English → ③ poe.ninja 연결을 한 번 해 주세요. 지금은 poe.ninja에 있던 데이터로 보여줘요 (${when}).`:R==='wait'?`poe.ninja가 잠시 뒤에 다시 하라고 해요 (${when}).`:`새로고침 요청 실패 (${R}). 있던 데이터로 보여줘요 (${when}).`;
     if(R==='login'&&!(APP.canLogin&&APP.canLogin(NINJA+'/'))) m=`poe.ninja 새로고침은 로그인이 필요한데, 지금 앱 버전에는 poe.ninja 로그인 창이 없어요. 앱을 새 버전으로 업데이트해 주세요. 지금은 poe.ninja에 있던 데이터로 보여줘요 (${when}).`;
     if(tok()){ syncSoon({'char.json':c}); m+=' · 내 Gist에도 올려요'; }
     meMsg(m,R==='login'||(R&&R.startsWith('fail')));
