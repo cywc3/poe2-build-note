@@ -63,3 +63,9 @@ GitHub 서버에서는 두 사이트가 403으로 막혀서, **폰 앱이 직접
 | `sw.js` / `manifest.webmanifest` | 오프라인 껍데기, 홈 화면 설치 |
 | `android/` | 안드로이드 앱 (WebView + 새 버전 설치) |
 | `tools/` | dict.json·tree.json 만드는 스크립트와 poe.ninja 사전 원본 |
+
+## 여러 빌드 · 개인 데이터
+
+- 빌드 선택(이름 누르기) → mobalytics 인기 빌드를 '전직 + 주 스킬'로 묶은 목록. ☆로 '내 빌드' 지정 → 앱이 하루에 한 번 자동으로 새로 받아요.
+- 저장소에는 앱 코드만 있어요. 내 데이터는 그 기기에만 저장되고, ⚙에 GitHub 토큰을 넣으면 **내 계정의 비공개 Gist** 하나에 모여 폰과 PC가 같은 걸 봐요.
+- 토큰 만들기: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Repository access는 'Public repositories'(아무 저장소 권한 필요 없음) → **Account permissions → Gists: Read and write** → 만든 토큰을 폰 앱과 PC 브라우저의 ⚙에 각각 붙여넣기.

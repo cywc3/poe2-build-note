@@ -74,7 +74,9 @@
       for (const k of ['skills', 'allskills', 'spiritgems']) T[k] = dim(T[k], tg);
       T.items = dim(T.items, titm); T.keypassives = dim(T.keypassives, tnode); T.anointed = dim(T.anointed, tnode);
       for (const c of M.trap.chars) { c.sk = c.sk.filter(Boolean).map(tg); c.c = tcls(c.c); }
-      M.myClass = tcls('Infiltrator');
+      // 이 빌드의 전직·주 스킬 (예전 데이터는 인필트레이터·파편 덫)
+      M.myClass = tcls(raw.ascNinja || raw.ascName || 'Infiltrator');
+      B.skillKo = tg((raw.skill && raw.skill[1]) || 'Shrapnel Trap');
       B.miss = [...miss].sort();
       return B;
     }

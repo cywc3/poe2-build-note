@@ -1,7 +1,6 @@
 # poe.ninja 패시브 트리 데이터(tools/raw/ko.json 의 tree)로 앱용 tree.json 을 만듦.
 # 노드 위치·연결·종류 + 한글판 노드 이름·스탯 문장. 저장소 루트에서 실행: python3 tools/build_tree.py
 import json, math, re, sys
-CLS = sys.argv[1] if len(sys.argv) > 1 else 'Shadow'  # 직업별로 바뀌는 시작 지역 노드(overrides) 기준
 K = json.load(open('tools/raw/ko.json'))
 T = K['tree']
 ko = {}
@@ -46,15 +45,24 @@ out_nodes = {}; miss = 0
 for nid, n in N.items():
     if n.get('ascendancyName') or n['group'] not in G: continue
     x, y = pos(n)
-    ov = (n.get('overrides') or {}).get(CLS) or {}
-    name = ov.get('name', n['name']); stats = ov.get('stats', n.get('stats', []))
+    name = n['name']; stats = n.get('stats', [])
     t = 2 if n.get('isKeystone') else 1 if n.get('isNotable') else 3 if n.get('isJewelSocket') else 0
     lines = []
     for s in stats:
         f = fmt_stat(s['id'], s.get('v', 0))
         if f: lines.append(f)
         else: miss += 1
-    out_nodes[nid] = [round(x), round(y), t, NODE.get(name, name), '\n'.join(lines)]
+    entry = [round(x), round(y), t, NODE.get(name, name), '\n'.join(lines)]
+    # 직업마다 이름·효과가 바뀌는 시작 지역 노드: 6번째 칸에 { 직업: [이름, 효과] }
+    ovs = {}
+    for cls, ov in (n.get('overrides') or {}).items():
+        on = ov.get('name', name); ol = []
+        for s2 in ov.get('stats', stats):
+            f = fmt_stat(s2['id'], s2.get('v', 0))
+            if f: ol.append(f)
+        ovs[cls] = [NODE.get(on, on), '\n'.join(ol)]
+    if ovs: entry.append(ovs)
+    out_nodes[nid] = entry
 edges = []
 for nid, n in N.items():
     if nid not in out_nodes: continue
@@ -64,6 +72,6 @@ for nid, n in N.items():
         edges.append([nid, o, eo])  # eo: 0 직선, ±k 반지름 R[k] 곡선(부호=방향)
 starts = {c['name']: c.get('startingNode') for c in T['classes']}
 json.dump({'nodes': out_nodes, 'edges': edges, 'groups': {k: [round(g['x']), round(g['y'])] for k, g in G.items()},
-           'radii': R, 'starts': starts, 'grp': {nid: [N[nid]['group'], N[nid]['orbit']] for nid in out_nodes}},
+           'radii': R, 'starts': starts},
           open('tree.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('nodes', len(out_nodes), 'edges', len(edges), 'stat miss', miss)

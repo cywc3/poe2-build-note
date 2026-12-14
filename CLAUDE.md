@@ -4,7 +4,9 @@
 - 젬·아이템·패시브 노드·전직·장비 옵션 등 게임 명칭은 무조건 **한글판(한국어 클라이언트) 이름**.
   출처는 poe.ninja 한국어판이 불러오는 `assets.poe.ninja/d/*.json` 사전 (`tools/raw/ko.json`에 저장).
   변환은 웹의 `tr.js`가 `dict.json`(tools/build_dict.py 로 생성)으로 함. 사전에 없는 장비 옵션은 `tools/build_dict.py`의 `MANUAL` 표에 poe.ninja 한국어 툴팁 표기에 맞춰 추가.
-- `data.json`은 원본(영어)이고 폰 앱이 수시로 저장소에 직접 커밋함 → 작업 전에 항상 `git pull`.
+- 저장소에는 **앱만** 둠. 빌드 데이터·내 빌드(★)·장착 체크·내 캐릭터·거래소 설정은 각 기기(localStorage)에 저장하고, 토큰을 넣으면 사용자 본인의 **비공개 Gist**('POE2 빌드 노트 · 개인 데이터 (앱이 자동 관리)')로 폰↔PC 동기화. 개인 데이터를 저장소에 올리지 않음.
+- `data.json`은 예시 빌드(인필트레이터·파편 덫) 원본(영어). 그래도 작업 전에는 `git pull`.
+- 빌드 목록은 mobalytics 추천 빌드(TOP)를 '전직 + 주 스킬'로 묶음 (`collect/catalog.js`). 스타터 = 'starter' 태그 중 인기 1위, 엔드게임 = 'end-game' 태그 중 인기 1위. 메타는 poe.ninja 시즌 전체(`ninja.js {season}`) + 빌드별(`{cls, skill}`).
 - 데이터 수집은 폰 앱의 숨은 브라우저 + `collect/*.js` (GitHub 서버는 두 사이트가 403으로 막음. 우회하지 않음).
 - 거래소(카카오 poe.kakaogames.com/trade2)는 카카오 로그인 + Cloudflare 사람 확인이 필요 → 사용자가 앱의 로그인 창에서 직접 함. 자동으로 풀거나 우회하지 않음. 검색은 버튼·탭 열 때만(요청 한도 준수, `collect/trade.js`가 X-Rate-Limit 헤더 보고 대기).
 - 웹을 고치면 Pages로 바로 반영되고 앱도 따라 바뀜. `android/` 를 고칠 때만 새 APK가 나옴(Actions → Releases).

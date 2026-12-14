@@ -1,7 +1,8 @@
 // 폰 앱의 숨은 브라우저가 poe.ninja 페이지 안에서 실행하는 수집 스크립트 (async 함수 본문).
 // 사이트가 페이지를 열 때와 같은 경로: 리그 목록 → 리그 페이지의 데이터 버전 → 빌드 검색(protobuf) → 이름 사전.
-// ARGS = { cls: 'Infiltrator', weapon: 'Trap' }
-// 돌려주는 값: meta { fetched, league, leagueUrl, all, infil, trap } — 원본(영어), 한글 변환은 웹(tr.js)이 함
+// ARGS = { season: true }                       → 시즌 전체: { fetched, league, leagueUrl, total, dims: { class, weaponmode, skills(주 스킬 전체) } }
+// ARGS = { cls: 'Infiltrator', skill: 'Shrapnel Trap' } → 이 빌드: { fetched, league, leagueUrl, infil: 이 전직, trap: 이 전직 + 주 스킬 (상위 100명 포함) }
+// 원본(영어) 그대로, 한글 변환은 웹(tr.js)이 함
 const NOW = new Date().toISOString();
 const get = async (u, bin) => { const r = await fetch(u, { credentials: 'include' }); if (!r.ok) throw new Error(u + ' HTTP ' + r.status); return bin ? new Uint8Array(await r.arrayBuffer()) : r.text(); };
 
@@ -63,12 +64,15 @@ const ver = (html.match(/"version":\[0,"([0-9a-f]{64})"\]/) || [])[1];
 const snap = (html.match(/"snapshotName":\[0,"([^"]+)"\]/) || [])[1];
 if (!ver || !snap) throw new Error('리그 페이지에서 데이터 버전을 못 찾음');
 const base = '/api/protected/poe2/builds/' + ver + '/search', ov = 'overview=' + snap;
-const a = await meta(base + '?' + ov, 0, 40);
-const trap = await meta(base + '?class=' + encodeURIComponent(ARGS.cls) + '&weaponmode=' + encodeURIComponent(ARGS.weapon) + '&' + ov, 100, 30);
-const infil = await meta(base + '?class=' + encodeURIComponent(ARGS.cls) + '&' + ov, 0, 12);
+if (ARGS.season) {
+  const a = await meta(base + '?' + ov, 0, 400);
+  return { fetched: NOW, league: lg.name, leagueUrl: lg.url, total: a.total, dims: { class: a.dims['class'], weaponmode: a.dims.weaponmode.slice(0, 40), skills: a.dims.skills } };
+}
+const c = 'class=' + encodeURIComponent(ARGS.cls);
+const trap = await meta(base + '?' + c + '&skills=' + encodeURIComponent(ARGS.skill) + '&' + ov, 100, 30);
+const infil = await meta(base + '?' + c + '&' + ov, 0, 12);
 return {
-  fetched: NOW, league: lg.name, leagueUrl: lg.url,
-  all: { total: a.total, dims: { class: a.dims['class'], weaponmode: a.dims.weaponmode, skills: a.dims.skills } },
+  fetched: NOW, league: lg.name, leagueUrl: lg.url, cls: ARGS.cls, skill: ARGS.skill,
   infil: { total: infil.total, dims: { weaponmode: infil.dims.weaponmode, skills: infil.dims.skills } },
   trap,
 };
