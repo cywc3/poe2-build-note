@@ -88,8 +88,29 @@ public class MainActivity extends Activity {
                 swipe.setRefreshing(false);
             }
         });
-        if (saved != null) web.restoreState(saved);
+        String v = linkView(getIntent());
+        if (v != null) web.loadUrl(HOME + "#" + v);
+        else if (saved != null) web.restoreState(saved);
         else web.loadUrl(HOME);
+    }
+
+    /** 다른 앱(짬 나면)에서 poe2note://open?v=guide|me|meta|trade 로 열면 그 탭으로 */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String v = linkView(intent);
+        if (v != null && web != null) web.evaluateJavascript("location.hash='#" + v + "'", null);
+    }
+
+    /** poe2note://open?v=... 의 탭 이름. 아니면 null */
+    static String linkView(Intent in) {
+        if (in == null || !Intent.ACTION_VIEW.equals(in.getAction())) return null;
+        Uri d = in.getData();
+        if (d == null || !"poe2note".equals(d.getScheme())) return null;
+        String v = d.getQueryParameter("v");
+        in.setAction(Intent.ACTION_MAIN); // 화면을 돌리거나 다시 만들 때 또 처리하지 않게
+        return v != null && v.matches("guide|me|meta|trade") ? v : "guide";
     }
 
     @Override
