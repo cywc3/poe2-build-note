@@ -66,6 +66,8 @@ return {
     str: D.strength, dex: D.dexterity, int: D.intelligence, ehp: D.effectiveHealthPool,
     res: [D.fireResistance, D.coldResistance, D.lightningResistance, D.chaosResistance],
     resMax: [D.fireResistanceMax, D.coldResistanceMax, D.lightningResistanceMax, D.chaosResistanceMax],
+    resOver: [D.fireResistanceOverCap, D.coldResistanceOverCap, D.lightningResistanceOverCap, D.chaosResistanceOverCap],
+    resPen: 60, // poe.ninja 는 엔드게임 기준(원소 저항 -60%)으로 계산함
   },
   skills,
   items: [...(m.items || []), ...(m.flasks || [])].map(item),

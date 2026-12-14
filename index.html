@@ -154,6 +154,7 @@ main{padding-block:20px 60px}
     .nt{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px;border-radius:8px;border:1px solid var(--line);counter-increment:n}
     .nt::before{content:counter(n);color:var(--mute);font-size:12px;width:18px;text-align:right}
     .nt.new{border-color:var(--red)}
+    .nt[data-node]{cursor:pointer}.nt[data-node]:hover{border-color:var(--gold)}
     .pts{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
     .pts b{color:var(--ink);font-size:20px;display:block;line-height:1.1}
     .links{display:flex;gap:8px;flex-wrap:wrap}
@@ -197,19 +198,28 @@ main{padding-block:20px 60px}
 .tctl button.txt{font-size:12px}
 .tip{position:absolute;left:10px;bottom:10px;max-width:min(360px,calc(100% - 20px));background:rgba(16,13,11,.95);border:1px solid #d4a752;border-radius:10px;padding:10px 12px;color:#ece2d0;font-size:13.5px;white-space:pre-wrap;line-height:1.45}
 .tip b{display:block;color:#d4a752;font-size:15px;margin-bottom:4px}
-.tip .st{font-size:12px;color:#a8987f;margin-bottom:4px}
+.tip .stt{font-size:12px;color:#a8987f;margin-bottom:4px}
 .tlg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 0 0}
 .tlg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .tload{position:absolute;inset:0;display:grid;place-items:center;color:#a8987f;font-size:14px;pointer-events:none}
 .tload[hidden]{display:none}
+.tmode{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tmode button{border:1px solid var(--line);background:none;border-radius:20px;padding:5px 12px;min-height:38px;cursor:pointer;color:var(--mute);font-size:13px}
+.tmode button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);font-weight:700}
+.tmode button:disabled{opacity:.4;cursor:default}
+.tmst{font-size:12.5px;color:var(--mute);margin-left:auto}
+.tlg i.ring{background:transparent!important;border:2px solid #d4a752}
 </style>
 <section class="card tmap">
   <h2>패시브 트리 지도</h2>
-  <p class="hint">끌어서 이동, 휠·두 손가락으로 확대. 노드를 누르면 이름과 효과가 나와요. 숫자는 주요 노드 우선순위.</p>
+  <p class="hint">끌어서 이동, 휠·두 손가락으로 확대. 노드를 누르면 이름과 효과가 나와요. 위에서 가이드·내 캐릭터·비교를 바꿔 볼 수 있어요.</p>
+  <div id="mapSlotGuide"><div id="tmapBody">
+  <div class="tmode" id="tmode" role="group" aria-label="지도 보기"><button data-tm="cmp">가이드 + 내 캐릭터</button><button data-tm="guide">가이드만</button><button data-tm="mine">내 캐릭터만</button><span class="tmst" id="tmst"></span></div>
   <div class="tv" id="tv"><canvas id="tc" aria-label="패시브 트리 지도"></canvas><div class="tload" id="tload">트리 불러오는 중…</div>
-    <div class="tctl"><button id="tzi" aria-label="확대">+</button><button id="tzo" aria-label="축소">−</button><button id="tfit" class="txt" aria-label="찍은 노드에 맞추기">맞춤</button></div>
+    <div class="tctl"><button id="tzi" aria-label="확대">+</button><button id="tzo" aria-label="축소">−</button><button id="tfit" class="txt" aria-label="찍은 노드에 맞추기">맞춤</button><button id="tnext" class="txt" aria-label="다음에 찍을 노드로" hidden>다음</button></div>
     <div class="tip" id="tip" hidden></div></div>
-  <div class="tlg"><span><i style="background:#d4a752"></i>메인 트리</span><span><i style="background:#5f8fd0"></i>무기 I 세트</span><span><i style="background:#7fb069"></i>무기 II 세트</span><span><i style="background:#3a2e24;border:1px solid #6d5a45"></i>안 찍음</span></div>
+  <div class="tlg" id="tlg"></div>
+  </div></div>
 </section>
 </main>
 
@@ -451,6 +461,17 @@ main{padding-block:20px 60px}
 .gc details{font-size:12.5px;color:#9db6e0}
 :root[data-theme=light] .gc details{color:#2f5592}
 .gc details summary{cursor:pointer;color:var(--mute)}
+.skg{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+@media(max-width:400px){.skg{grid-template-columns:minmax(0,1fr)}}
+.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.pl{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(0,0,0,.12)}
+.pl h3{font-family:"Noto Sans KR",sans-serif;font-size:15px;color:var(--gold);margin-bottom:8px}
+.pl ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.6}
+.pl .tip2{font-size:13px;color:var(--mute);margin-top:8px}
+.gk{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--gem);white-space:nowrap}
+.gk img{width:20px;height:20px;object-fit:contain;vertical-align:-4px}
+.gk.mis{color:#ff8a73}
+.gk.mis::after{content:"(없음)";font-size:11px;font-weight:500}
 .mstages{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:16px}
 .mstages button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:6px 12px;min-height:40px;cursor:pointer;color:var(--mute);font-size:13px}
 .mstages button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -470,8 +491,15 @@ main{padding-block:20px 60px}
   <div class="mepick"><label>계정 <input id="meAcc" autocomplete="off" spellcheck="false" placeholder="이름-1234"></label><label>캐릭터 <select id="meChar"></select></label></div>
   <div class="stats" id="meStats"></div>
   <div class="resrow" id="meRes"></div>
+  <div class="mepick" style="margin-top:8px"><label>진행 단계 <select id="meAct"></select></label><span class="small" id="meActNote"></span></div>
   <div class="mstages" id="meStages" role="group" aria-label="비교할 가이드 구간"></div>
   <div class="mekpi" id="meKpi"></div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>스킬 사용법</h2>
+    <p class="hint" id="mePlayHint"></p>
+    <div class="play" id="mePlay"></div>
+  </section>
 
   <section class="card" style="margin-top:16px">
     <h2>지금 할 일</h2>
@@ -479,19 +507,19 @@ main{padding-block:20px 60px}
     <ol class="todo" id="meTodo"></ol>
   </section>
 
-  <div class="grid" style="margin-top:20px">
-    <section class="card">
-      <h2>스킬 · 보조 젬</h2>
-      <p class="hint">가이드 구간의 스킬 순서대로. <span class="st ok">✓</span> 있음 · <span class="st tier">단계</span> 같은 젬인데 단계가 낮음 · <span class="st miss">없음</span></p>
-      <div class="cmp" id="meSkills"></div>
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="ghost" id="meSync">빌드 가이드 탭 장착 표시를 내 캐릭터로 맞추기</button><span class="small" id="meSyncMsg"></span></div>
-    </section>
-    <section class="card">
-      <h2>패시브</h2>
-      <p class="hint">가이드가 찍는 순서대로 주요 노드를 보여줘요. 금색 테두리가 다음에 찍을 노드.</p>
-      <div class="cmp" id="meTree"></div>
-    </section>
-  </div>
+  <section class="card" style="margin-top:20px">
+    <h2>패시브</h2>
+    <p class="hint">지도에서 <b style="color:#7fb069">초록</b>은 가이드대로 찍은 노드, <b style="color:var(--gold)">금색 테두리</b>는 아직 안 찍은 가이드 노드, <b style="color:#5f8fd0">파랑</b>은 가이드에 없는데 찍은 노드예요. 빨간 숫자가 다음에 찍을 주요 노드 순서(흰색 1번이 바로 다음). 아래 이름을 누르면 지도에서 그 노드로 가요.</p>
+    <div class="cmp" id="meTree"></div>
+    <div id="meMapSlot" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" style="margin-top:20px">
+    <h2>스킬 · 보조 젬</h2>
+    <p class="hint">가이드 구간의 스킬 순서대로. <span class="st ok">✓</span> 있음 · <span class="st tier">단계</span> 같은 젬인데 단계가 낮음 · <span class="st miss">없음</span></p>
+    <div class="cmp skg" id="meSkills"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="ghost" id="meSync">빌드 가이드 탭 장착 표시를 내 캐릭터로 맞추기</button><span class="small" id="meSyncMsg"></span></div>
+  </section>
 
   <section class="card" style="margin-top:20px">
     <h2>장비</h2>
@@ -563,6 +591,11 @@ function renderStages(){
   $('#stages').innerHTML=S.map((s,i)=>{ const ks=stageKeys(s.v); const n=ks.filter(k=>owned[k]).length; return `<button class="stage" aria-pressed="${i===stage}" data-i="${i}"><small>${s.kind}</small>${esc(s.v.title)} <span class="pct">${ks.length?Math.round(n*100/ks.length):0}%</span></button>`; }).join('');
 }
 
+function guideTreeOf(i){ const s=stages()[i], t=s.v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const ms=new Set(main.nodes);
+  return {main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], pri:main.pri.filter(p=>ms.has(p[0])).map(p=>p[0]), label:s.kind+' '+s.v.title}; }
+const mapHome=()=>$('#tmapBody').parentElement.id==='meMapSlot'?'me':'guide';
+function moveMap(where){ const slot=$(where==='me'?'#meMapSlot':'#mapSlotGuide'); if(slot&&$('#tmapBody').parentElement!==slot) slot.appendChild($('#tmapBody'));
+  if(!D) return; treeSet(guideTreeOf(where==='me'?meStageIdx():stage),CH?CH.tree:null); }
 function renderGuide(){
   const S=stages(); if(!S.length) return; const s=S[stage], v=s.v, prev=stage>0?S[stage-1].v:null;
   $('#gTitle').textContent=s.b.nameKo||s.b.name;
@@ -591,10 +624,10 @@ function renderGuide(){
   const nn=x=>(x&&(x.nodes||x.selectedSlugs)||[]).length; const s1=nn(t.set1Tree), s2=nn(t.set2Tree);
   $('#tree').innerHTML=`<div class="pts"><div><b>${main.nodes.length}</b>메인 트리</div>${s1?`<div><b>${s1}</b>무기 I 세트</div>`:''}${s2?`<div><b>${s2}</b>무기 II 세트</div>`:''}<div><b>${(asc.nodes||[]).length}</b>전직 포인트</div></div>
    ${asc.pri.length?`<div><div class="sl" style="font-size:13px;color:var(--mute);margin-bottom:6px">전직 노드 순서</div><div class="asc">${asc.pri.map(p=>`<div>${img(p[3],p[1])}${esc(p[1])}</div>`).join('')}</div></div>`:''}
-   <div><div style="font-size:13px;color:var(--mute);margin-bottom:6px">주요 노드 우선순위 (${notables.length})</div><div class="nts">${notables.map(p=>`<div class="nt ${prev&&!prevPri.has(p[0])?'new':''}">${img(p[3],p[1])}<span>${esc(p[1])}</span></div>`).join('')}</div></div>
+   <div><div style="font-size:13px;color:var(--mute);margin-bottom:6px">주요 노드 우선순위 (${notables.length})</div><div class="nts">${notables.map(p=>`<div class="nt ${prev&&!prevPri.has(p[0])?'new':''}" data-node="${p[0]}" role="button" tabindex="0">${img(p[3],p[1])}<span>${esc(p[1])}</span></div>`).join('')}</div></div>
    <div class="links"><a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">가이드 원문 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}?class=Infiltrator&weaponmode=Trap" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
   renderMeter();
-  treeSet({main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], pri:notables.map(p=>p[0])});
+  if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH?CH.tree:null);
 }
 function renderMeter(){ const S=stages(); const ks=stageKeys(S[stage].v); const n=ks.filter(k=>owned[k]).length; $('#ownTxt').textContent=`${n} / ${ks.length}`; $('#ownFill').style.width=(ks.length?n*100/ks.length:0)+'%'; renderStages(); }
 
@@ -602,12 +635,13 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('.gem[data-k]'); if(g){ const k=g.dataset.k; owned[k]=!owned[k]; if(!owned[k]) delete owned[k]; const on=!!owned[k]; g.classList.toggle('on',on); g.setAttribute('aria-pressed',on); const w=g.closest('.supw'); if(w) w.classList.toggle('on',on); document.querySelectorAll(`.gem[data-k="${CSS.escape(k)}"]`).forEach(x=>{x.classList.toggle('on',on);}); renderMeter(); save(); return; }
   const st=e.target.closest('.stage'); if(st){ stage=+st.dataset.i; try{localStorage.setItem('poe2app.stage',stage)}catch(_){} renderGuide(); return; }
   const tb=e.target.closest('.tabs button'); if(tb){ show(tb.dataset.v); return; }
+  const nd=e.target.closest('[data-node]'); if(nd){ treeFocus(nd.dataset.node); return; }
   const f=e.target.closest('#topFlt button'); if(f){ topFilter=f.dataset.f; topPage=0; renderTop(); return; }
   const pg=e.target.closest('#topPager button'); if(pg&&!pg.disabled){ topPage=+pg.dataset.p; renderTop(); $('#topTbl').scrollIntoView({block:'nearest'}); return; }
 });
 $('#resetBtn').onclick=()=>{ stageKeys(stages()[stage].v).forEach(k=>delete owned[k]); renderGuide(); save(); };
 
-function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; if(v==='trade') tradeShown(); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
+function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; if(v==='trade') tradeShown(); if(v==='me'||v==='guide') moveMap(v); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
 const viewOf=()=>({'#meta':'meta','#trade':'trade','#me':'me'})[location.hash]||'guide';
 addEventListener('hashchange',()=>show(viewOf()));
 
@@ -661,9 +695,30 @@ function renderTop(){
 }
 
 /* ---------- 패시브 트리 지도 (tree.json: poe.ninja 트리 데이터, 한글판 이름·효과) ---------- */
-const TV={data:null,loading:null,alloc:{main:new Set(),s1:new Set(),s2:new Set(),pri:[]},sc:0.02,cx:0,cy:0,sel:null,ids:[],X:null,Y:null,Tt:null,arcs:[],fitted:false};
+const TV={data:null,loading:null,guide:null,mine:null,mode:(()=>{ try{ return localStorage.getItem('poe2app.tmode')||'cmp'; }catch(_){ return 'cmp'; } })(),cat:new Map(),pri:[],guideLabel:'',sc:0.02,cx:0,cy:0,sel:null,ids:[],X:null,Y:null,Tt:null,arcs:[],fitted:false};
 const tc=$('#tc'), tctx=tc.getContext('2d');
-function treeSet(a){ TV.alloc={main:new Set(a.main.map(String)),s1:new Set(a.s1.map(String)),s2:new Set(a.s2.map(String)),pri:a.pri.map(String)}; TV.sel=null; $('#tip').hidden=true; if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{treeFit();}); } else treeFit(); }
+// 지도: TV.guide(가이드 구간 노드) · TV.mine(내 캐릭터 노드) · TV.mode('guide'|'mine'|'cmp')
+const S2=a=>({main:new Set((a.main||[]).map(String)),s1:new Set((a.s1||[]).map(String)),s2:new Set((a.s2||[]).map(String))});
+function treeSet(guide,mine,mode){ if(guide){ TV.guide=S2(guide); TV.guide.pri=(guide.pri||[]).map(String); TV.guideLabel=guide.label||''; } if(mine!==undefined) TV.mine=mine?S2(mine):null;
+  if(mode) TV.mode=mode; treeCalc(); TV.sel=null; $('#tip').hidden=true;
+  if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{treeFit();}); } else treeFit(); }
+const allOf=x=>x?new Set([...x.main,...x.s1,...x.s2]):new Set();
+const tmode=()=>TV.mine?TV.mode:'guide';
+function treeCalc(){
+  const g=TV.guide||S2({}), m=TV.mine, cat=new Map(); TV.cat=cat; const MODE=tmode();
+  if(MODE==='cmp'){ const G=allOf(g), M=allOf(m); G.forEach(id=>cat.set(id,M.has(id)?'b':'g')); M.forEach(id=>{ if(!G.has(id)) cat.set(id,'m'); }); TV.pri=(g.pri||[]).filter(id=>!M.has(id)); }
+  else { const x=MODE==='mine'?m:g; if(x){ x.s2.forEach(id=>cat.set(id,'s2')); x.s1.forEach(id=>cat.set(id,'s1')); x.main.forEach(id=>cat.set(id,'main')); } TV.pri=MODE==='guide'?(g.pri||[]):[]; }
+  // 지도 위 버튼·범례
+  document.querySelectorAll('#tmode [data-tm]').forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.tm===MODE); b.disabled=b.dataset.tm!=='guide'&&!TV.mine; });
+  const dot=(c,t,ring)=>`<span><i class="${ring?'ring':''}" style="background:${c}"></i>${t}</span>`;
+  $('#tlg').innerHTML=MODE==='cmp'?dot('#7fb069','가이드대로 찍음')+dot('#d4a752','가이드에 있는데 아직 안 찍음',true)+dot('#5f8fd0','가이드에 없는데 찍음')+'<span><i style="background:#c8432f"></i>다음에 찍을 주요 노드 순서</span>'
+    :dot('#d4a752','메인 트리')+dot('#5f8fd0','무기 I 세트')+dot('#7fb069','무기 II 세트')+(MODE==='guide'?'<span><i style="background:#c8432f"></i>주요 노드 우선순위</span>':'');
+  if(MODE==='cmp'){ const G=allOf(g), M=allOf(m); const done=[...G].filter(x=>M.has(x)).length; $('#tmst').textContent=`${TV.guideLabel?TV.guideLabel+' · ':''}가이드 ${G.size}개 중 ${done}개 찍음 · 가이드 밖 ${[...M].filter(x=>!G.has(x)).length}개`; }
+  else $('#tmst').textContent=MODE==='guide'?(TV.guideLabel||''):'내 캐릭터 트리';
+  $('#tnext').hidden=!(TV.pri.length&&MODE!=='mine');
+  treeDraw();
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('#tmode [data-tm]'); if(!b||b.disabled) return; TV.mode=b.dataset.tm; try{localStorage.setItem('poe2app.tmode',TV.mode)}catch(_){} treeCalc(); treeFit(); });
 async function loadTree(){
   try{ const d=await (await fetch('tree.json')).json(); TV.data=d; const ids=Object.keys(d.nodes); TV.ids=ids; const n=ids.length;
     TV.X=new Float32Array(n); TV.Y=new Float32Array(n); TV.Tt=new Uint8Array(n); TV.idx=new Map();
@@ -672,40 +727,51 @@ async function loadTree(){
     $('#tload').hidden=true;
   }catch(err){ $('#tload').textContent='트리를 불러오지 못했어요'; throw err; }
 }
-function treeFit(){ if(!TV.data) return; const A=[...TV.alloc.main,...TV.alloc.s1,...TV.alloc.s2].map(id=>TV.idx.get(id)).filter(i=>i!=null);
+function treeFit(){ if(!TV.data) return; const A=[...TV.cat.keys()].map(id=>TV.idx.get(id)).filter(i=>i!=null);
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; (A.length?A:[...TV.X.keys()]).forEach(i=>{x0=Math.min(x0,TV.X[i]);x1=Math.max(x1,TV.X[i]);y0=Math.min(y0,TV.Y[i]);y1=Math.max(y1,TV.Y[i]);});
   const w=tc.clientWidth||600,h=tc.clientHeight||400, pad=A.length?900:0; TV.cx=(x0+x1)/2; TV.cy=(y0+y1)/2; TV.sc=Math.min(w/(x1-x0+pad*2),h/(y1-y0+pad*2)); treeDraw(); }
 let tRaf=0; function treeDraw(){ if(tRaf) return; tRaf=requestAnimationFrame(()=>{tRaf=0; treePaint();}); }
-function colorOf(id){ const a=TV.alloc; return a.main.has(id)?'#d4a752':a.s1.has(id)?'#5f8fd0':a.s2.has(id)?'#7fb069':null; }
+const CC={main:'#d4a752',s1:'#5f8fd0',s2:'#7fb069',b:'#7fb069',m:'#5f8fd0',g:'#d4a752'};
+function colorOf(id){ const c=TV.cat&&TV.cat.get(id); return c?CC[c]:null; }
+function edgeOf(a,b){ const ca=TV.cat.get(a), cb=TV.cat.get(b); if(!ca||!cb) return null; if(tmode()!=='cmp') return CC[ca]; if(ca==='g'||cb==='g') return 'g'; if(ca==='m'||cb==='m') return 'm'; return 'b'; }
 function treePaint(){
   const d=TV.data; const dpr=window.devicePixelRatio||1, w=tc.clientWidth, h=tc.clientHeight; if(!w||!h) return;
   if(tc.width!==Math.round(w*dpr)||tc.height!==Math.round(h*dpr)){ tc.width=Math.round(w*dpr); tc.height=Math.round(h*dpr); }
-  const c=tctx; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,tc.width,tc.height); if(!d) return;
+  const c=tctx; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,tc.width,tc.height); if(!d||!TV.cat) return;
   const k=TV.sc*dpr; c.setTransform(k,0,0,k,(w/2-TV.cx*TV.sc)*dpr,(h/2-TV.cy*TV.sc)*dpr);
   const px=1/TV.sc; // 화면 1px 의 월드 크기
   const path=(e)=>{ if(e.arc){ const [cx,cy,r,a1,a2]=e.arc; c.moveTo(cx+r*Math.cos(a1),cy+r*Math.sin(a1)); c.arc(cx,cy,r,a1,a2,a2<a1); } else { c.moveTo(TV.X[e.i],TV.Y[e.i]); c.lineTo(TV.X[e.j],TV.Y[e.j]); } };
   c.lineCap='round';
-  c.strokeStyle='#3a2f26'; c.lineWidth=Math.max(6,2*px); c.beginPath(); TV.arcs.forEach(e=>{ if(!(colorOf(e.a)&&colorOf(e.b))) path(e); }); c.stroke();
-  ['#d4a752','#5f8fd0','#7fb069'].forEach(col=>{ c.strokeStyle=col; c.lineWidth=Math.max(14,4*px); c.beginPath(); TV.arcs.forEach(e=>{ const ca=colorOf(e.a), cb=colorOf(e.b); if(ca&&cb&&(ca===col||cb===col)&&(ca===col)) path(e); }); c.stroke(); });
+  const ec=TV.arcs.map(e=>edgeOf(e.a,e.b));
+  c.strokeStyle='#3a2f26'; c.lineWidth=Math.max(6,2*px); c.beginPath(); TV.arcs.forEach((e,n)=>{ if(!ec[n]) path(e); }); c.stroke();
+  const groups=tmode()==='cmp'?[['g','rgba(212,167,82,.75)',[Math.max(30,8*px),Math.max(24,6*px)]],['m','#5f8fd0',null],['b','#7fb069',null]]:[['#d4a752','#d4a752',null],['#5f8fd0','#5f8fd0',null],['#7fb069','#7fb069',null]];
+  groups.forEach(([key,col,dash])=>{ c.strokeStyle=col; c.lineWidth=Math.max(14,4*px); c.setLineDash(dash||[]); c.beginPath(); TV.arcs.forEach((e,n)=>{ if(ec[n]===key) path(e); }); c.stroke(); });
+  c.setLineDash([]);
   const R=[16,32,48,30];
-  for(let i=0;i<TV.ids.length;i++){ const id=TV.ids[i], t=TV.Tt[i], col=colorOf(id), r=Math.max(R[t],(t?4:2.5)*px);
-    c.beginPath(); c.arc(TV.X[i],TV.Y[i],r,0,Math.PI*2); c.fillStyle=col||(t===2?'#4a3b2c':t===1?'#3d3127':'#2c231c'); c.fill();
+  for(let i=0;i<TV.ids.length;i++){ const id=TV.ids[i], t=TV.Tt[i], cat=TV.cat.get(id), col=cat?CC[cat]:null, r=Math.max(R[t],(t?4:2.5)*px);
+    c.beginPath(); c.arc(TV.X[i],TV.Y[i],r,0,Math.PI*2);
+    if(cat==='g'){ c.fillStyle='#2a2013'; c.fill(); c.lineWidth=Math.max(8,2.2*px); c.strokeStyle='#d4a752'; c.stroke(); continue; }
+    c.fillStyle=col||(t===2?'#4a3b2c':t===1?'#3d3127':'#2c231c'); c.fill();
     if(t){ c.lineWidth=Math.max(5,1.5*px); c.strokeStyle=col?'#fff3d6':(t===2?'#8a7152':'#6d5a45'); c.stroke(); } }
   if(TV.sel!=null){ const i=TV.sel; c.beginPath(); c.arc(TV.X[i],TV.Y[i],Math.max(60,10*px),0,Math.PI*2); c.lineWidth=Math.max(8,2.5*px); c.strokeStyle='#ffffff'; c.stroke(); }
-  // 우선순위 번호, 확대하면 이름
+  // 우선순위 번호(비교: 아직 안 찍은 것만, 1이 다음), 확대하면 이름
   c.textAlign='center'; c.textBaseline='middle';
-  TV.alloc.pri.forEach((id,n)=>{ const i=TV.idx.get(id); if(i==null) return; const x=TV.X[i]+Math.max(60,12*px), y=TV.Y[i]-Math.max(60,12*px), r=Math.max(40,9*px);
-    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle='#c8432f'; c.fill(); c.fillStyle='#fff'; c.font=`700 ${r*1.15}px "Noto Sans KR",sans-serif`; c.fillText(String(n+1),x,y+r*0.05); });
+  TV.pri.forEach((id,n)=>{ const i=TV.idx.get(id); if(i==null) return; const x=TV.X[i]+Math.max(60,12*px), y=TV.Y[i]-Math.max(60,12*px), r=Math.max(40,9*px);
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=tmode()==='cmp'&&n===0?'#ffffff':'#c8432f'; c.fill(); c.fillStyle=tmode()==='cmp'&&n===0?'#c8432f':'#fff'; c.font=`700 ${r*1.15}px "Noto Sans KR",sans-serif`; c.fillText(String(n+1),x,y+r*0.05); });
   if(TV.sc>0.09){ c.font=`500 ${12*px}px "Noto Sans KR",sans-serif`; c.fillStyle='#ece2d0';
     for(let i=0;i<TV.ids.length;i++){ if(TV.Tt[i]===0||TV.Tt[i]===3) continue; c.fillText(d.nodes[TV.ids[i]][3],TV.X[i],TV.Y[i]+Math.max(70,18*px)); } }
 }
+function treeTip(best){
+  TV.sel=best; const v=TV.data.nodes[TV.ids[best]], id=TV.ids[best]; const kind=['일반 노드','주요 노드','핵심 노드','주얼 슬롯'][v[2]]||'';
+  const cat=TV.cat.get(id); const where=({main:' · 메인 트리',s1:' · 무기 I 세트',s2:' · 무기 II 세트',b:' · 가이드대로 찍음',g:' · 가이드에 있음, 아직 안 찍음',m:' · 가이드에 없는데 찍음'})[cat]||'';
+  const pn=TV.pri.indexOf(id);
+  const tip=$('#tip'); tip.innerHTML=''; const b=document.createElement('b'); b.textContent=v[3]; const st=document.createElement('div'); st.className='stt'; st.textContent=kind+where+(pn>=0?` · 순서 ${pn+1}`:''); const tx=document.createElement('div'); tx.textContent=v[4]||'';
+  tip.append(b,st,tx); tip.hidden=false; treeDraw(); }
+function treeFocus(id){ if(!TV.data) return; const i=TV.idx.get(String(id)); if(i==null) return; TV.cx=TV.X[i]; TV.cy=TV.Y[i]; TV.sc=Math.max(TV.sc,0.1); treeTip(i); $('#tv').scrollIntoView({block:'nearest',behavior:'smooth'}); }
 function treePick(sx,sy){ if(!TV.data) return; const w=tc.clientWidth,h=tc.clientHeight; const x=(sx-w/2)/TV.sc+TV.cx, y=(sy-h/2)/TV.sc+TV.cy; let best=-1,bd=(22/TV.sc)**2;
   for(let i=0;i<TV.ids.length;i++){ const dx=TV.X[i]-x,dy=TV.Y[i]-y,dd=dx*dx+dy*dy; if(dd<bd){bd=dd;best=i;} }
   if(best<0){ TV.sel=null; $('#tip').hidden=true; treeDraw(); return; }
-  TV.sel=best; const v=TV.data.nodes[TV.ids[best]], id=TV.ids[best]; const kind=['일반 노드','주요 노드','핵심 노드','주얼 슬롯'][v[2]]||'';
-  const where=TV.alloc.main.has(id)?' · 메인 트리에서 찍음':TV.alloc.s1.has(id)?' · 무기 I 세트에서 찍음':TV.alloc.s2.has(id)?' · 무기 II 세트에서 찍음':'';
-  const tip=$('#tip'); tip.innerHTML=''; const b=document.createElement('b'); b.textContent=v[3]; const st=document.createElement('div'); st.className='st'; st.textContent=kind+where; const tx=document.createElement('div'); tx.textContent=v[4]||'';
-  tip.append(b,st,tx); tip.hidden=false; treeDraw(); }
+  treeTip(best); }
 { const ptrs=new Map(); let moved=false, pinch=null;
   tc.addEventListener('pointerdown',e=>{ tc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY}); moved=false; if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),sc:TV.sc}; } });
   tc.addEventListener('pointermove',e=>{ const p=ptrs.get(e.pointerId); if(!p) return; const dx=e.offsetX-p.x, dy=e.offsetY-p.y; p.x=e.offsetX; p.y=e.offsetY;
@@ -716,7 +782,7 @@ function treePick(sx,sy){ if(!TV.data) return; const w=tc.clientWidth,h=tc.clien
   tc.addEventListener('wheel',e=>{ e.preventDefault(); zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*0.0015)); },{passive:false});
 }
 function zoomAt(sx,sy,f){ const w=tc.clientWidth,h=tc.clientHeight; const x=(sx-w/2)/TV.sc+TV.cx, y=(sy-h/2)/TV.sc+TV.cy; TV.sc=Math.min(0.6,Math.max(0.004,TV.sc*f)); TV.cx=x-(sx-w/2)/TV.sc; TV.cy=y-(sy-h/2)/TV.sc; treeDraw(); }
-$('#tzi').onclick=()=>zoomAt(tc.clientWidth/2,tc.clientHeight/2,1.5); $('#tzo').onclick=()=>zoomAt(tc.clientWidth/2,tc.clientHeight/2,1/1.5); $('#tfit').onclick=()=>treeFit();
+$('#tzi').onclick=()=>zoomAt(tc.clientWidth/2,tc.clientHeight/2,1.5); $('#tzo').onclick=()=>zoomAt(tc.clientWidth/2,tc.clientHeight/2,1/1.5); $('#tfit').onclick=()=>treeFit(); $('#tnext').onclick=()=>{ if(TV.pri.length) treeFocus(TV.pri[0]); };
 const tro=new ResizeObserver(()=>treeDraw()); tro.observe(tc);
 
 /* ---------- 거래소 (카카오 한국 서버). 검색은 폰 앱의 숨은 브라우저가 사용자의 로그인 상태로 함 ---------- */
@@ -814,6 +880,44 @@ const ME=(()=>{ try{ return JSON.parse(localStorage.getItem('poe2app.me')||'null
 ME.acc=ME.acc||'용스-3204'; ME.name=ME.name||''; if(!('stage' in ME)) ME.stage=null;
 const meSave=()=>{ try{ localStorage.setItem('poe2app.me',JSON.stringify(ME)); }catch(_){ } };
 let CH=null, meBusy=false, meAuto=false;
+// 원소 저항 페널티: poe.ninja 는 엔드게임(-60%) 기준 → 지금 진행 단계 기준으로 다시 계산 (카오스는 페널티 없음)
+const ACTS=[['a1','액트 1',0],['a2','액트 2',10],['a3','액트 3',20],['a4','액트 4',30],['i1','인터루드 (지역 레벨 54~59)',40],['i2','인터루드 (지역 레벨 60~64)',50],['end','엔드게임 (지역 레벨 65+)',60]];
+const autoAct=lv=>lv<15?'a1':lv<28?'a2':lv<42?'a3':lv<52?'a4':lv<60?'i1':lv<65?'i2':'end';
+const actOf=()=>ME.act&&ACTS.some(a=>a[0]===ME.act)?ME.act:autoAct(CH?CH.level:1);
+const actRow=()=>ACTS.find(a=>a[0]===actOf());
+function resNow(){ const st=CH.stats||{}, R=st.res||[], O=st.resOver||[], M=st.resMax||[], base=st.resPen??60, pen=actRow()[2];
+  return R.map((r,i)=>{ const raw=r+(O[i]||0); if(i===3) return Math.min(raw,M[i]||75); return Math.min(raw+base-pen,M[i]||75); }); }
+// 스킬 사용법 (Fubgun 가이드 원문 메모를 구간별로 정리. {젬}은 한글판 이름·아이콘으로 바뀜)
+const PLAY={
+  'lvl 1-5':{map:['{shroud}로 은신 → 은신 상태에서 {ethereal-knives} → {freezing-trap}','덫이 재사용 대기 중이면 {viper-strike}로 채우기 (적에게 꿰뚫기가 없으면 {shrapnel-trap} 먼저)'],
+    boss:['사냥과 같은 순서: {shroud} → {ethereal-knives} → {freezing-trap}','{shroud}는 쓸 때 덫 재사용 횟수를 1회 돌려주고, 적을 처치하면 초기화돼요'],
+    tip:'무기 교체 칸에 단검을 꼭 들어 두세요 — {shroud}를 쓰려면 필요해요.'},
+  'lvl 6-14':{map:['{freezing-trap}으로 얼리고 → {concussive-trap}으로 마무리','잘 안 얼면 {shroud} → {ethereal-knives} → {freezing-trap} → {concussive-trap}','{shrapnel-trap}은 공짜 덫 — 꿰뚫기 3개를 걸어요'],
+    boss:['{shrapnel-trap} 4개 미리 깔기','{thunderstorm} → {frost-bomb} 미리 시전','{freezing-trap} 2개 → 얼면 {concussive-trap} 3개','{shroud}로 덫 재사용 회복 → 처음부터 반복'],
+    tip:'꿰뚫기가 12개 쌓여 있으면 보통 {freezing-trap} 2개로 얼어요. 모자라면 두 번째 {freezing-trap} 전에 {shrapnel-trap} 2개를 더 던지세요.'},
+  'lvl 15-30':{map:['{freezing-trap}으로 얼리기 → 얼은 적에게 {concussive-trap}','{shroud}로 이동하면서 덫 재사용 회복 (처치하면 초기화)','희귀 몬스터에는 {freezing-mark}도 걸기'],
+    boss:['{shrapnel-trap} 4개 미리 깔기','{frost-bomb} → {freezing-mark} → {elemental-weakness}','{freezing-trap} 2개 → 얼면 {concussive-trap} 3개','{shroud}로 재사용 회복 → 반복'],
+    tip:'{frost-bomb}은 레벨을 계속 올려야 노출이 걸려요. 첫 전직 뒤에는 {ethereal-knives}를 빼도 돼요.'},
+  'lvl 31-51':{map:['{freezing-trap}으로 얼리기 (꿰뚫기도 추출) → 얼은 적에게 {concussive-trap}','{shroud}로 이동하면서 덫 재사용 회복 (처치하면 초기화)','희귀 몬스터에는 {freezing-mark}도 걸기'],
+    boss:['{shrapnel-trap} 4개 미리 깔기','{frost-bomb} → {freezing-mark} → {elemental-weakness}','{freezing-trap} 2개로 얼리기','얼면 {shroud} → {concussive-trap} 4개 → {detonate}'],
+    tip:'어둠이 30이면 {detonate}로 {concussive-trap} 4개의 피해가 60% 더 들어가요. {freezing-trap}에 {deep-freeze}를 넣으면 은신·기폭 타이밍 맞추기가 쉬워요.'},
+  'lvl 52+ concussive':{map:['일반 무리는 {null-trap}으로 정리','희귀 몬스터는 {freezing-trap}으로 얼리고 {concussive-trap}'],
+    boss:['{shrapnel-trap} 4개 미리 깔기','{frost-bomb} → {freezing-mark} → {elemental-weakness}','{freezing-trap} 2개로 얼리기','얼면 {shroud} → {concussive-trap} 4개 → {detonate}'],
+    tip:'어둠이 30이면 {detonate}로 {concussive-trap} 4개의 피해가 60% 더 들어가요.'},
+  'lvl 90 Cluster traps':{map:['{shrapnel-trap} 1개 → {null-trap} 1개 — 이게 전부'],
+    boss:['{despair} 걸기','{contingency-plan} 누르기','{cluster-trap}·{shrapnel-trap} 연타','{scrap-collector} 잔류물은 전부 {cluster-trap}에 쓰기'],
+    tip:'{dart-traps}가 {living-lightning-ii}를 내려면 캐릭터 어딘가에 번개 피해 추가가 있어야 해요 (반지, 무기의 룬 1개, 또는 화살침 덫 보조 젬).'},
+};
+function gemIcons(){ const m={}; stages().forEach(s=>s.v.gems.forEach(g=>{ m[g.slug]=g.i&&!/BlankGem/.test(g.i)?g.i:g.si; g.sup.forEach(u=>{ m[u[0]]=u[1]; }); })); return m; }
+function playHtml(line,icons,have){ return esc(line).replace(/\{([a-z0-9-]+)\}/g,(_,slug)=>{ const en=gname(slug), ko=TR.tx.gem(en); const mis=have&&!have.has(fam(en));
+  return `<span class="gk ${mis?'mis':''}">${icons[slug]&&ic(icons[slug])?`<img src="${ic(icons[slug])}" alt="">`:''}${esc(ko)}</span>`; }); }
+function renderPlay(si){ const raw=rawVariant(si), P=raw&&PLAY[raw.title];
+  const s=stages()[si];
+  if(!P){ $('#mePlayHint').textContent=`${s.kind} ${s.v.title} 구간은 아직 정리된 사용법이 없어요.`; $('#mePlay').innerHTML=''; return; }
+  const icons=gemIcons(); const have=CH?new Set(CH.skills.flatMap(x=>[x.n,...x.sup]).map(fam)):null;
+  $('#mePlayHint').innerHTML=`${esc(s.kind)} ${esc(s.v.title)} 구간 · Fubgun 가이드 메모 정리. <span class="gk mis" style="font-weight:500"></span> 표시는 내 캐릭터에 아직 없는 젬.`;
+  $('#mePlay').innerHTML=`<div class="pl"><h3>맵핑 · 일반 몹</h3><ol>${P.map.map(x=>`<li>${playHtml(x,icons,have)}</li>`).join('')}</ol></div>
+    <div class="pl"><h3>보스 · 희귀 몬스터</h3><ol>${P.boss.map(x=>`<li>${playHtml(x,icons,have)}</li>`).join('')}</ol>${P.tip?`<div class="tip2">${playHtml(P.tip,icons,have)}</div>`:''}</div>`; }
 const ROMV={I:1,II:2,III:3,IV:4,V:5};
 const rom=s=>ROMV[(String(s).match(/\s(I|II|III|IV|V)$/)||[])[1]]||0;
 const tmpl=s=>String(s).toLowerCase().replace(/[+-]?\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').trim();
@@ -888,11 +992,12 @@ const nodeType=id=>{ const n=TV.data&&TV.data.nodes[id]; return n?n[2]:-1; };
 
 function meTodo(si,S,T,G){
   const L=[]; const add=(p,t,why)=>L.push({p,t,why});
-  const st=CH.stats||{}, R=st.res||[], names=['화염','냉기','번개'];
+  const R=resNow(), names=['화염','냉기','번개'], ar=actRow(), rs=()=>R.slice(0,3).map((r,i)=>names[i]+' '+r+'%').join(' · ');
   const neg=R.slice(0,3).map((r,i)=>[names[i],r]).filter(x=>x[1]<0);
-  if(neg.length) add(1,`원소 저항이 마이너스예요 — ${neg.map(x=>x[0]+' '+x[1]+'%').join(' · ')}`,'맞는 피해가 오히려 늘어나요. 반지·목걸이·장갑·신발의 저항 옵션, 캠페인 저항 보상(액트 보상 퀘스트)부터 챙기세요.');
-  else if(CH.level>=60&&R.slice(0,3).some(r=>r<75)) add(1,`원소 저항을 75%까지 — 지금 ${R.slice(0,3).map((r,i)=>names[i]+' '+r+'%').join(' · ')}`,'캠페인 후반·지도에서는 저항 최대치가 기본이에요.');
-  else if(R.slice(0,3).some(r=>r<30)) add(3,`원소 저항 보강 — 지금 ${R.slice(0,3).map((r,i)=>names[i]+' '+r+'%').join(' · ')}`,'레벨이 오를수록 저항이 중요해져요.');
+  if(neg.length) add(1,`원소 저항이 마이너스예요 (${ar[1]} 기준) — ${neg.map(x=>x[0]+' '+x[1]+'%').join(' · ')}`,'맞는 피해가 오히려 늘어나요. 반지·목걸이·장갑·신발의 저항 옵션과 캠페인 저항 보상부터 챙기세요.');
+  else if(ar[0]==='end'&&R.slice(0,3).some(r=>r<75)) add(1,`원소 저항을 75%까지 — 지금 ${rs()}`,'엔드게임에서는 저항 최대치가 기본이에요.');
+  else if(ar[2]>=40&&R.slice(0,3).some(r=>r<50)) add(2,`원소 저항 보강 — 지금 ${rs()} (${ar[1]} 기준)`,'곧 엔드게임(-60%)이라 미리 올려 두면 편해요.');
+  else if(R.slice(0,3).some(r=>r<30)) add(3,`원소 저항 보강 — 지금 ${rs()} (${ar[1]} 기준)`,'캠페인은 최대치를 맞출 필요는 없어요(가이드 메모). 보스 속성에 맞는 저항 반지를 따로 챙겨 두면 좋아요.');
   const gMust=G.filter(x=>x.st==='must');
   gMust.forEach(x=>add(1,`${x.slot}: ★${x.mods.filter(m=>m.must&&m.st==='miss').map(m=>m.ko).join(', ')} 필요`,`가이드가 꼭 필요하다고 찍은 옵션이 없어요. 지금: ${x.it?itemKo(x.it):'비어 있음'}`));
   S.rows.forEach((r,i)=>{ if(!r.best) add(i<3?1:2,`${r.g.n} 스킬 젬 넣기`,`가이드 이 구간 ${i+1}번째 스킬이에요${r.sups.length?' — 보조: '+r.sups.map(s=>s.ko).join(', '):''}.`); });
@@ -929,7 +1034,10 @@ function renderMe(){
   $('#meChar').disabled=!app;
   $('#meStats').innerHTML=[['생명력',st.life],['에너지 보호막',st.es],['마나',st.mana],['정신력',st.spirit],['이동 속도',st.ms!=null?st.ms+'%':null],['방어도',st.armour],['회피',st.eva],['유효 체력',st.ehp],['힘 · 민첩 · 지능',[st.str,st.dex,st.int].map(fmtN).join(' · ')]].map(([k,v])=>`<div><b>${typeof v==='string'?esc(v):fmtN(v)}</b>${k}</div>`).join('');
   const RC=['#e0623e','#5fa8d8','#e8c84a','#a05fc8'], RN=['화염','냉기','번개','카오스'];
-  $('#meRes').innerHTML=(st.res||[]).map((r,i)=>{ const mx=(st.resMax||[])[i]||75; const w=Math.max(0,Math.min(100,r*100/mx)); return `<div class="rs ${r<0?'bad':''}">${RN[i]} <b>${r}%</b><div class="tk"><div class="fl" style="width:${w}%;background:${RC[i]}"></div></div></div>`; }).join('');
+  const RN2=resNow(), ar=actRow();
+  $('#meAct').innerHTML=ACTS.map(a=>`<option value="${a[0]}" ${a[0]===ar[0]?'selected':''}>${esc(a[1])} (원소 저항 -${a[2]}%)${a[0]===autoAct(C.level)?' · 레벨로 추정':''}</option>`).join('');
+  $('#meActNote').textContent=ar[2]===60?'poe.ninja 값 그대로예요 (엔드게임 기준)':`poe.ninja는 엔드게임 기준(-60%)으로 계산해요. 지금 단계(-${ar[2]}%)로 다시 계산했어요.`;
+  $('#meRes').innerHTML=RN2.map((r,i)=>{ const mx=(st.resMax||[])[i]||75; const w=Math.max(0,Math.min(100,r*100/mx)); return `<div class="rs ${r<0?'bad':''}">${RN[i]} <b>${r}%</b>${r>=mx?' <span style="color:var(--green)">최대</span>':''}<div class="tk"><div class="fl" style="width:${w}%;background:${RC[i]}"></div></div></div>`; }).join('');
   const si=meStageIdx(), auto=autoStage(C.level);
   $('#meStages').innerHTML=stages().map((x,i)=>`<button data-ms="${i}" aria-pressed="${i===si}">${esc(x.kind)} ${esc(x.v.title)}${i===auto?' · 지금 레벨':''}</button>`).join('');
   const S=cmpSkills(si), T=cmpTree(si), G=cmpGear(si);
@@ -939,6 +1047,7 @@ function renderMe(){
   const kp=(t,a,b,extra)=>`<div class="kp"><small>${t}</small><b>${b?Math.round(a*100/b):0}%</b><small>${a} / ${b}${extra?' · '+extra:''}</small><div class="tk"><div class="fl" style="width:${b?a*100/b:0}%"></div></div></div>`;
   $('#meKpi').innerHTML=kp('스킬·보조 젬',skd,sk)+kp('패시브',T.done,T.total,`전직 ${T.ascP.filter(p=>p.ok).length}/${T.ascP.length}`)+kp('장비 옵션',gd,G.length);
   { const box=$('#meStages'), b=box.querySelector('[aria-pressed=true]'); if(b) box.scrollLeft=b.offsetLeft-box.offsetLeft-12; }
+  renderPlay(si);
   const todo=meTodo(si,S,T,G);
   $('#meTodo').innerHTML=todo.length?todo.map(x=>`<li><span class="pr p${x.p}">${['','먼저','다음','여유 있을 때'][x.p]}</span><div><b>${esc(x.t)}</b><div class="why">${esc(x.why)}</div></div></li>`).join(''):'<li><span class="pr p3">완료</span><div><b>이 구간은 가이드대로 다 맞췄어요</b><div class="why">다음 구간을 눌러서 미리 준비할 걸 확인해 보세요.</div></div></li>';
   // 스킬
@@ -946,13 +1055,12 @@ function renderMe(){
     return `<div class="cs"><div class="hd">${img(icon,g.n)}<b>${esc(g.n)}</b>${r.best?`<span class="st ok">✓ 레벨 ${r.best.lv??'?'}</span>`:'<span class="st miss">없음</span>'}</div>
       ${r.sups.length||r.extra.length?`<div class="sl2">${r.sups.map(s=>`<span class="sp ${s.st}">${img(s.icon,s.ko)}${esc(s.ko)}${s.st==='tier'?' (지금 '+esc(TR.tx.gem(s.have))+')':''}</span>`).join('')}${r.extra.map(x=>`<span class="sp x" title="가이드에 없는 보조">+ ${esc(TR.tx.gem(x))}</span>`).join('')}</div>`:''}</div>`; }).join('')
     +(S.extraSkills.length?`<div class="cs"><div class="small">가이드 이 구간에 없는 내 스킬</div><div class="sl2">${S.extraSkills.map(s=>`<span class="sp x">${esc(TR.tx.gem(s.n))} ${s.lv?'· '+s.lv:''}${s.sup.length?' ('+s.sup.map(x=>esc(TR.tx.gem(x))).join(', ')+')':''}</span>`).join('')}</div></div>`:'');
-  // 패시브
-  const firstMiss=T.pri.findIndex(p=>!p.ok), firstAsc=T.ascP.findIndex(p=>!p.ok);
-  const exN=T.extra.filter(id=>nodeType(id)>=1).map(nodeName).filter(Boolean);
-  $('#meTree').innerHTML=`<div class="pts"><div><b>${T.done} / ${T.total}</b>이 구간 트리</div><div><b>${CH.points.passives}</b>찍은 패시브</div><div><b>${T.ascTaken}</b>전직 포인트</div>${T.s1.total?`<div><b>${T.s1.done}/${T.s1.total}</b>무기 I 세트</div>`:''}${T.s2.total?`<div><b>${T.s2.done}/${T.s2.total}</b>무기 II 세트</div>`:''}</div>
+  // 패시브 (자세한 건 지도로)
+  const firstAsc=T.ascP.findIndex(p=>!p.ok), todoN=T.pri.filter(p=>!p.ok);
+  $('#meTree').innerHTML=`<div class="pts"><div><b>${T.done} / ${T.total}</b>가이드 트리 찍음</div><div><b>${CH.points.passives}</b>찍은 패시브</div><div><b>${T.extra.length}</b>가이드 밖 노드</div><div><b>${T.ascTaken}</b>전직 포인트</div>${T.s1.total?`<div><b>${T.s1.done}/${T.s1.total}</b>무기 I 세트</div>`:''}${T.s2.total?`<div><b>${T.s2.done}/${T.s2.total}</b>무기 II 세트</div>`:''}</div>
     ${T.ascP.length?`<div><div class="small" style="margin-bottom:6px">전직 노드 순서</div><div class="ntl">${T.ascP.map((p,i)=>`<span class="${p.ok?'ok':i===firstAsc?'nx':'miss'}">${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>`:''}
-    <div><div class="small" style="margin-bottom:6px">주요 노드 우선순위</div><div class="ntl">${T.pri.map((p,i)=>`<span class="${p.ok?'ok':i===firstMiss?'nx':'miss'}">${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>
-    ${T.extra.length?`<div><div class="small" style="margin-bottom:6px">가이드 이 구간에 없는데 찍은 노드 ${T.extra.length}개${TV.data?'':' (이름 불러오는 중…)'}</div><div class="ntl">${exN.map(n=>`<span class="x">${esc(n)}</span>`).join('')}${T.extra.length>exN.length?`<span class="x">일반 노드 ${T.extra.length-exN.length}개</span>`:''}</div></div>`:''}`;
+    <div><div class="small" style="margin-bottom:6px">${todoN.length?'다음에 찍을 주요 노드 (순서대로, 누르면 지도에서 보기)':'이 구간 주요 노드는 다 찍었어요'}</div><div class="ntl">${todoN.map((p,i)=>`<span class="${i===0?'nx':'miss'}" data-node="${esc(p.id)}" role="button" tabindex="0" style="cursor:pointer"><b style="color:${i===0?'var(--ink)':'#ff8a73'};padding-left:6px">${i+1}</b>${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>`;
+  if(mapHome()==='me') treeSet(guideTreeOf(si),CH.tree);
   // 장비
   const SN={ok:['ok','충족'],part:['part','일부'],must:['miss','★필수 없음'],swap:['part','교체 추천'],empty:['miss','비어 있음']};
   $('#meGear').innerHTML=G.map(x=>{ const it=x.it, s=SN[x.st];
@@ -966,6 +1074,7 @@ function renderMe(){
   if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{ if($('#v-me').style.display==='block') renderMe(); }).catch(()=>{}); }
 }
 $('#meStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ms]'); if(!b) return; const i=+b.dataset.ms; ME.stage=i===autoStage(CH?CH.level:1)?null:i; meSave(); renderMe(); });
+$('#meAct').addEventListener('change',e=>{ const v=e.target.value; ME.act=v===autoAct(CH?CH.level:1)?null:v; meSave(); renderMe(); });
 $('#meAcc').addEventListener('change',e=>{ const v=e.target.value.trim().replace('#','-'); if(!v||v===ME.acc) return; ME.acc=v; ME.name=''; meSave(); if(canCollect()) meFetch(false); });
 $('#meChar').addEventListener('change',e=>{ const [n]=e.target.value.split('|'); ME.name=n; meSave(); meFetch(false); });
 $('#meRef').onclick=()=>canCollect()?meFetch(true):meReload();
@@ -975,7 +1084,7 @@ $('#meSync').onclick=()=>{ if(!CH) return; let n=0;
     r.sups.forEach(u=>{ const kk=kSup(g.slug,u.slug); if(r.best&&u.st==='ok'){ owned[kk]=true; } else delete owned[kk]; }); }); });
   save(); renderGuide(); $('#meSyncMsg').textContent='맞췄어요 ✓ (빌드 가이드 탭의 모든 구간)'; };
 
-function setChar(c,keep){ CH=c; if(keep){ try{ localStorage.setItem('poe2app.char',JSON.stringify(c)); }catch(_){ } } if(D) renderMe(); }
+function setChar(c,keep){ CH=c; if(keep){ try{ localStorage.setItem('poe2app.char',JSON.stringify(c)); }catch(_){ } } if(D){ renderMe(); if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH.tree); } }
 function localChar(){ try{ return JSON.parse(localStorage.getItem('poe2app.char')||'null'); }catch(_){ return null; } }
 async function siteChar(){ try{ const r=await fetch('char.json?'+Date.now(),{cache:'no-store'}); return r.ok?r.json():null; }catch(_){ return null; } }
 async function meReload(){ $('#meRef').disabled=true; try{ const s=await siteChar(); if(s&&(!CH||Date.parse(s.fetched)>Date.parse(CH.fetched))){ setChar(s,true); meMsg('저장소의 최신 캐릭터 데이터로 바꿨어요'); } else meMsg('이미 최신이에요. 새로 받으려면 폰 앱의 내 캐릭터 탭에서 ↻ 닌자 새로고침을 눌러 주세요.'); } finally{ $('#meRef').disabled=false; } }
