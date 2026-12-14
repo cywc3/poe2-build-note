@@ -102,6 +102,8 @@ for b in B['builds']:
             if isinstance(t,dict) and 'pri' in t:
                 t['pri']=[[p[0],tnode(p[1]),p[2],p[3]] for p in t['pri']]
 B['builds'][0]['nameKo']='Fubgun 쉐도우 레벨링 가이드'
+B['builds'][0]['url']='https://mobalytics.gg/poe-2/builds/shadow-league-starter-leveling-guide'
+B['builds'][1]['url']='https://mobalytics.gg/poe-2/builds/fubgun-shadow-endgame-build-guide'
 B['builds'][1]['nameKo']='Fubgun 쉐도우 엔드게임 가이드'
 B['builds'][0]['variants'][0]['desc']='위의 레벨 구간을 따라 캠페인을 진행하세요. 장비 옵션 외에 젬·패시브 트리·플레이 방식 메모는 구간마다 바뀝니다.'
 B['builds'][1]['variants'][0]['desc']='이 빌드는 전직 포인트 6개가 있어야 제대로 돌아갑니다. 그 전까지는 레벨링 구성을 유지하세요.'

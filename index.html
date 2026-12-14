@@ -140,7 +140,7 @@ main{padding-block:20px 60px}
     </style>
     <section class="card">
       <h2>패시브 트리</h2>
-      <p class="hint">찍는 순서(우선순위) 그대로예요. 전체 트리 그림은 링크로 열어서 보세요.</p>
+      <p class="hint">찍는 순서(우선순위) 그대로예요. 아래 트리 지도에서 위치를 볼 수 있어요.</p>
       <div class="tree" id="tree"></div>
     </section>
   </div>
@@ -165,6 +165,31 @@ main{padding-block:20px 60px}
     <div class="notes" id="notes"></div>
   </section>
 </div>
+<style>
+.tmap{margin-top:20px}
+.tv{position:relative;height:min(70vh,560px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0908;touch-action:none}
+:root[data-theme=light] .tv{background:#1a1512}
+.tv canvas{display:block;width:100%;height:100%;cursor:grab}
+.tv canvas:active{cursor:grabbing}
+.tctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.tctl button{width:44px;height:44px;border-radius:10px;border:1px solid #3a2e24;background:rgba(26,21,18,.9);color:#ece2d0;font-size:20px;cursor:pointer}
+.tctl button.txt{font-size:12px}
+.tip{position:absolute;left:10px;bottom:10px;max-width:min(360px,calc(100% - 20px));background:rgba(16,13,11,.95);border:1px solid #d4a752;border-radius:10px;padding:10px 12px;color:#ece2d0;font-size:13.5px;white-space:pre-wrap;line-height:1.45}
+.tip b{display:block;color:#d4a752;font-size:15px;margin-bottom:4px}
+.tip .st{font-size:12px;color:#a8987f;margin-bottom:4px}
+.tlg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 0 0}
+.tlg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tload{position:absolute;inset:0;display:grid;place-items:center;color:#a8987f;font-size:14px;pointer-events:none}
+.tload[hidden]{display:none}
+</style>
+<section class="card tmap">
+  <h2>패시브 트리 지도</h2>
+  <p class="hint">끌어서 이동, 휠·두 손가락으로 확대. 노드를 누르면 이름과 효과가 나와요. 숫자는 주요 노드 우선순위.</p>
+  <div class="tv" id="tv"><canvas id="tc" aria-label="패시브 트리 지도"></canvas><div class="tload" id="tload">트리 불러오는 중…</div>
+    <div class="tctl"><button id="tzi" aria-label="확대">+</button><button id="tzo" aria-label="축소">−</button><button id="tfit" class="txt" aria-label="찍은 노드에 맞추기">맞춤</button></div>
+    <div class="tip" id="tip" hidden></div></div>
+  <div class="tlg"><span><i style="background:#d4a752"></i>메인 트리</span><span><i style="background:#5f8fd0"></i>무기 I 세트</span><span><i style="background:#7fb069"></i>무기 II 세트</span><span><i style="background:#3a2e24;border:1px solid #6d5a45"></i>안 찍음</span></div>
+</section>
 </main>
 
 <style>
@@ -240,12 +265,17 @@ main{padding-block:20px 60px}
   .flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
   .flt button{border:1px solid var(--line);background:none;border-radius:20px;padding:4px 12px;cursor:pointer;font-size:13px;min-height:36px;color:var(--mute)}
   .flt button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+  .pager{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .pager button{border:1px solid var(--line);background:none;border-radius:8px;padding:4px 10px;min-width:44px;min-height:40px;cursor:pointer;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .pager button[aria-current=true]{border-color:var(--gold);color:#1a1209;background:var(--gold);font-weight:700}
+  .pager button:disabled{opacity:.35;cursor:default}
   </style>
   <section class="card" style="margin-top:16px">
     <h2>상위 100명 (레벨순)</h2>
     <p class="hint">이름을 누르면 poe.ninja 캐릭터 페이지(장비·트리 전체)가 열려요. 금색 칩은 가이드에도 있는 스킬.</p>
     <div class="flt" id="topFlt"></div>
     <div class="scroll"><table class="top stack" id="topTbl"><thead><tr><th>캐릭터</th><th>레벨</th><th>생명력</th><th>에너지 보호막</th><th>유효 체력</th><th>스킬</th></tr></thead><tbody></tbody></table></div>
+    <div class="pager" id="topPager"></div>
   </section>
   <p class="hint" id="srcLine" style="margin-top:16px"></p>
 </div>
@@ -297,7 +327,7 @@ function renderStages(){
 function renderGuide(){
   const S=stages(); if(!S.length) return; const s=S[stage], v=s.v, prev=stage>0?S[stage-1].v:null;
   $('#gTitle').textContent=s.b.nameKo||s.b.name;
-  $('#gSub').innerHTML=`${esc(s.b.author)} · 즐겨찾기 ${Number(s.b.fav).toLocaleString()} · ${esc(s.kind)} 가이드 · ${new Date(s.b.updated).toLocaleDateString('ko-KR')} 업데이트 · <a href="https://mobalytics.gg/poe-2/builds/${esc(s.b.slug)}" target="_blank" rel="noopener">mobalytics에서 보기 ↗</a>`;
+  $('#gSub').innerHTML=`${esc(s.b.author)} · 즐겨찾기 ${Number(s.b.fav).toLocaleString()} · ${esc(s.kind)} 가이드 · ${new Date(s.b.updated).toLocaleDateString('ko-KR')} 업데이트 · <a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">mobalytics에서 보기 ↗</a>`;
   const prevSkills=new Set(prev?prev.gems.map(g=>g.slug):[]), prevSup=new Set(prev?prev.gems.flatMap(g=>g.sup.map(u=>g.slug+'|'+u[0])):[]);
   $('#skills').innerHTML=v.gems.map(g=>{
     const on=owned[kSkill(g.slug)];
@@ -310,7 +340,7 @@ function renderGuide(){
   const r=v.req||{}; $('#req').innerHTML=`젬 요구 능력치 — 힘 <b>${r.str??'-'}</b> · 민첩 <b>${r.dex??'-'}</b> · 지능 <b>${r.int??'-'}</b>`;
   // gear
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
-  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if(x.set1||x.set2){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); } else items.push([SLOTS[k]||k,x]); });
+  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); } else items.push([SLOTS[k]||k,x]); });
   $('#gear').innerHTML=items.map(([sl,x])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div><ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
   const notes=[v.desc, ...(s.b.rich||[]).map(r=>r.x)].filter(Boolean).join('\n\n');
   $('#notes').textContent=notes?('가이드 메모\n'+notes):'';
@@ -323,8 +353,9 @@ function renderGuide(){
   $('#tree').innerHTML=`<div class="pts"><div><b>${main.nodes.length}</b>메인 트리</div>${s1?`<div><b>${s1}</b>무기 I 세트</div>`:''}${s2?`<div><b>${s2}</b>무기 II 세트</div>`:''}<div><b>${(asc.nodes||[]).length}</b>전직 포인트</div></div>
    ${asc.pri.length?`<div><div class="sl" style="font-size:13px;color:var(--mute);margin-bottom:6px">전직 노드 순서</div><div class="asc">${asc.pri.map(p=>`<div>${img(p[3],p[1])}${esc(p[1])}</div>`).join('')}</div></div>`:''}
    <div><div style="font-size:13px;color:var(--mute);margin-bottom:6px">주요 노드 우선순위 (${notables.length})</div><div class="nts">${notables.map(p=>`<div class="nt ${prev&&!prevPri.has(p[0])?'new':''}">${img(p[3],p[1])}<span>${esc(p[1])}</span></div>`).join('')}</div></div>
-   <div class="links"><a href="https://mobalytics.gg/poe-2/builds/${esc(s.b.slug)}" target="_blank" rel="noopener">트리 그림 보기 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}?class=Infiltrator&weaponmode=Trap" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
+   <div class="links"><a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">가이드 원문 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}?class=Infiltrator&weaponmode=Trap" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
   renderMeter();
+  treeSet({main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], pri:notables.map(p=>p[0])});
 }
 function renderMeter(){ const S=stages(); const ks=stageKeys(S[stage].v); const n=ks.filter(k=>owned[k]).length; $('#ownTxt').textContent=`${n} / ${ks.length}`; $('#ownFill').style.width=(ks.length?n*100/ks.length:0)+'%'; renderStages(); }
 
@@ -332,7 +363,8 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('.gem[data-k]'); if(g){ const k=g.dataset.k; owned[k]=!owned[k]; if(!owned[k]) delete owned[k]; const on=!!owned[k]; g.classList.toggle('on',on); g.setAttribute('aria-pressed',on); const w=g.closest('.supw'); if(w) w.classList.toggle('on',on); document.querySelectorAll(`.gem[data-k="${CSS.escape(k)}"]`).forEach(x=>{x.classList.toggle('on',on);}); renderMeter(); save(); return; }
   const st=e.target.closest('.stage'); if(st){ stage=+st.dataset.i; try{localStorage.setItem('poe2app.stage',stage)}catch(_){} renderGuide(); return; }
   const tb=e.target.closest('.tabs button'); if(tb){ show(tb.dataset.v); return; }
-  const f=e.target.closest('#topFlt button'); if(f){ topFilter=f.dataset.f; renderTop(); return; }
+  const f=e.target.closest('#topFlt button'); if(f){ topFilter=f.dataset.f; topPage=0; renderTop(); return; }
+  const pg=e.target.closest('#topPager button'); if(pg&&!pg.disabled){ topPage=+pg.dataset.p; renderTop(); $('#topTbl').scrollIntoView({block:'nearest'}); return; }
 });
 $('#resetBtn').onclick=()=>{ stageKeys(stages()[stage].v).forEach(k=>delete owned[k]); renderGuide(); save(); };
 
@@ -346,7 +378,7 @@ $('#pickBtn').onclick=()=>{ const all=D?D.meta.all.dims.class:[]; const extra=al
 $('#pickClose').onclick=()=>$('#pickDlg').close();
 
 // meta
-let topFilter='all';
+let topFilter='all', topPage=0; const PER=10;
 function bars(el,rows,opt={}){ const max=Math.max(...rows.map(r=>r[1]),1); $(el).innerHTML=rows.map(r=>`<div class="br ${opt.me&&opt.me(r[0])?'me':''} ${opt.has&&opt.has(r[0])?'hasit':''}"><span class="lb" title="${esc(r[0])}">${esc(r[0])}</span><div class="tk"><div class="fl" style="width:${r[1]*100/max}%"></div></div><span class="v">${r[1]}%</span></div>`).join(''); }
 function guideNames(){ const eg=D.builds[1].variants[0]; const s=new Set(); eg.gems.forEach(g=>{s.add(norm(g.n)); g.sup.forEach(u=>s.add(norm(sn(u))));}); return s; }
 function renderMeta(){
@@ -382,9 +414,70 @@ function renderMeta(){
 }
 function renderTop(){
   const T=D.meta.trap, G=guideNames(); document.querySelectorAll('#topFlt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===topFilter));
-  const rows=T.chars.filter(c=>topFilter==='all'||c.sk.includes(topFilter));
+  const all=T.chars.filter(c=>topFilter==='all'||c.sk.includes(topFilter)); const pages=Math.max(1,Math.ceil(all.length/PER)); if(topPage>=pages) topPage=pages-1;
+  const rows=all.slice(topPage*PER,topPage*PER+PER);
+  $('#topPager').innerHTML=pages>1?`<button data-p="${topPage-1}" ${topPage===0?'disabled':''} aria-label="이전 페이지">‹</button>`+Array.from({length:pages},(_,i)=>`<button data-p="${i}" aria-current="${i===topPage}">${i*PER+1}–${Math.min(all.length,i*PER+PER)}</button>`).join('')+`<button data-p="${topPage+1}" ${topPage>=pages-1?'disabled':''} aria-label="다음 페이지">›</button>`:'';
   $('#topTbl tbody').innerHTML=rows.map(c=>`<tr><td><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}/character/${encodeURIComponent(c.a)}/${encodeURIComponent(c.n)}" target="_blank" rel="noopener">${esc(c.n)}</a></td><td class="n">${c.l}</td><td class="n">${Number(c.life).toLocaleString()}</td><td class="n">${Number(c.es).toLocaleString()}</td><td class="n">${esc(c.ehp)}</td><td><div class="chips">${c.sk.filter(Boolean).map(s=>`<span class="chip ${G.has(norm(s))?'in':''}">${esc(s)}</span>`).join('')}</div></td></tr>`).join('');
 }
+
+/* ---------- 패시브 트리 지도 (tree.json: poe.ninja 트리 데이터, 한글판 이름·효과) ---------- */
+const TV={data:null,loading:null,alloc:{main:new Set(),s1:new Set(),s2:new Set(),pri:[]},sc:0.02,cx:0,cy:0,sel:null,ids:[],X:null,Y:null,Tt:null,arcs:[],fitted:false};
+const tc=$('#tc'), tctx=tc.getContext('2d');
+function treeSet(a){ TV.alloc={main:new Set(a.main.map(String)),s1:new Set(a.s1.map(String)),s2:new Set(a.s2.map(String)),pri:a.pri.map(String)}; TV.sel=null; $('#tip').hidden=true; if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{treeFit();}); } else treeFit(); }
+async function loadTree(){
+  try{ const d=await (await fetch('tree.json')).json(); TV.data=d; const ids=Object.keys(d.nodes); TV.ids=ids; const n=ids.length;
+    TV.X=new Float32Array(n); TV.Y=new Float32Array(n); TV.Tt=new Uint8Array(n); TV.idx=new Map();
+    ids.forEach((id,i)=>{const v=d.nodes[id]; TV.X[i]=v[0]; TV.Y[i]=v[1]; TV.Tt[i]=v[2]; TV.idx.set(id,i);});
+    TV.arcs=d.edges.map(([a,b,eo])=>{ const i=TV.idx.get(a), j=TV.idx.get(b); const e={i,j,a,b,arc:null}; if(eo){ const r=d.radii[Math.abs(eo)]; const x1=TV.X[i],y1=TV.Y[i],x2=TV.X[j],y2=TV.Y[j]; const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)/2; if(r>L){ const h=Math.sqrt(r*r-L*L), sg=eo>0?1:-1; const nx=-dy/(2*L),ny=dx/(2*L); const cx=mx+sg*h*nx, cy=my+sg*h*ny; let a1=Math.atan2(y1-cy,x1-cx), a2=Math.atan2(y2-cy,x2-cx); let dl=a2-a1; while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI; e.arc=[cx,cy,r,a1,a1+dl]; } } return e; });
+    $('#tload').hidden=true;
+  }catch(err){ $('#tload').textContent='트리를 불러오지 못했어요'; throw err; }
+}
+function treeFit(){ if(!TV.data) return; const A=[...TV.alloc.main,...TV.alloc.s1,...TV.alloc.s2].map(id=>TV.idx.get(id)).filter(i=>i!=null);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; (A.length?A:[...TV.X.keys()]).forEach(i=>{x0=Math.min(x0,TV.X[i]);x1=Math.max(x1,TV.X[i]);y0=Math.min(y0,TV.Y[i]);y1=Math.max(y1,TV.Y[i]);});
+  const w=tc.clientWidth||600,h=tc.clientHeight||400, pad=A.length?900:0; TV.cx=(x0+x1)/2; TV.cy=(y0+y1)/2; TV.sc=Math.min(w/(x1-x0+pad*2),h/(y1-y0+pad*2)); treeDraw(); }
+let tRaf=0; function treeDraw(){ if(tRaf) return; tRaf=requestAnimationFrame(()=>{tRaf=0; treePaint();}); }
+function colorOf(id){ const a=TV.alloc; return a.main.has(id)?'#d4a752':a.s1.has(id)?'#5f8fd0':a.s2.has(id)?'#7fb069':null; }
+function treePaint(){
+  const d=TV.data; const dpr=window.devicePixelRatio||1, w=tc.clientWidth, h=tc.clientHeight; if(!w||!h) return;
+  if(tc.width!==Math.round(w*dpr)||tc.height!==Math.round(h*dpr)){ tc.width=Math.round(w*dpr); tc.height=Math.round(h*dpr); }
+  const c=tctx; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,tc.width,tc.height); if(!d) return;
+  const k=TV.sc*dpr; c.setTransform(k,0,0,k,(w/2-TV.cx*TV.sc)*dpr,(h/2-TV.cy*TV.sc)*dpr);
+  const px=1/TV.sc; // 화면 1px 의 월드 크기
+  const path=(e)=>{ if(e.arc){ const [cx,cy,r,a1,a2]=e.arc; c.moveTo(cx+r*Math.cos(a1),cy+r*Math.sin(a1)); c.arc(cx,cy,r,a1,a2,a2<a1); } else { c.moveTo(TV.X[e.i],TV.Y[e.i]); c.lineTo(TV.X[e.j],TV.Y[e.j]); } };
+  c.lineCap='round';
+  c.strokeStyle='#3a2f26'; c.lineWidth=Math.max(6,2*px); c.beginPath(); TV.arcs.forEach(e=>{ if(!(colorOf(e.a)&&colorOf(e.b))) path(e); }); c.stroke();
+  ['#d4a752','#5f8fd0','#7fb069'].forEach(col=>{ c.strokeStyle=col; c.lineWidth=Math.max(14,4*px); c.beginPath(); TV.arcs.forEach(e=>{ const ca=colorOf(e.a), cb=colorOf(e.b); if(ca&&cb&&(ca===col||cb===col)&&(ca===col)) path(e); }); c.stroke(); });
+  const R=[16,32,48,30];
+  for(let i=0;i<TV.ids.length;i++){ const id=TV.ids[i], t=TV.Tt[i], col=colorOf(id), r=Math.max(R[t],(t?4:2.5)*px);
+    c.beginPath(); c.arc(TV.X[i],TV.Y[i],r,0,Math.PI*2); c.fillStyle=col||(t===2?'#4a3b2c':t===1?'#3d3127':'#2c231c'); c.fill();
+    if(t){ c.lineWidth=Math.max(5,1.5*px); c.strokeStyle=col?'#fff3d6':(t===2?'#8a7152':'#6d5a45'); c.stroke(); } }
+  if(TV.sel!=null){ const i=TV.sel; c.beginPath(); c.arc(TV.X[i],TV.Y[i],Math.max(60,10*px),0,Math.PI*2); c.lineWidth=Math.max(8,2.5*px); c.strokeStyle='#ffffff'; c.stroke(); }
+  // 우선순위 번호, 확대하면 이름
+  c.textAlign='center'; c.textBaseline='middle';
+  TV.alloc.pri.forEach((id,n)=>{ const i=TV.idx.get(id); if(i==null) return; const x=TV.X[i]+Math.max(60,12*px), y=TV.Y[i]-Math.max(60,12*px), r=Math.max(40,9*px);
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle='#c8432f'; c.fill(); c.fillStyle='#fff'; c.font=`700 ${r*1.15}px "Noto Sans KR",sans-serif`; c.fillText(String(n+1),x,y+r*0.05); });
+  if(TV.sc>0.09){ c.font=`500 ${12*px}px "Noto Sans KR",sans-serif`; c.fillStyle='#ece2d0';
+    for(let i=0;i<TV.ids.length;i++){ if(TV.Tt[i]===0||TV.Tt[i]===3) continue; c.fillText(d.nodes[TV.ids[i]][3],TV.X[i],TV.Y[i]+Math.max(70,18*px)); } }
+}
+function treePick(sx,sy){ if(!TV.data) return; const w=tc.clientWidth,h=tc.clientHeight; const x=(sx-w/2)/TV.sc+TV.cx, y=(sy-h/2)/TV.sc+TV.cy; let best=-1,bd=(22/TV.sc)**2;
+  for(let i=0;i<TV.ids.length;i++){ const dx=TV.X[i]-x,dy=TV.Y[i]-y,dd=dx*dx+dy*dy; if(dd<bd){bd=dd;best=i;} }
+  if(best<0){ TV.sel=null; $('#tip').hidden=true; treeDraw(); return; }
+  TV.sel=best; const v=TV.data.nodes[TV.ids[best]], id=TV.ids[best]; const kind=['일반 노드','주요 노드','핵심 노드','주얼 슬롯'][v[2]]||'';
+  const where=TV.alloc.main.has(id)?' · 메인 트리에서 찍음':TV.alloc.s1.has(id)?' · 무기 I 세트에서 찍음':TV.alloc.s2.has(id)?' · 무기 II 세트에서 찍음':'';
+  const tip=$('#tip'); tip.innerHTML=''; const b=document.createElement('b'); b.textContent=v[3]; const st=document.createElement('div'); st.className='st'; st.textContent=kind+where; const tx=document.createElement('div'); tx.textContent=v[4]||'';
+  tip.append(b,st,tx); tip.hidden=false; treeDraw(); }
+{ const ptrs=new Map(); let moved=false, pinch=null;
+  tc.addEventListener('pointerdown',e=>{ tc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY}); moved=false; if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),sc:TV.sc}; } });
+  tc.addEventListener('pointermove',e=>{ const p=ptrs.get(e.pointerId); if(!p) return; const dx=e.offsetX-p.x, dy=e.offsetY-p.y; p.x=e.offsetX; p.y=e.offsetY;
+    if(ptrs.size===2&&pinch){ const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.sc*d/pinch.d/TV.sc); moved=true; return; }
+    if(Math.abs(dx)+Math.abs(dy)>0){ if(Math.abs(dx)+Math.abs(dy)>2) moved=true; TV.cx-=dx/TV.sc; TV.cy-=dy/TV.sc; treeDraw(); } });
+  const up=e=>{ const had=ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(had&&!moved&&ptrs.size===0) treePick(e.offsetX,e.offsetY); };
+  tc.addEventListener('pointerup',up); tc.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId); pinch=null;});
+  tc.addEventListener('wheel',e=>{ e.preventDefault(); zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*0.0015)); },{passive:false});
+}
+function zoomAt(sx,sy,f){ const w=tc.clientWidth,h=tc.clientHeight; const x=(sx-w/2)/TV.sc+TV.cx, y=(sy-h/2)/TV.sc+TV.cy; TV.sc=Math.min(0.6,Math.max(0.004,TV.sc*f)); TV.cx=x-(sx-w/2)/TV.sc; TV.cy=y-(sy-h/2)/TV.sc; treeDraw(); }
+$('#tzi').onclick=()=>zoomAt(tc.clientWidth/2,tc.clientHeight/2,1.5); $('#tzo').onclick=()=>zoomAt(tc.clientWidth/2,tc.clientHeight/2,1/1.5); $('#tfit').onclick=()=>treeFit();
+const tro=new ResizeObserver(()=>treeDraw()); tro.observe(tc);
 
 // 장착 상태는 이 기기(브라우저·앱)에 저장
 function save(){ try{localStorage.setItem('poe2app.owned',JSON.stringify(owned))}catch(_){} }
