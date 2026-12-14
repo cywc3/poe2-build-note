@@ -567,7 +567,9 @@ async function collect(auto){
   const next=structuredClone(RAW); const done=[], fail=[];
   try{
     msg(auto?'하루가 지나서 최신 데이터를 받는 중… (mobalytics)':'mobalytics에서 가이드 받는 중…');
-    try{ const r=await scrape(BUILD_URLS[0],'collect/mobalytics.js',{urls:BUILD_URLS,known:Object.keys(RAW.icons||{})},90000);
+    try{ const r={builds:[],icons:{}};
+      for(const [i,u] of BUILD_URLS.entries()){ if(i) msg('mobalytics에서 가이드 받는 중… ('+(i+1)+'/'+BUILD_URLS.length+')');
+        const x=await scrape(u,'collect/mobalytics.js',{url:u,known:Object.keys(RAW.icons||{})},90000); r.builds.push(...x.builds); Object.assign(r.icons,x.icons); }
       next.builds=r.builds; const need=new Set(); JSON.stringify(r.builds).replace(/"(~[^"]+)"/g,(_,p)=>{need.add(p);return '';});
       const icons={}; for(const p of need){ if(r.icons[p]) icons[p]=r.icons[p]; else if(RAW.icons&&RAW.icons[p]) icons[p]=RAW.icons[p]; } next.icons=icons; done.push('가이드');
     }catch(e){ fail.push('가이드('+e.message+')'); }

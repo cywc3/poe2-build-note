@@ -1,6 +1,7 @@
 // 폰 앱의 숨은 브라우저가 mobalytics.gg 페이지 안에서 실행하는 수집 스크립트 (async 함수 본문).
-// ARGS = { urls: [스타터 주소, 엔드게임 주소], known: [이미 가진 아이콘 경로...] }
-// 돌려주는 값: { builds: [...], icons: { '~경로': dataURL } }  — 원본(영어) 그대로, 한글 변환은 웹(tr.js)이 함
+// 앱이 연 빌드 페이지에 이미 들어 있는 데이터(__PRELOADED_STATE__)를 그대로 읽음 — 같은 주소를 다시 요청하지 않음.
+// ARGS = { url: 이 페이지 주소, known: [이미 가진 아이콘 경로...] }
+// 돌려주는 값: { builds: [빌드 1개], icons: { '~경로': dataURL } }  — 원본(영어) 그대로, 한글 변환은 웹(tr.js)이 함
 const CDN = 'https://cdn.mobalytics.gg/assets/poe-2/images/game/';
 const ic = u => u ? u.replace(CDN, '~') : u;
 const txt = n => !n ? '' : (n.text || '') + (n.children || []).map(txt).join('') + (['paragraph', 'listitem', 'heading'].includes(n.type) ? '\n' : '');
@@ -32,13 +33,6 @@ function extract(state, url) {
   return { id: d.id, slug: d.slugifiedName, name: d.data.name, author: d.author.name, updated: d.updatedAt, fav: d.favorites && d.favorites.favoritesCount, tags: d.tags.data.map(t => t.groupSlug + ':' + t.name), variants, rich, url, fetched: NOW };
 }
 
-async function page(url) {
-  const h = await fetch(url, { credentials: 'include' }).then(r => { if (!r.ok) throw new Error(url + ' HTTP ' + r.status); return r.text(); });
-  const m = h.match(/window\.__PRELOADED_STATE__=(\{.*?\});?<\/script>/s);
-  if (!m) throw new Error('페이지에 빌드 데이터가 없어요: ' + url);
-  return extract(JSON.parse(m[1]), url);
-}
-
 async function icon(p) {
   const b = await fetch(CDN + p.slice(1)).then(r => r.blob());
   const bm = await createImageBitmap(b);
@@ -48,8 +42,9 @@ async function icon(p) {
   return c.toDataURL('image/webp', 0.85);
 }
 
-const builds = [];
-for (const u of ARGS.urls) builds.push(await page(u));
+for (let i = 0; i < 40 && !window.__PRELOADED_STATE__; i++) await new Promise(r => setTimeout(r, 500));
+if (!window.__PRELOADED_STATE__) throw new Error('페이지에 빌드 데이터가 없어요 (제목: ' + document.title + ')');
+const builds = [extract(window.__PRELOADED_STATE__, ARGS.url)];
 const known = new Set(ARGS.known || []);
 const need = new Set(); JSON.stringify(builds).replace(/"(~[^"]+)"/g, (_, p) => { if (!known.has(p)) need.add(p); return ''; });
 const icons = {};
