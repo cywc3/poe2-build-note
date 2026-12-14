@@ -12,3 +12,4 @@
 - 웹을 고치면 Pages로 바로 반영되고 앱도 따라 바뀜. `android/` 를 고칠 때만 새 APK가 나옴(Actions → Releases).
 - 서명 키는 저장소에 넣지 않음 (Secrets: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`).
 - 앱 업데이트는 앱을 열 때만 확인 (주기적 확인 없음).
+- 스킬 사용법(`PLAY`)·젬 레벨 순서(`UPG`)는 Fubgun 쉐도우 가이드를 직접 한글로 정리한 표. 원문 메모(`variant.notes.gems`)의 지문을 `PLAY_FP`에 적어 두고, 원문이 바뀌면 앱이 '바뀜' 알림을 띄움 → 다시 정리할 땐 표를 고친 뒤 `PLAY_FP`도 새 지문으로 바꿀 것. 다른 빌드는 원문 메모(영어, 게임 이름만 한글판)를 그대로 보여줌.

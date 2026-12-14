@@ -492,6 +492,12 @@ main{padding-block:20px 60px}
 .gk{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--gem);white-space:nowrap}
 .gk img{width:20px;height:20px;object-fit:contain;vertical-align:-4px}
 .gk.mis{color:#ff8a73}
+.onote{font-size:14px;line-height:1.75;color:var(--ink)}
+.onote .gk{white-space:normal}
+details.on{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;background:rgba(0,0,0,.1)}
+details.on>summary{cursor:pointer;font-weight:700;color:var(--gold);font-size:14px}
+details.on>.onote{margin-top:8px}
+.chg{border:1px solid #c9822f;background:rgba(201,130,47,.12);color:#f0b765;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 .gk.mis::after{content:"(없음)";font-size:11px;font-weight:500}
 .mstages{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:16px}
 .mstages button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:6px 12px;min-height:40px;cursor:pointer;color:var(--mute);font-size:13px}
@@ -698,8 +704,7 @@ function renderGuide(){
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); } else items.push([SLOTS[k]||k,x]); });
   $('#gear').innerHTML=items.map(([sl,x])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div><ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
-  const notes=[v.desc, ...(s.b.rich||[]).map(r=>r.x)].filter(Boolean).join('\n\n');
-  $('#notes').textContent=notes?('가이드 메모\n'+notes):'';
+  $('#notes').innerHTML=notesHtml(s,v);
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
   const prevPri=new Set(prev&&prev.tree&&prev.tree.mainTree?prev.tree.mainTree.pri.map(p=>p[0]):[]);
@@ -992,13 +997,34 @@ const PLAY={
 function gemIcons(){ const m={}; stages().forEach(s=>s.v.gems.forEach(g=>{ m[g.slug]=g.i&&!/BlankGem/.test(g.i)?g.i:g.si; g.sup.forEach(u=>{ m[u[0]]=u[1]; }); })); return m; }
 function playHtml(line,icons,have){ return esc(line).replace(/\{([a-z0-9-]+)\}/g,(_,slug)=>{ const en=gname(slug), ko=TR.tx.gem(en); const mis=have&&!have.has(fam(en));
   return `<span class="gk ${mis?'mis':''}">${icons[slug]&&ic(icons[slug])?`<img src="${ic(icons[slug])}" alt="">`:''}${esc(ko)}</span>`; }); }
+/* 가이드 원문 메모 (영어 원문, 글 안의 젬·아이템·노드 이름만 한글판) */
+function noteHtml(t,icons,have){ icons=icons||gemIcons();
+  return esc(t).replace(/\{\{([^|{}]*)\|([^|{}]*)\|([^{}]*)\}\}/g,(_,g,id,label)=>{ label=label.replace(/&amp;/g,'&');
+    const gem=/SkillGems/.test(g), ko=gem?TR.tx.gem(label):/passive|ascendancy/i.test(g)?TR.tx.node(label):(TR.tx.unique(label)||TR.tx.base(label));
+    const mis=gem&&have&&!have.has(fam(label)), icon=gem&&icons[id]&&ic(icons[id]);
+    return `<span class="gk ${mis?'mis':''}">${icon?`<img src="${icon}" alt="">`:''}${esc(ko)}</span>`; }).replace(/\n/g,'<br>'); }
+const NOTE_KO={gems:'스킬 · 젬 메모',gear:'장비 메모',tree:'패시브 메모'};
+function notesHtml(s,v){ const N=v.notes||{}, icons=gemIcons();
+  const parts=['gems','gear','tree'].filter(k=>N[k]).map((k,i)=>`<details class="on"${i||fubTrap(stage)?'':' open'}><summary>${NOTE_KO[k]}</summary><div class="onote">${noteHtml(N[k],icons)}</div></details>`);
+  const extra=[v.desc,...(s.b.rich||[]).map(r=>r.x)].filter(Boolean);
+  if(!parts.length&&!extra.length) return '';
+  return `<div style="font-weight:700;color:var(--ink);margin-bottom:2px">가이드 원문 메모 <small style="font-weight:400;color:var(--mute)">· ${esc(s.b.author||'')} 작성, 영어 원문 · 게임 이름만 한글판</small></div>${parts.join('')}${extra.length?`<details class="on"><summary>개요</summary><div class="onote">${noteHtml(extra.join('\n\n'),icons)}</div></details>`:''}`; }
+// 한글 사용법(PLAY)을 정리할 때의 원문 지문. 원문이 바뀌면 '바뀜' 알림
+const fp=t=>{ t=String(t||'').replace(/\{\{[^|]*\|([^|]*)\|[^}]*\}\}/g,'$1').replace(/\s+/g,' ').trim().toLowerCase(); let h=5381; for(let i=0;i<t.length;i++) h=((h*33)^t.charCodeAt(i))>>>0; return h.toString(36); };
+const PLAY_FP={'lvl 1-5':'lqcw9k','lvl 6-14':'1snv9q3','lvl 15-30':'1d451qi','lvl 31-51':'q7mvcl','lvl 52+ concussive':'q7mvcl','lvl 90 Cluster traps':'1u2yf6k'};
+function playChanged(si){ const raw=rawVariant(si); return !!(raw&&raw.notes&&raw.notes.gems&&PLAY_FP[raw.title]&&fp(raw.notes.gems)!==PLAY_FP[raw.title]); }
 function renderPlay(si){ const raw=rawVariant(si), P=raw&&fubTrap(si)&&PLAY[raw.title];
   const s=stages()[si];
-  if(!P){ $('#mePlayHint').textContent=`${s.kind} ${s.v.title} 구간은 아직 정리된 사용법이 없어요.`; $('#mePlay').innerHTML=''; return; }
-  const icons=gemIcons(); const have=CH?new Set(CH.skills.flatMap(x=>[x.n,...x.sup]).map(fam)):null;
+  const have=CH?new Set(CH.skills.flatMap(x=>[x.n,...x.sup]).map(fam)):null, orig=raw&&raw.notes&&raw.notes.gems;
+  if(!P){
+    if(orig){ $('#mePlayHint').innerHTML=`${esc(s.kind)} ${esc(s.v.title)} 구간 · ${esc(s.b.author||'가이드')} 원문 메모 (영어, 젬 이름만 한글판). <span class="gk mis" style="font-weight:500"></span> 표시는 내 캐릭터에 아직 없는 젬.`;
+      $('#mePlay').innerHTML=`<div class="pl" style="grid-column:1/-1"><div class="onote">${noteHtml(orig,null,have)}</div></div>`; return; }
+    $('#mePlayHint').textContent=`${s.kind} ${s.v.title} 구간은 아직 정리된 사용법이 없어요.`; $('#mePlay').innerHTML=''; return; }
+  const icons=gemIcons(), chg=playChanged(si);
   $('#mePlayHint').innerHTML=`${esc(s.kind)} ${esc(s.v.title)} 구간 · Fubgun 가이드 메모 정리. <span class="gk mis" style="font-weight:500"></span> 표시는 내 캐릭터에 아직 없는 젬.`;
-  $('#mePlay').innerHTML=`<div class="pl"><h3>맵핑 · 일반 몹</h3><ol>${P.map.map(x=>`<li>${playHtml(x,icons,have)}</li>`).join('')}</ol></div>
-    <div class="pl"><h3>보스 · 희귀 몬스터</h3><ol>${P.boss.map(x=>`<li>${playHtml(x,icons,have)}</li>`).join('')}</ol>${P.tip?`<div class="tip2">${playHtml(P.tip,icons,have)}</div>`:''}</div>`; }
+  $('#mePlay').innerHTML=(chg?`<div class="chg" style="grid-column:1/-1">⚠ 가이드 원문 메모가 정리한 뒤로 바뀌었어요. 아래 정리가 최신 가이드와 다를 수 있으니 원문을 같이 확인하세요. (Claude에게 '스킬 사용법 다시 정리해줘'라고 하면 고쳐 드려요)</div>`:'')+`<div class="pl"><h3>맵핑 · 일반 몹</h3><ol>${P.map.map(x=>`<li>${playHtml(x,icons,have)}</li>`).join('')}</ol></div>
+    <div class="pl"><h3>보스 · 희귀 몬스터</h3><ol>${P.boss.map(x=>`<li>${playHtml(x,icons,have)}</li>`).join('')}</ol>${P.tip?`<div class="tip2">${playHtml(P.tip,icons,have)}</div>`:''}</div>`
+    +(orig?`<details class="on" style="grid-column:1/-1"${chg?' open':''}><summary>가이드 원문 메모 보기 (영어)</summary><div class="onote">${noteHtml(orig,icons,have)}</div></details>`:''); }
 // 스킬 사용법·젬 레벨 순서는 Fubgun 쉐도우 덫 가이드를 정리한 것이라 그 가이드일 때만 보여줌
 const FUB_TRAP=new Set(['1-0-shadow-leveling-guide-by-fubgun','1-0-fubgun-endgame-shadow-guide']);
 function fubTrap(si){ const s=stages()[si]; return !!s&&FUB_TRAP.has(s.b.slug); }
