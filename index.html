@@ -600,12 +600,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .pk .star{border:1px solid var(--line);background:none;border-radius:12px;width:48px;cursor:pointer;font-size:20px;color:var(--mute)}
 .pk .star[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 .pk .has{font-size:11px;color:var(--green)}
+.pk .rk{display:inline-block;min-width:22px;color:var(--gold);font-weight:700}
+.pk .vb{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:0 5px;margin-left:4px}
 </style>
 <dialog id="pickDlg">
   <h2 style="color:var(--gold);font-size:22px">빌드 선택</h2>
-  <p class="hint" style="color:var(--mute);font-size:14px;margin:6px 0 0">mobalytics 추천 빌드를 <b style="color:var(--ink)">전직 + 주 스킬</b>로 묶었어요. 묶음마다 즐겨찾기가 가장 많은 스타터·엔드게임 가이드를 써요. ★는 내 빌드(매일 자동 갱신).</p>
+  <p class="hint" style="color:var(--mute);font-size:14px;margin:6px 0 0">직업을 누르면 mobalytics 소개 빌드를 <b style="color:var(--ink)">전직 + 주 스킬</b>로 묶어 좋아요 순 10위까지 보여줘요. 묶음마다 좋아요가 가장 많은 스타터·엔드게임 가이드를 써요. ★는 내 빌드(매일 자동 갱신).</p>
   <div class="pkTop"><input id="pkQ" type="search" placeholder="전직·스킬·가이드 이름 찾기" aria-label="빌드 찾기">
-    <div class="pkF" id="pkF"><button data-pf="mine">★ 내 빌드</button><button data-pf="all">전체</button><button id="pkCat" hidden>↻ 목록 다시 받기</button></div>
+    <div class="pkF" id="pkF"><button data-pf="mine">★ 내 빌드</button><span id="pkCls" style="display:contents"></span><button data-pf="all">전체</button><button id="pkCat" hidden>↻ 목록 다시 받기</button></div>
     <div id="pkMsg" style="font-size:13px;color:var(--mute)"></div></div>
   <div class="bl" id="buildList"></div>
   <button class="ghost" id="pickClose" style="margin-top:10px">닫기</button>
@@ -1290,9 +1292,13 @@ function groups(){
   const main=new Set(((CAT.season&&CAT.season.dims.skills)||[]).filter(r=>r[1]>0).map(r=>nk(r[0])));
   const ninjaCls=new Map(((CAT.season&&CAT.season.dims['class'])||[]).map(r=>[nk(r[0]),r]));
   const G=new Map();
+  // 주 스킬: 후보 중 poe.ninja 가 '주 스킬'로 집계하는 스킬을 우선 (연막·깃발 같은 보조 스킬이 잡히지 않게)
+  const mainOf=new Map(CAT.docs.map(d=>[d,d.cands.find(c=>main.has(nk(c[1])))||d.cands[0]]));
+  // 레벨링(스타터 전용) 가이드는 같은 작성자의 같은 전직 엔드게임 가이드가 있으면 그 주 스킬로 묶음 (레벨링 중엔 다른 스킬을 쓰는 경우가 많아서)
+  for(const d of CAT.docs){ if(d.types.includes('end-game')||!/level|campaign/i.test(d.name)) continue;
+    const e=CAT.docs.find(x=>x!==d&&x.author===d.author&&x.asc===d.asc&&x.types.includes('end-game')); if(e) mainOf.set(d,mainOf.get(e)); }
   for(const d of CAT.docs){
-    // 주 스킬: 후보 중 poe.ninja 가 '주 스킬'로 집계하는 스킬을 우선 (연막·깃발 같은 보조 스킬이 잡히지 않게)
-    const m=d.cands.find(c=>main.has(nk(c[1])))||d.cands[0];
+    const m=mainOf.get(d);
     const id=d.asc+'--'+m[0];
     if(!G.has(id)){ const nc=ninjaCls.get(nk(d.ascName)); G.set(id,{id,asc:d.asc,ascName:d.ascName,ascNinja:nc?nc[0]:d.ascName,share:nc?nc[1]:0,cls:d.cls,clsName:d.clsName,skill:[m[0],m[1]],docs:[]}); }
     G.get(id).docs.push(d);
@@ -1303,9 +1309,17 @@ function groups(){
     const eg=g.docs.find(d=>d.types.includes('end-game'));
     g.pick=st&&eg&&st!==eg?[[st,'starter'],[eg,'endgame']]:[[st||eg||g.docs[0],'both']];
   }
-  return [...G.values()].sort((a,b)=>b.share-a.share||b.fav-a.fav);
+  const out=[...G.values()];
+  // 이미 쓰던 빌드(내 빌드·지금 빌드)는 묶음 이름이 바뀌어도 원래 id로 보이게: 받아 둔 가이드 주소가 같은 묶음에 원래 id를 붙임
+  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(!id||out.some(g=>g.id===id)) continue;
+    const r=id===BID?RAW:localBuild(id); if(!r) continue; const urls=new Set(r.builds.map(b=>b.url));
+    const g=out.find(x=>x.asc===r.asc&&x.docs.some(d=>urls.has(d.url))&&!(PS.fav.includes(x.id)||x.id===PS.cur)); if(g) g.id=id; }
+  return out.sort((a,b)=>b.share-a.share||b.fav-a.fav);
 }
-const groupById=id=>groups().find(g=>g.id===id);
+const groupById=id=>{ const G=groups(); let g=G.find(x=>x.id===id); if(g) return g;
+  // 주 스킬 판단이 바뀌어 묶음 이름이 달라졌으면, 받아 둔 가이드 주소로 같은 묶음을 찾음 (빌드 id·장착 기록은 그대로)
+  const r=id===BID?RAW:localBuild(id); if(!r) return null; const urls=new Set(r.builds.map(b=>b.url));
+  return G.find(x=>x.asc===r.asc&&x.docs.some(d=>urls.has(d.url)))||null; };
 
 // 폰 앱: 안 보이는 브라우저로 사이트를 열어 수집 (collect/*.js 를 그 페이지 안에서 실행)
 window.poe2Scraped=(id,ok,payload)=>{ const p=SCR[id]; delete SCR[id]; if(p) ok?p.res(payload):p.rej(new Error(payload)); };
@@ -1366,22 +1380,32 @@ async function selectBuild(id){
 
 /* ---------- 빌드 선택 화면 ---------- */
 let pkFilter=null;
+const CLS_ORDER=['warrior','ranger','huntress','witch','sorceress','mercenary','monk','druid','duelist','shadow'];
+const VER_KO={expert:'전문가 검증',creator:'크리에이터'};
 function renderPicker(){
   const q=$('#pkQ').value.trim().toLowerCase(), G=groups();
-  if(!pkFilter) pkFilter=PS.fav.length?'mine':'all';
-  $('#pkF').querySelectorAll('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pf===pkFilter));
+  // 직업 버튼: 목록에 있는 직업만
+  const cls=new Map(); G.forEach(g=>{ if(g.cls&&!cls.has(g.cls)) cls.set(g.cls,g.clsName); });
+  const clsList=[...cls.keys()].sort((a,b)=>(CLS_ORDER.indexOf(a)+99)%99-(CLS_ORDER.indexOf(b)+99)%99);
+  if(!pkFilter) pkFilter=PS.fav.length?'mine':(RAW&&RAW.cls&&cls.has(RAW.cls)?'c:'+RAW.cls:clsList.length?'c:'+clsList[0]:'all');
+  $('#pkCls').innerHTML=clsList.map(c=>`<button data-pf="c:${esc(c)}">${esc(TR.tx.cls(cls.get(c)||c))}</button>`).join('');
+  $('#pkF').querySelectorAll('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',!q&&b.dataset.pf===pkFilter));
   $('#pkCat').hidden=!canCollect();
   const ko=g=>({asc:TR.tx.cls(g.ascNinja),sk:TR.tx.gem(g.skill[1])});
   let list=G.map(g=>({g,...ko(g)}));
-  // 목록이 없을 때도 지금 빌드·예시 빌드는 보이게
-  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(id&&!list.some(x=>x.g.id===id)){ const r=id===BID?RAW:localBuild(id); if(r) list.push({g:{id,ascNinja:r.ascNinja,skill:r.skill,docs:r.builds.map(b=>({name:b.name,fav:b.fav})),share:0},asc:TR.tx.cls(r.ascNinja||r.ascName),sk:TR.tx.gem(r.skill[1])}); } }
-  if(pkFilter==='mine') list=list.filter(x=>PS.fav.includes(x.g.id)||x.g.id===PS.cur);
+  // 목록이 없을 때도 지금 빌드·예시 빌드·내 빌드는 보이게
+  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(id&&!list.some(x=>x.g.id===id)){ const r=id===BID?RAW:localBuild(id); if(r) list.push({g:{id,cls:r.cls,ascNinja:r.ascNinja,skill:r.skill,docs:r.builds.map(b=>({name:b.name,fav:b.fav,author:b.author})),fav:Math.max(0,...r.builds.map(b=>b.fav||0)),share:0},asc:TR.tx.cls(r.ascNinja||r.ascName),sk:TR.tx.gem(r.skill[1])}); } }
+  let ranked=false;
   if(q) list=list.filter(x=>(x.asc+' '+x.sk+' '+x.g.ascNinja+' '+x.g.skill[1]+' '+x.g.docs.map(d=>d.name+' '+(d.author||'')).join(' ')).toLowerCase().includes(q));
-  $('#pkMsg').textContent=!CAT?(canCollect()?'빌드 목록을 아직 안 받았어요. "↻ 목록 다시 받기"를 눌러 주세요.':'빌드 목록이 아직 없어요. 폰 앱에서 한 번 받고 동기화를 켜 두면 PC에도 보여요.'):`목록 기준 ${fmtT(Date.parse(CAT.fetched))} · ${G.length}개 빌드`;
-  let last=''; $('#buildList').innerHTML=list.map(x=>{ const g=x.g, cur=g.id===BID, fav=PS.fav.includes(g.id), has=!!(localBuild(g.id)||g.id===BID);
-    const head=x.asc!==last?`<div class="pkAsc">${esc(x.asc)}${g.share?` · 시즌 ${g.share}%`:''}</div>`:''; last=x.asc;
-    const docs=g.docs.slice(0,3).map(d=>`${esc(String(d.name).replace(/^\[[\d.]+[^\]]*\]\s*/,''))}${d.fav?' ♥'+Number(d.fav).toLocaleString():''}`).join(' · ');
-    return head+`<div class="pk"><button class="bo" data-pick="${esc(g.id)}" aria-pressed="${cur}"><span><b>${esc(x.asc)} · ${esc(x.sk)}</b>${has?' <span class="has">받아 둠</span>':''}<small>${docs}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>`; }).join('')||'<p class="empty">맞는 빌드가 없어요</p>';
+  else if(pkFilter==='mine') list=list.filter(x=>PS.fav.includes(x.g.id)||x.g.id===PS.cur);
+  else if(pkFilter.startsWith('c:')){ const c=pkFilter.slice(2); list=list.filter(x=>x.g.cls===c).sort((a,b)=>(b.g.fav||0)-(a.g.fav||0)).slice(0,10); ranked=true; }
+  $('#pkMsg').textContent=!CAT?(canCollect()?'빌드 목록을 아직 안 받았어요. "↻ 목록 다시 받기"를 눌러 주세요.':'빌드 목록이 아직 없어요. 폰 앱에서 한 번 받고 동기화를 켜 두면 PC에도 보여요.')
+    :ranked?`${TR.tx.cls(cls.get(pkFilter.slice(2))||'')} 좋아요 순 ${list.length}위까지 · 목록 기준 ${fmtT(Date.parse(CAT.fetched))}`:`목록 기준 ${fmtT(Date.parse(CAT.fetched))} · ${G.length}개 빌드`;
+  let last=''; $('#buildList').innerHTML=list.map((x,i)=>{ const g=x.g, cur=g.id===BID, fav=PS.fav.includes(g.id), has=!!(localBuild(g.id)||g.id===BID);
+    const head=!ranked&&x.asc!==last?`<div class="pkAsc">${esc(x.asc)}${g.share?` · 시즌 ${g.share}%`:''}</div>`:''; last=x.asc;
+    const top=g.docs[0]||{};
+    const docs=g.docs.slice(0,3).map((d,j)=>`${esc(String(d.name).replace(/^\[[\d.]+[^\]]*\]\s*/,''))}${d.author?' · '+esc(d.author):''}${d.fav?' ♥'+Number(d.fav).toLocaleString():''}${j===0&&d.ver&&VER_KO[d.ver]?`<span class="vb">${VER_KO[d.ver]}</span>`:''}`).join('<br>');
+    return head+`<div class="pk"><button class="bo" data-pick="${esc(g.id)}" aria-pressed="${cur}"><span>${ranked?`<span class="rk">${i+1}</span>`:''}<b>${esc(x.asc)} · ${esc(x.sk)}</b>${ranked&&g.share?` <small style="display:inline;color:var(--mute)">시즌 ${g.share}%</small>`:''}${has?' <span class="has">받아 둠</span>':''}<small>${docs}${g.docs.length>3?` 외 ${g.docs.length-3}개`:''}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>`; }).join('')||'<p class="empty">맞는 빌드가 없어요</p>';
 }
 $('#pickBtn').onclick=()=>{ $('#pkQ').value=''; renderPicker(); $('#pickDlg').showModal(); };
 $('#pickClose').onclick=()=>$('#pickDlg').close();
