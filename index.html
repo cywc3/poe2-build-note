@@ -215,11 +215,6 @@ main{padding-block:20px 60px}
     .links{display:flex;gap:8px;flex-wrap:wrap}
     .links a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-size:14px}
     </style>
-    <section class="card">
-      <h2>패시브 트리</h2>
-      <p class="hint">찍는 순서(우선순위) 그대로예요. 아래 트리 지도에서 위치를 볼 수 있어요.</p>
-      <div class="tree" id="tree"></div>
-    </section>
   </div>
 
   <style>
@@ -239,11 +234,44 @@ main{padding-block:20px 60px}
     <h2>장비</h2>
     <p class="hint">★ 표시는 가이드가 꼭 필요하다고 찍은 옵션이에요.</p>
     <div class="doll" id="gear"></div>
+    <div class="rgx" id="regex"></div>
     <div class="notes" id="notes"></div>
   </section>
 </div>
+<section class="card" id="questCard" style="margin-top:20px" hidden>
+  <h2>퀘스트 보상 체크리스트</h2>
+  <p class="hint">놓치면 안 되는 영구 보상(저항·정신력·생명력·무기 세트 패시브 포인트 등)이에요. 보상을 고르는 퀘스트는 가이드가 추천한 선택지를 보여줘요. 체크는 이 기기에 저장되고, 동기화를 켜면 PC와 같이 써요.</p>
+  <div class="qtop"><span id="qProg"></span><button class="ghost" id="qReset">체크 모두 지우기</button></div>
+  <div class="quests" id="quests"></div>
+</section>
+<section class="card" style="margin-top:20px">
+  <h2>패시브 트리</h2>
+  <p class="hint">찍는 순서(우선순위) 그대로예요. 바로 아래 트리 지도에서 위치를 볼 수 있어요.</p>
+  <div class="tree" id="tree"></div>
+</section>
 <style>
 .tmap{margin-top:20px}
+.rgx{display:grid;gap:8px;margin-top:12px}
+.rgx:empty{display:none}
+.rg1{border:1px solid var(--line);border-radius:10px;padding:10px;background:rgba(0,0,0,.15)}
+.rg1 .rh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.rg1 .rh b{color:var(--gold);font-size:14px}
+.rg1 code{display:block;font-size:12.5px;color:var(--ink);word-break:break-all;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;line-height:1.5}
+.rg1 .rn{font-size:12px;color:var(--mute);margin-top:4px}
+.rg1 button.cp{border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap}
+.rg1 button.cp.ok{background:var(--gold);color:#1a1209}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.qtop b{color:var(--ink)}
+.quests{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.qact h3{font-size:14px;color:var(--gold);margin:0 0 6px;font-family:"Noto Sans KR",sans-serif}
+.qrow{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 6px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.qrow:hover{border-color:var(--line)}
+.qrow input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--gold);cursor:pointer}
+.qrow .qn{font-size:14px;color:var(--ink);line-height:1.35}
+.qrow .qn small{color:var(--mute);font-size:12px}
+.qrow .qr{font-size:13px;color:#b8d6e6;margin-top:2px}
+.qrow .qc{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:0 5px;margin-left:4px}
+.qrow.done .qn,.qrow.done .qr{opacity:.45;text-decoration:line-through}
 .tv{position:relative;height:min(70vh,560px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0908;touch-action:none}
 :root[data-theme=light] .tv{background:#1a1512}
 .tv canvas{display:block;width:100%;height:100%;cursor:grab}
@@ -749,7 +777,7 @@ function renderGuide(){
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); } else items.push([SLOTS[k]||k,x]); });
   $('#gear').innerHTML=items.map(([sl,x])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div><ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
-  $('#notes').innerHTML=notesHtml(s,v);
+  $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests();
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
   const prevPri=new Set(prev&&prev.tree&&prev.tree.mainTree?prev.tree.mainTree.pri.map(p=>p[0]):[]);
@@ -1311,6 +1339,59 @@ $('#updLater').addEventListener('click',()=>{ $('#updBar').hidden=true; try{sess
 if(APP){ setTimeout(checkUpdate,2000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(checkUpdate,600); }); }
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+/* ---------- 상점 검색 정규식: 가이드 본문의 "Vendor Regex" 다음에 적힌 "…" 를 그대로 복사 ---------- */
+function findRegex(text){ const out=[]; const L=String(text||'').split('\n');
+  for(let i=0;i<L.length;i++){ const m=L[i].match(/regex/i); if(!m) continue;
+    let rest=L[i].slice(m.index+5).replace(/^[\s:\-–—]+/,''), j=i;
+    if(!rest.includes('"')){ j=i+1; while(j<L.length&&!L[j].trim()) j++; rest=L[j]||''; }
+    const a=rest.indexOf('"'), b=rest.lastIndexOf('"'); if(a>=0&&b>a) out.push({re:rest.slice(a,b+1).trim(), note:rest.slice(b+1).trim().replace(/^[()\s]+|[()\s]+$/g,'')}); }
+  return out; }
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(_){ const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;opacity:0;top:0'; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); return ok; } }
+let RGX=[];
+function renderRegex(){ RGX=[]; const seen=new Set();
+  (RAW&&RAW.builds||[]).forEach(b=>{ const texts=[...(b.rich||[]).map(r=>r.x), ...(b.variants||[]).flatMap(v=>[v.desc, ...(v.notes?Object.values(v.notes):[])])];
+    texts.forEach(t=>findRegex(t).forEach(x=>{ if(seen.has(x.re)) return; seen.add(x.re); RGX.push({...x, who:b.author}); })); });
+  $('#regex').innerHTML=RGX.map((x,i)=>`<div class="rg1"><div class="rh"><span><b>상점 검색 정규식</b> · ${esc(x.who||'가이드')}</span><button class="cp" data-cp="${i}">복사</button></div><code>${esc(x.re)}</code>${x.note?`<div class="rn">가이드 메모(원문): ${esc(x.note)}</div>`:''}<div class="rn">상점(상인) 창 아래 검색칸에 붙여넣으면 가이드가 찾는 물건이 빛나요.</div></div>`).join(''); }
+$('#regex').addEventListener('click',async e=>{ const b=e.target.closest('[data-cp]'); if(!b) return; const ok=await copyText(RGX[+b.dataset.cp].re); b.textContent=ok?'복사됨 ✓':'복사 실패'; b.classList.toggle('ok',ok); setTimeout(()=>{ b.textContent='복사'; b.classList.remove('ok'); },1800); });
+
+/* ---------- 퀘스트 보상 체크리스트 (가이드의 퀘스트 보상 칸) ---------- */
+// 한글판 이름: poe2db 한국어판. 1.0에서 5·6장으로 바뀌며 한국어판 자료가 없어진 인터루드 일부는 영어 이름을 괄호로
+const QKO={"Beira of the Rotten Pack":"썩은 무리의 베이라","Clearfell":"클리어펠","The Crowbell":"까마귀종","Hunting Grounds":"사냥터","The King in the Mists":"연무 속의 왕","Freythorn":"프레이쏜","Una's Hut":"잃어버린 류트 (우나)","Ogham Farmlands":"오검 농지","Candlemass, the Living Rite":"살아있는 의례 양초덩어리","Ogham Manor":"오검 저택","Kabala, Constrictor Queen":"위압자 여왕 카발라","Keth":"케스","Medallion":"혈족 유물 (제단에 바치기)","Valley of the Titans":"거신의 계곡","Final Letter":"마지막 편지","Deshar":"데샤르","Sisters of Garukhan":"가루칸의 자매들","The Spires of Deshar":"데샤르의 첨탑","Mighty Silverfist":"강력한 은빛주먹","Jungle Ruins":"밀림 유적","Venom Draught":"독액 영약","The Venom Crypts":"독액 지하실","Blackjaw, the Remnant":"잔류하는 검은턱","Jiquani's Machinarium":"지콰니의 기계실","Ignagduk, the Bog Witch":"습지대 마녀 이그나그두크","The Azak Bog":"아자크 습지대","The Molten Vault":"녹아내린 금고","Blood Sacrifice":"피의 희생","Aggorat":"아고라트","Captain Hartlin":"하틀린 선장","Journey's End":"여정의 끝","Great White One":"거대한 백색 괴수","Whakapanu Island":"와카파누 섬","Navali's Rest":"나발리 찾기","Eye of Hinekora":"히네코라의 눈","Yama The White":"하얀 야마","Halls of the Dead":"죽음의 전당","Tawhoa's Test":"타호아의 시험","Tasalio's Test":"타살리오의 시험","Ngamahu's Test":"나마후의 시험","Goddess of Justice":"정의의 여신","Abandoned Prison":"버려진 감옥","Tribal Medicine":"부족의 의술","Oswin, the Dread Warden":"죽음의 간수 오스윈","Wolvenhold":"울븐홀드","Akthi and Anundr":"아크티와 아눈드르","The Khari Crossing":"카리 교차로","Molten Shrine":"녹아내린 성소","Tabana's Pillar":"타바나의 기둥","Lythara, the Wayward Spear":"방황하는 창 라이타라"};
+const qko=n=>QKO[n]||(n?`(${n})`:'');
+const actKo=a=>{ const m=String(a||'').match(/Act\s*(\d+)/i); return m?m[1]+'장':/interlude/i.test(a)?'인터루드':String(a||''); };
+const RES={Cold:'냉기',Fire:'화염',Lightning:'번개',Chaos:'카오스'};
+function qReward(r){ return String(r||'').replace(/\+?(\d+)% increased Global Armour, Evasion and Energy Shield/gi,(_,n)=>`방어도·회피·에너지 보호막 ${n}% 증가`).split(/,\s*/).map(p=>{ let m;
+  if(m=p.match(/^\+?(\d+)% to (Cold|Fire|Lightning|Chaos) Resistance$/i)) return `${RES[m[2][0].toUpperCase()+m[2].slice(1).toLowerCase()]} 저항 +${m[1]}%`;
+  if(m=p.match(/^\+?(\d+) to Spirit$/i)) return `정신력 +${m[1]}`;
+  if(m=p.match(/^\+?(\d+) to maximum Life$/i)) return `생명력 최대치 +${m[1]}`;
+  if(/Two Weapon Set Passive Skill Points/i.test(p)) return '무기 세트 패시브 스킬 포인트 2점';
+  if(m=p.match(/^(\d+)% increased Maximum Mana$/i)) return `최대 마나 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Maximum Life$/i)) return `최대 생명력 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Stun Threshold$/i)) return `기절 한계치 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Elemental Ailment Threshold$/i)) return `원소 상태 이상 한계치 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Mana Regeneration Rate$/i)) return `마나 재생 속도 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Cooldown Recovery Rate$/i)) return `재사용 대기시간 회복 속도 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Charm Charges gained$/i)) return `호신부 충전량 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Charm Effect Duration$/i)) return `호신부 효과 지속시간 ${m[1]}% 증가`;
+  if(/^\+?1 Charm Slot$/i.test(p)) return '호신부 슬롯 +1개';
+  if(m=p.match(/^\+?(\d+)% increased Global Armour, Evasion and Energy Shield$/i)) return `방어도, 회피, 에너지 보호막 ${m[1]}% 증가`;
+  if(m=p.match(/^(\d+)% increased Life Recovery from Flasks$/i)) return `플라스크 생명력 회복량 ${m[1]}% 증가`;
+  if(m=p.match(/^\+?(\d+) to (Strength|Dexterity|Intelligence)$/i)) return `${{strength:'힘',dexterity:'민첩',intelligence:'지능'}[m[2].toLowerCase()]} +${m[1]}`;
+  if(m=p.match(/^Skill Gem\s*\(Lv\s*(\d+)\)$/i)) return `미가공 스킬 젬 (${m[1]}레벨)`;
+  if(/^Delirium Drop$/i.test(p)) return '환영 보상';
+  if(/^Reforging Bench$/i.test(p)) return '재연마 작업대 해금 (Reforging Bench)';
+  const t=TR.tx.mod(p); return t&&t!==p?t:p; }).join(', '); }
+function questList(){ const B=RAW&&RAW.builds||[]; const b=B.find(x=>x.role!=='endgame'&&x.quests&&x.quests.length)||B.find(x=>x.quests&&x.quests.length); return b?b.quests:[]; }
+function renderQuests(){ const Q=questList(); $('#questCard').hidden=!Q.length; if(!Q.length) return;
+  PS.quest=PS.quest||{}; const done=Q.filter(q=>PS.quest[q.s]).length;
+  $('#qProg').innerHTML=`완료 <b>${done} / ${Q.length}</b>`;
+  const acts=[]; Q.forEach(q=>{ const a=actKo(q.act); let g=acts.find(x=>x.a===a); if(!g) acts.push(g={a,L:[]}); g.L.push(q); });
+  $('#quests').innerHTML=acts.map(g=>`<div class="qact"><h3>${esc(g.a)}</h3>${g.L.map(q=>{ const on=!!PS.quest[q.s];
+    return `<label class="qrow ${on?'done':''}"><input type="checkbox" data-q="${esc(q.s)}" ${on?'checked':''}><div><div class="qn">${esc(qko(q.q))} <small>· ${esc(qko(q.a))}</small></div><div class="qr">${esc(qReward(q.r))}${q.n>1?'<span class="qc">고르는 보상 · 가이드 추천</span>':''}</div></div></label>`; }).join('')}</div>`).join(''); }
+$('#quests').addEventListener('change',e=>{ const c=e.target.closest('[data-q]'); if(!c) return; PS.quest=PS.quest||{}; if(c.checked) PS.quest[c.dataset.q]=1; else delete PS.quest[c.dataset.q]; savePS(); renderQuests(); });
+$('#qReset').onclick=()=>{ if(!confirmReset()) return; PS.quest={}; savePS(); renderQuests(); };
+function confirmReset(){ const b=$('#qReset'); if(b.dataset.arm){ delete b.dataset.arm; b.textContent='체크 모두 지우기'; return true; } b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='체크 모두 지우기'; },2500); return false; }
+
 /* ---------- 젬 설명창: poe2db 한국어판의 젬 목록에서 뽑은 설명(gem_desc.json, 처음 열 때 받음) ----------
    빌드 가이드: 젬을 길게 누르면 (짧게 누르면 장착 표시) · 내 캐릭터: 그냥 누르면 */
 let GDESC=null, GDIDX=null;
@@ -1375,7 +1456,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{}}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
@@ -1429,7 +1510,8 @@ function groups(){
   return out.sort((a,b)=>b.share-a.share||b.fav-a.fav);
 }
 // 받아 둔 빌드가 지금 목록 기준의 가이드와 다르면(목록·고르는 규칙이 바뀜) 다시 받기
-function pickChanged(raw){ const g=raw&&groupById(raw.id); if(!g) return false; const want=g.pick.map(([d])=>d.url).sort().join('|'), have=[...new Set(raw.builds.map(b=>b.url))].sort().join('|'); return want!==have; }
+function pickChanged(raw){ if(raw&&raw.builds&&raw.builds.some(b=>!('quests' in b))&&raw.id!==LEGACY) return true; // 퀘스트 보상을 받기 전 형식
+  const g=raw&&groupById(raw.id); if(!g) return false; const want=g.pick.map(([d])=>d.url).sort().join('|'), have=[...new Set(raw.builds.map(b=>b.url))].sort().join('|'); return want!==have; }
 const groupById=id=>{ const G=groups(); let g=G.find(x=>x.id===id); if(g) return g;
   // 주 스킬 판단이 바뀌어 묶음 이름이 달라졌으면, 받아 둔 가이드 주소로 같은 묶음을 찾음 (빌드 id·장착 기록은 그대로)
   const r=id===BID?RAW:localBuild(id); if(!r) return null; const urls=new Set(r.builds.map(b=>b.url));

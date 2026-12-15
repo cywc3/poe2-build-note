@@ -4,7 +4,7 @@
 // 돌려주는 값: { builds: [빌드 1개], icons: { '~경로': dataURL } }  — 원본(영어) 그대로, 한글 변환은 웹(tr.js)이 함
 const CDN = 'https://cdn.mobalytics.gg/assets/poe-2/images/game/';
 const ic = u => u ? u.replace(CDN, '~') : u;
-const txt = n => !n ? '' : (n.text || '') + (n.children || []).map(txt).join('') + (['paragraph', 'listitem', 'heading'].includes(n.type) ? '\n' : '');
+const txt = n => !n ? '' : n.type === 'linebreak' ? '\n' : (n.text || '') + (n.children || []).map(txt).join('') + (['paragraph', 'listitem', 'heading'].includes(n.type) ? '\n' : '');
 // 가이드 원문 메모: 글 안의 젬·아이템 칸은 {{분류|id|영어 이름}} 표시로 남김 (웹이 한글판 이름으로 바꿈)
 const note = n => !n ? '' : n.type === 'static-data-widget' ? `{{${n.groupId || ''}|${n.id || ''}|${String(n.label || n.id || '').replace(/[|{}]/g, '')}}}` : n.type === 'linebreak' ? '\n' : (n.text || '') + (n.children || []).map(note).join('') + (['paragraph', 'listitem', 'heading'].includes(n.type) ? '\n' : '');
 const noteOf = v => { const r = v && v.value && v.value.root; return r ? note(r).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : ''; };
@@ -42,7 +42,9 @@ function extract(state, url) {
     return { id: v.id, title: titles[v.id] || v.id, ...(descs[v.id] ? { desc: descs[v.id] } : {}), ...(notes[v.id] && Object.keys(notes[v.id]).length ? { notes: notes[v.id] } : {}), eq, gems, req: v.skillGems && v.skillGems.gemRequirements, tree };
   });
   const rich = d.content.filter(c => /RichText/.test(c.__typename)).map(c => { const v = c.data.simplifiedContent || c.data.content || c.data.contentV2; const r = v && (v.value !== undefined ? v.value : v); return { t: c.data.title, x: r && r.root ? txt(r.root).trim() : '' }; }).filter(x => x.x);
-  return { id: d.id, slug: d.slugifiedName, name: d.data.name, author: d.author.name, updated: d.updatedAt, fav: d.favorites && d.favorites.favoritesCount, tags: d.tags.data.map(t => t.groupSlug + ':' + t.name), variants, rich, url, fetched: NOW };
+  return { id: d.id, slug: d.slugifiedName, name: d.data.name, author: d.author.name, updated: d.updatedAt, fav: d.favorites && d.favorites.favoritesCount, tags: d.tags.data.map(t => t.groupSlug + ':' + t.name), variants, rich, url, fetched: NOW,
+    // 퀘스트 보상(가이드가 고른 선택지): 액트·퀘스트·지역·보상 (영어 원문, 웹이 한글판으로 바꿈)
+    quests: ((d.data.questRewards && d.data.questRewards.quests) || []).filter(q => q && q.quest && q.reward).map(q => ({ s: q.quest.slug, act: q.quest.act, q: q.quest.name, a: q.quest.area, n: (q.quest.rewards || []).length, r: q.reward.bakedDescription || (q.reward.modifiers || []).join(', ') })) };
 }
 
 async function icon(p) {
