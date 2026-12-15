@@ -240,7 +240,7 @@ main{padding-block:20px 60px}
 </div>
 <section class="card" id="questCard" style="margin-top:20px" hidden>
   <h2>퀘스트 보상 체크리스트</h2>
-  <p class="hint">놓치면 안 되는 영구 보상(저항·정신력·생명력·무기 세트 패시브 포인트 등)이에요. 보상을 고르는 퀘스트는 가이드가 추천한 선택지를 보여줘요. 체크는 이 기기에 저장되고, 동기화를 켜면 PC와 같이 써요.</p>
+  <p class="hint">놓치면 안 되는 영구 보상이에요. <b style="color:var(--ink)">저항·정신력·생명력 같은 스탯 보상은 내 캐릭터(poe.ninja)로 자동 체크</b>돼요(poe.ninja '퀘스트 보상'과 같은 방식). 무기 세트 패시브 포인트 퀘스트는 캐릭터 정보로 알 수 없어서 직접 체크해요. 체크는 동기화를 켜면 PC와 같이 써요.</p>
   <div class="qtop"><span id="qProg"></span><button class="ghost" id="qReset">체크 모두 지우기</button></div>
   <div class="quests" id="quests"></div>
 </section>
@@ -272,6 +272,12 @@ main{padding-block:20px 60px}
 .qrow .qr{font-size:13px;color:#b8d6e6;margin-top:2px}
 .qrow .qc{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:0 5px;margin-left:4px}
 .qrow.done .qn,.qrow.done .qr{opacity:.45;text-decoration:line-through}
+.qrow.auto{cursor:default}.qrow.auto input{cursor:default;opacity:.85}
+.qrow .qs{font-size:11px;border-radius:8px;padding:0 6px;margin-left:4px;white-space:nowrap;text-decoration:none;display:inline-block}
+.qrow .qs.ok{color:var(--green);border:1px solid var(--green)}
+.qrow .qs.miss{color:#ff8a73;border:1px solid #ff8a73}
+.qrow .qs.up{color:var(--mute);border:1px solid var(--line)}
+.qrow.done .qs{opacity:1}
 .tv{position:relative;height:min(70vh,560px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0908;touch-action:none}
 :root[data-theme=light] .tv{background:#1a1512}
 .tv canvas{display:block;width:100%;height:100%;cursor:grab}
@@ -1297,7 +1303,7 @@ function numberGems(){ if(!D||!$('#skills')) return; const L=missingOrder(stage)
     if(!n){ if(o) o.remove(); return; } if(!o){ o=document.createElement('span'); o.className='od'; b.appendChild(o); } o.textContent=n; });
   const h=$('#skillsLeft'); if(h) h.textContent=L.length?`아직 안 낀 젬 ${L.length}개 · 빨간 숫자 순서대로 맞추면 돼요`:'이 구간 젬은 다 꼈어요 ✓'; }
 
-function setChar(c,keep){ CH=c; if(keep){ try{ localStorage.setItem('poe2app.char',JSON.stringify(c)); }catch(_){ } } if(D){ let r=null; if(PS.autoSync) r=syncOwned(); renderMe(); renderGuide(); if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH.tree); impMsg(r?`자동으로 맞췄어요 ✓ 스킬 ${r.sk}개 · 보조 젬 ${r.sup}개`:null); } }
+function setChar(c,keep){ CH=c; try{ renderQuests(); }catch(_){ } if(keep){ try{ localStorage.setItem('poe2app.char',JSON.stringify(c)); }catch(_){ } } if(D){ let r=null; if(PS.autoSync) r=syncOwned(); renderMe(); renderGuide(); if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH.tree); impMsg(r?`자동으로 맞췄어요 ✓ 스킬 ${r.sk}개 · 보조 젬 ${r.sup}개`:null); } }
 function localChar(){ try{ return JSON.parse(localStorage.getItem('poe2app.char')||'null'); }catch(_){ return null; } }
 async function meFetch(refresh){
   if(!canCollect()||meBusy) return; meBusy=true; $('#meRef').disabled=true; $('#meChar').disabled=true;
@@ -1356,7 +1362,7 @@ $('#regex').addEventListener('click',async e=>{ const b=e.target.closest('[data-
 
 /* ---------- 퀘스트 보상 체크리스트 (가이드의 퀘스트 보상 칸) ---------- */
 // 한글판 이름: poe2db 한국어판. 1.0에서 5·6장으로 바뀌며 한국어판 자료가 없어진 인터루드 일부는 영어 이름을 괄호로
-const QKO={"Beira of the Rotten Pack":"썩은 무리의 베이라","Clearfell":"클리어펠","The Crowbell":"까마귀종","Hunting Grounds":"사냥터","The King in the Mists":"연무 속의 왕","Freythorn":"프레이쏜","Una's Hut":"잃어버린 류트 (우나)","Ogham Farmlands":"오검 농지","Candlemass, the Living Rite":"살아있는 의례 양초덩어리","Ogham Manor":"오검 저택","Kabala, Constrictor Queen":"위압자 여왕 카발라","Keth":"케스","Medallion":"혈족 유물 (제단에 바치기)","Valley of the Titans":"거신의 계곡","Final Letter":"마지막 편지","Deshar":"데샤르","Sisters of Garukhan":"가루칸의 자매들","The Spires of Deshar":"데샤르의 첨탑","Mighty Silverfist":"강력한 은빛주먹","Jungle Ruins":"밀림 유적","Venom Draught":"독액 영약","The Venom Crypts":"독액 지하실","Blackjaw, the Remnant":"잔류하는 검은턱","Jiquani's Machinarium":"지콰니의 기계실","Ignagduk, the Bog Witch":"습지대 마녀 이그나그두크","The Azak Bog":"아자크 습지대","The Molten Vault":"녹아내린 금고","Blood Sacrifice":"피의 희생","Aggorat":"아고라트","Captain Hartlin":"하틀린 선장","Journey's End":"여정의 끝","Great White One":"거대한 백색 괴수","Whakapanu Island":"와카파누 섬","Navali's Rest":"나발리 찾기","Eye of Hinekora":"히네코라의 눈","Yama The White":"하얀 야마","Halls of the Dead":"죽음의 전당","Tawhoa's Test":"타호아의 시험","Tasalio's Test":"타살리오의 시험","Ngamahu's Test":"나마후의 시험","Goddess of Justice":"정의의 여신","Abandoned Prison":"버려진 감옥","Tribal Medicine":"부족의 의술","Oswin, the Dread Warden":"죽음의 간수 오스윈","Wolvenhold":"울븐홀드","Akthi and Anundr":"아크티와 아눈드르","The Khari Crossing":"카리 교차로","Molten Shrine":"녹아내린 성소","Tabana's Pillar":"타바나의 기둥","Lythara, the Wayward Spear":"방황하는 창 라이타라"};
+const QKO={"Beira of the Rotten Pack":"썩은 무리의 베이라","Clearfell":"클리어펠","The Crowbell":"까마귀종","Hunting Grounds":"사냥터","The King in the Mists":"연무 속의 왕","Freythorn":"프레이쏜","Una's Hut":"잃어버린 류트 (우나)","Ogham Farmlands":"오검 농지","Candlemass, the Living Rite":"살아있는 의례 양초덩어리","Ogham Manor":"오검 저택","Kabala, Constrictor Queen":"위압자 여왕 카발라","Keth":"케스","Medallion":"혈족 유물 (제단에 바치기)","Valley of the Titans":"거신의 계곡","Final Letter":"마지막 편지","Deshar":"데샤르","Sisters of Garukhan":"가루칸의 자매들","The Spires of Deshar":"데샤르의 첨탑","Mighty Silverfist":"강력한 은빛주먹","Jungle Ruins":"밀림 유적","Venom Draught":"독액 영약","The Venom Crypts":"독액 지하실","Blackjaw, the Remnant":"잔류하는 검은턱","Jiquani's Machinarium":"지콰니의 기계실","Ignagduk, the Bog Witch":"습지대 마녀 이그나그두크","The Azak Bog":"아자크 습지대","The Molten Vault":"녹아내린 금고","Blood Sacrifice":"피의 희생","Aggorat":"아고라트","Captain Hartlin":"하틀린 선장","Journey's End":"여정의 끝","Great White One":"거대한 백색 괴수","Whakapanu Island":"와카파누 섬","Navali's Rest":"나발리 찾기","Eye of Hinekora":"히네코라의 눈","Yama The White":"하얀 야마","Halls of the Dead":"죽음의 전당","Tawhoa's Test":"타호아의 시험","Tasalio's Test":"타살리오의 시험","Ngamahu's Test":"나마후의 시험","Goddess of Justice":"정의의 여신","Abandoned Prison":"버려진 감옥","Tribal Medicine":"부족의 의술","Oswin, the Dread Warden":"죽음의 간수 오스윈","Wolvenhold":"울븐홀드","Akthi and Anundr":"아크티와 아눈드르","The Khari Crossing":"카리 교차로","Molten Shrine":"녹아내린 성소","Tabana's Pillar":"타바나의 기둥","Lythara, the Wayward Spear":"방황하는 창 라이타라","Trial of the Ancestors":"선조들의 심판","The Cisterns":"수로","Blighted Crypt":"역병 걸린 지하실"};
 const qko=n=>QKO[n]||(n?`(${n})`:'');
 const actKo=a=>{ const m=String(a||'').match(/Act\s*(\d+)/i); return m?m[1]+'장':/interlude/i.test(a)?'인터루드':String(a||''); };
 const RES={Cold:'냉기',Fire:'화염',Lightning:'번개',Chaos:'카오스'};
@@ -1382,12 +1388,49 @@ function qReward(r){ return String(r||'').replace(/\+?(\d+)% increased Global Ar
   if(/^Reforging Bench$/i.test(p)) return '재연마 작업대 해금 (Reforging Bench)';
   const t=TR.tx.mod(p); return t&&t!==p?t:p; }).join(', '); }
 function questList(){ const B=RAW&&RAW.builds||[]; const b=B.find(x=>x.role!=='endgame'&&x.quests&&x.quests.length)||B.find(x=>x.quests&&x.quests.length); return b?b.quests:[]; }
-function renderQuests(){ const Q=questList(); $('#questCard').hidden=!Q.length; if(!Q.length) return;
-  PS.quest=PS.quest||{}; const done=Q.filter(q=>PS.quest[q.s]).length;
-  $('#qProg').innerHTML=`완료 <b>${done} / ${Q.length}</b>`;
-  const acts=[]; Q.forEach(q=>{ const a=actKo(q.act); let g=acts.find(x=>x.a===a); if(!g) acts.push(g={a,L:[]}); g.L.push(q); });
-  $('#quests').innerHTML=acts.map(g=>`<div class="qact"><h3>${esc(g.a)}</h3>${g.L.map(q=>{ const on=!!PS.quest[q.s];
-    return `<label class="qrow ${on?'done':''}"><input type="checkbox" data-q="${esc(q.s)}" ${on?'checked':''}><div><div class="qn">${esc(qko(q.q))} <small>· ${esc(qko(q.a))}</small></div><div class="qr">${esc(qReward(q.r))}${q.n>1?'<span class="qc">고르는 보상 · 가이드 추천</span>':''}</div></div></label>`; }).join('')}</div>`).join(''); }
+/* 내 캐릭터로 자동 판단: 스탯 보상 퀘스트는 숨은 패시브 노드(quest_passives.json, poe.ninja와 같은 목록)
+   캐릭터가 찍은 노드(passiveSelection)에 있으면 완료. 없고 캐릭터 레벨이 그 지역 레벨 이상이면 '놓침', 아니면 '예정'
+   무기 세트 패시브 포인트 퀘스트는 노드가 없어 알 수 없음 → 직접 체크 */
+let QP=null;
+fetch('quest_passives.json').then(r=>r.json()).then(j=>{ QP=j; if(D) renderQuests(); }).catch(()=>{});
+const QSTAT={'base_cold_damage_resistance_%':v=>`냉기 저항 +${v}%`,'base_fire_damage_resistance_%':v=>`화염 저항 +${v}%`,'base_lightning_damage_resistance_%':v=>`번개 저항 +${v}%`,'base_resist_all_elements_%':v=>`모든 원소 저항 +${v}%`,
+  'base_spirit':v=>`정신력 +${v}`,'base_maximum_life':v=>`생명력 최대치 +${v}`,'maximum_life_+%':v=>`최대 생명력 ${v}% 증가`,'maximum_mana_+%':v=>`최대 마나 ${v}% 증가`,
+  'charm_charges_gained_+%':v=>`호신부 충전량 ${v}% 증가`,'num_charm_slots':v=>`호신부 슬롯 +${v}개`,'charm_duration_+%':v=>`호신부 효과 지속시간 ${v}% 증가`,
+  'stun_threshold_+%':v=>`기절 한계치 ${v}% 증가`,'ailment_threshold_+%':v=>`원소 상태 이상 한계치 ${v}% 증가`,'mana_regeneration_rate_+%':v=>`마나 재생 속도 ${v}% 증가`,
+  'global_armour_evasion_energy_shield_+%':v=>`방어도, 회피, 에너지 보호막 ${v}% 증가`,'armour_%_applies_to_fire_cold_lightning_damage':v=>`방어도의 +${v}%가 원소 피해에도 적용`,'base_deflection_rating_%_of_evasion_rating':v=>`회피의 ${v}%와 동일한 튕겨내기 평점 획득`,'energy_shield_delay_-%':v=>`에너지 보호막 재충전 시작 속도 ${v}% 가속`,
+  'additional_dexterity':v=>`민첩 +${v}`,'additional_intelligence':v=>`지능 +${v}`,'additional_strength':v=>`힘 +${v}`,'flask_life_to_recover_+%':v=>`플라스크 생명력 회복량 ${v}% 증가`,'flask_mana_to_recover_+%':v=>`플라스크 마나 회복량 ${v}% 증가`};
+const qStats=L=>(L||[]).map(x=>(QSTAT[x.id]||(v=>x.id+' '+v))(x.v)).join(', ');
+// 가이드 퀘스트(지역·이름) → 퀘스트 보상 노드
+const QMAP={"Tawhoa's Test":30762,"Tasalio's Test":61559,"Ngamahu's Test":7855,"Tribal Medicine":61963,"Great White One":61963};
+function qNodeOf(q){ if(!QP) return null; if(QMAP[q.q]) return QP.find(n=>n.hash===QMAP[q.q]); return QP.find(n=>n.areaName&&n.areaName===q.a)||null; }
+function qStatus(n){ if(!CH||!CH.tree) return null; const set=new Set((CH.tree.main||[]).map(Number)), ov=CH.tree.attr||{};
+  if(!n.options){ if(set.has(n.hash)) return {st:'earned'}; }
+  else { const p=n.options.find(o=>set.has(o.hash)), id=ov[n.hash], pk=n.options.find(o=>o.id===id)||p;
+    if(set.has(n.hash)||p) return {st:'earned',picked:pk||null}; }
+  if(n.areaLevel===undefined) return null;
+  return {st:CH.level>=n.areaLevel?'missing':'upcoming'}; }
+function renderQuests(){
+  const M=questList(); const rows=[], used=new Set();
+  M.forEach(q=>{ const n=qNodeOf(q); if(n&&used.has(n.hash)) return; if(n) used.add(n.hash); rows.push({act:actKo(q.act), q, n}); });
+  // 가이드에 없는 스탯 보상 퀘스트도 (캐릭터가 이미 받았거나 지역이 있는 것만)
+  (QP||[]).forEach(n=>{ if(used.has(n.hash)) return; const st=qStatus(n); if(!n.areaLevel&&!(st&&st.st==='earned')) return; rows.push({act:n.act?n.act+'장':'기타', q:null, n}); });
+  $('#questCard').hidden=!rows.length; if(!rows.length) return;
+  PS.quest=PS.quest||{};
+  let done=0, auto=0, miss=0;
+  const view=rows.map(r=>{ const st=r.n?qStatus(r.n):null; const key=r.q?r.q.s:'n'+r.n.hash;
+    const isAuto=!!st; const on=isAuto?st.st==='earned':!!PS.quest[key]; if(on) done++; if(isAuto) auto++; if(st&&st.st==='missing') miss++;
+    return {...r, st, key, isAuto, on}; });
+  const ord=a=>{ const m=String(a).match(/^(\d+)/); return m?+m[1]:a==='인터루드'?4.5:99; };
+  const acts=[]; view.forEach(r=>{ let g=acts.find(x=>x.a===r.act); if(!g) acts.push(g={a:r.act,L:[]}); g.L.push(r); }); acts.sort((x,y)=>ord(x.a)-ord(y.a));
+  $('#qProg').innerHTML=`완료 <b>${done} / ${view.length}</b>${CH?` · <span style="color:var(--green)">스탯 보상 ${auto}개는 내 캐릭터(${esc(CH.name)}, 레벨 ${CH.level}) 기준 자동</span>${miss?` · <b style="color:#ff8a73">놓친 것 ${miss}개</b>`:''}`:' · 내 캐릭터를 받으면 스탯 보상은 자동으로 체크돼요'}`;
+  $('#quests').innerHTML=acts.map(g=>`<div class="qact"><h3>${esc(g.a)}</h3>${g.L.map(r=>{
+    const title=r.q?qko(r.q.q):TR.tx.node(r.n.name), area=r.q?qko(r.q.a):qko(r.n.areaName||'');
+    let rew=r.q?qReward(r.q.r):'', tag='';
+    if(r.n&&!r.q) rew=r.n.options?r.n.options.map(o=>TR.tx.node(o.name)+': '+qStats(o.stats)).join(' / '):qStats(r.n.stats);
+    if(r.st){ if(r.st.st==='earned'){ if(r.n.options) rew=r.st.picked?`${TR.tx.node(r.st.picked.name)}: ${qStats(r.st.picked.stats)}`:'받았지만 어떤 보상을 골랐는지 알 수 없음'; tag='<span class="qs ok">✓ 내 캐릭터</span>'; }
+      else if(r.st.st==='missing') tag=`<span class="qs miss">놓침 · 지역 레벨 ${r.n.areaLevel} 지남</span>`; else tag='<span class="qs up">예정</span>'; }
+    const choice=r.q&&r.q.n>1&&!(r.st&&r.st.st==='earned')?'<span class="qc">고르는 보상 · 가이드 추천</span>':'';
+    return `<label class="qrow ${r.on?'done':''} ${r.isAuto?'auto':''}"><input type="checkbox" data-q="${esc(r.key)}" ${r.on?'checked':''} ${r.isAuto?'disabled':''}><div><div class="qn">${esc(title)}${area?` <small>· ${esc(area)}</small>`:''} ${tag}</div><div class="qr">${esc(rew)}${choice}</div></div></label>`; }).join('')}</div>`).join(''); }
 $('#quests').addEventListener('change',e=>{ const c=e.target.closest('[data-q]'); if(!c) return; PS.quest=PS.quest||{}; if(c.checked) PS.quest[c.dataset.q]=1; else delete PS.quest[c.dataset.q]; savePS(); renderQuests(); });
 $('#qReset').onclick=()=>{ if(!confirmReset()) return; PS.quest={}; savePS(); renderQuests(); };
 function confirmReset(){ const b=$('#qReset'); if(b.dataset.arm){ delete b.dataset.arm; b.textContent='체크 모두 지우기'; return true; } b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='체크 모두 지우기'; },2500); return false; }
