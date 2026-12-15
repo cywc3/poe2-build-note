@@ -1510,7 +1510,7 @@ function groups(){
   return out.sort((a,b)=>b.share-a.share||b.fav-a.fav);
 }
 // 받아 둔 빌드가 지금 목록 기준의 가이드와 다르면(목록·고르는 규칙이 바뀜) 다시 받기
-function pickChanged(raw){ if(raw&&raw.builds&&raw.builds.some(b=>!('quests' in b))&&raw.id!==LEGACY) return true; // 퀘스트 보상을 받기 전 형식
+function pickChanged(raw){ if(raw&&raw.builds&&raw.builds.some(b=>!('quests' in b))) return true; // 퀘스트 보상을 받기 전 형식
   const g=raw&&groupById(raw.id); if(!g) return false; const want=g.pick.map(([d])=>d.url).sort().join('|'), have=[...new Set(raw.builds.map(b=>b.url))].sort().join('|'); return want!==have; }
 const groupById=id=>{ const G=groups(); let g=G.find(x=>x.id===id); if(g) return g;
   // 주 스킬 판단이 바뀌어 묶음 이름이 달라졌으면, 받아 둔 가이드 주소로 같은 묶음을 찾음 (빌드 id·장착 기록은 그대로)
