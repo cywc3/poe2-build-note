@@ -547,6 +547,7 @@ details.on>.onote{margin-top:8px}
       <button class="tbtn" id="meRef" title="poe.ninja 캐릭터 새로고침 후 다시 받기">↻ 닌자 새로고침</button>
       <button class="tbtn out" id="meLogin" hidden>poe.ninja 계정 연결</button>
     </div>
+    <div class="small" id="mePcNote" hidden style="margin-top:8px;line-height:1.6"></div>
   </section>
   <div id="meMsg" role="status"></div>
   <div class="mepick"><label>계정 <input id="meAcc" autocomplete="off" spellcheck="false" placeholder="이름-1234"></label><label>캐릭터 <select id="meChar"></select></label></div>
@@ -1178,7 +1179,11 @@ function meTodo(si,S,T,G){
 function renderMe(){
   if(!D) return;
   const app=canCollect();
-  $('#meRef').hidden=false; $('#meRef').textContent=app?'↻ 닌자 새로고침':'↻ 다시 읽기';
+  $('#meRef').hidden=false; $('#meRef').textContent=app?'↻ 닌자 새로고침':'↻ 폰에서 받은 캐릭터 가져오기 (Gist)';
+  $('#meRef').title=app?'poe.ninja 캐릭터 새로고침 후 다시 받기':'내 Gist에서 폰 앱이 마지막으로 받은 캐릭터를 가져와요';
+  // PC 웹: 브라우저 보안 규칙(CORS) 때문에 poe.ninja를 직접 읽을 수 없음 → 폰 앱이 받아 Gist에 올린 걸 가져옴
+  $('#mePcNote').hidden=app;
+  if(!app) $('#mePcNote').innerHTML=`PC 웹에서는 poe.ninja에서 캐릭터를 직접 받을 수 없어요 (브라우저가 다른 사이트의 poe.ninja 읽기를 막음). 폰 앱에서 <b>↻ 닌자 새로고침</b>을 먼저 누르고, 여기서 위 버튼을 누르면 돼요.${CH?` · 폰에서 마지막으로 받은 시각: <b>${esc(fmtT(Date.parse(CH.fetched)))}</b> (${esc(ago(CH.fetched))})`:''}${tok()?'':' · ⚙에서 동기화(GitHub 토큰)를 켜야 가져올 수 있어요.'}`;
   $('#meLogin').hidden=!(APP&&APP.canLogin&&APP.canLogin(NINJA+'/'));
   $('#meAcc').value=ME.acc;
   if(!CH){ $('#meTitle').textContent='내 캐릭터'; $('#meSub').textContent=app?'↻ 닌자 새로고침을 누르면 poe.ninja에서 내 캐릭터를 받아 와요.':'아직 받은 캐릭터가 없어요. 폰 앱의 내 캐릭터 탭에서 ↻ 닌자 새로고침을 눌러 주세요.';
