@@ -1411,7 +1411,8 @@ function groups(){
   }
   for(const g of G.values()){
     g.docs.sort((a,b)=>b.fav-a.fav); g.fav=g.docs[0].fav;
-    const st=g.docs.find(d=>d.types.includes('starter')&&!d.types.includes('end-game'))||g.docs.find(d=>d.types.includes('starter'));
+    // 좋아요 순으로: 스타터 = 'starter' 태그 중 1위, 엔드게임 = 'end-game' 태그 중 1위 (둘 다 달린 가이드가 1위면 그 하나로 끝까지)
+    const st=g.docs.find(d=>d.types.includes('starter'));
     const eg=g.docs.find(d=>d.types.includes('end-game'));
     g.pick=st&&eg&&st!==eg?[[st,'starter'],[eg,'endgame']]:[[st||eg||g.docs[0],'both']];
   }
@@ -1422,6 +1423,8 @@ function groups(){
     const g=out.find(x=>x.asc===r.asc&&x.docs.some(d=>urls.has(d.url))&&!(PS.fav.includes(x.id)||x.id===PS.cur)); if(g) g.id=id; }
   return out.sort((a,b)=>b.share-a.share||b.fav-a.fav);
 }
+// 받아 둔 빌드가 지금 목록 기준의 가이드와 다르면(목록·고르는 규칙이 바뀜) 다시 받기
+function pickChanged(raw){ const g=raw&&groupById(raw.id); if(!g) return false; const want=g.pick.map(([d])=>d.url).sort().join('|'), have=[...new Set(raw.builds.map(b=>b.url))].sort().join('|'); return want!==have; }
 const groupById=id=>{ const G=groups(); let g=G.find(x=>x.id===id); if(g) return g;
   // 주 스킬 판단이 바뀌어 묶음 이름이 달라졌으면, 받아 둔 가이드 주소로 같은 묶음을 찾음 (빌드 id·장착 기록은 그대로)
   const r=id===BID?RAW:localBuild(id); if(!r) return null; const urls=new Set(r.builds.map(b=>b.url));
@@ -1480,7 +1483,7 @@ async function selectBuild(id){
   if(!raw&&!canCollect()){ $('#pkMsg').textContent='이 빌드 데이터가 아직 없어요. 폰 앱에서 한 번 고르면 받아 오고, 동기화를 켜 두면 PC에도 보여요.'; return false; }
   PS.cur=id; savePS();
   if(raw) applyBuild(raw);
-  if(canCollect()&&(!raw||Date.now()-oldest(raw)>DAY)){ if(!raw){ $('#gTitle').textContent='빌드 데이터 받는 중…'; } await refreshBuild(id,!!raw); }
+  if(canCollect()&&(!raw||Date.now()-oldest(raw)>DAY||pickChanged(raw))){ if(!raw){ $('#gTitle').textContent='빌드 데이터 받는 중…'; } await refreshBuild(id,!!raw); }
   return true;
 }
 
@@ -1595,8 +1598,8 @@ async function boot(){
   if(tok()) syncNow(false).catch(()=>{});
   // 앱: 하루(20시간) 넘게 지난 데이터는 자동으로 받기 — 지금 빌드, 그다음 내 빌드(★)
   if(canCollect()) setTimeout(async()=>{
-    if(Date.now()-oldest(RAW)>DAY) await refreshBuild(BID,true);
-    for(const id of PS.fav){ if(id===BID) continue; const r=localBuild(id); if(r&&Date.now()-oldest(r)<=DAY) continue;
+    if(Date.now()-oldest(RAW)>DAY||pickChanged(RAW)) await refreshBuild(BID,true);
+    for(const id of PS.fav){ if(id===BID) continue; const r=localBuild(id); if(r&&Date.now()-oldest(r)<=DAY&&!pickChanged(r)) continue;
       try{ await collectBuild(id,true); }catch(e){ console.warn('내 빌드 갱신 실패',id,e); } }
   },1500);
 }
