@@ -71,6 +71,6 @@ return {
   },
   skills,
   items: [...(m.items || []), ...(m.flasks || [])].map(item),
-  tree: { main: m.passiveSelection || [], s1: m.passiveSelectionSet1 || [], s2: m.passiveSelectionSet2 || [], attr: m.passiveSkillOverrides || {} },
+  tree: { main: m.passiveSelection || [], s1: m.passiveSelectionSet1 || [], s2: m.passiveSelectionSet2 || [], s3: m.passiveSelectionSet3 || [], attr: m.passiveSkillOverrides || {} },
   points: { passives: (m.passiveCounts || {}).passives || 0, asc: ascTaken },
 };

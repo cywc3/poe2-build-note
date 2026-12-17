@@ -29,7 +29,7 @@ function extract(state, url) {
   const tq = c => { try { const q = c.poe2TradeRequest && c.poe2TradeRequest.query; return q ? JSON.parse(q) : undefined; } catch (e) { return undefined; } };
   // q: 가이드가 정한 이 칸의 거래소 검색 조건 (필수 옵션·최소 수치)
   const item = ci => ci && ci.commonItem ? { n: ci.commonItem.name, ...(ci.commonItem.isUnique ? { u: true } : {}), i: ic(ci.commonItem.iconURL), m: (ci.commonItem.explicitDescriptions || []).map(e => (e.mustHave ? '!' : '') + e.description), ...(tq(ci.commonItem) ? { q: tq(ci.commonItem) } : {}) } : null;
-  const slot = x => { if (!x) return null; if (x.commonItem) return item(x); if ('set1' in x || 'set2' in x) return { set1: item(x.set1), set2: item(x.set2) }; return null; };
+  const slot = x => { if (!x) return null; if (x.commonItem) return item(x); if ('set1' in x || 'set2' in x || 'set3' in x) { const o = { set1: item(x.set1), set2: item(x.set2) }; if (x.set3) o.set3 = item(x.set3); return o; } /* set3: 마스터 앳 암즈 무기 III 세트 */ return null; };
   const variants = d.data.buildVariants.values.map(v => {
     const eq = {};
     for (const k of Object.keys(v.equipment || {})) { if (k === 'priorityList' || k === 'chakras') continue; const s = slot(v.equipment[k]); if (s) eq[k] = s; }

@@ -763,7 +763,7 @@ function renderStages(){
 }
 
 function guideTreeOf(i){ const s=stages()[i], t=s.v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const ms=new Set(main.nodes);
-  return {main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], pri:main.pri.filter(p=>ms.has(p[0])).map(p=>p[0]), label:s.kind+' '+s.v.title}; }
+  return {main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], s3:(t.set3Tree&&t.set3Tree.nodes)||[], pri:main.pri.filter(p=>ms.has(p[0])).map(p=>p[0]), label:s.kind+' '+s.v.title}; }
 const mapHome=()=>$('#tmapBody').parentElement.id==='meMapSlot'?'me':'guide';
 function moveMap(where){ const slot=$(where==='me'?'#meMapSlot':'#mapSlotGuide'); if(slot&&$('#tmapBody').parentElement!==slot) slot.appendChild($('#tmapBody'));
   if(!D) return; treeSet(guideTreeOf(where==='me'?meStageIdx():stage),CH?CH.tree:null); }
@@ -777,14 +777,14 @@ function renderGuide(){
     const isNew=prev&&!prevSkills.has(g.slug);
     return `<div class="sk">
       <button class="gem ${on?'on':''}" data-k="${esc(kSkill(g.slug))}" data-en="${esc(g.en||g.n)}" aria-pressed="${!!on}" aria-label="${esc(g.n)} 장착 토글">${img(g.i&&!/BlankGem/.test(g.i)?g.i:g.si,g.n)}<span class="ck">✓</span></button>
-      <div><div class="nm">${esc(g.n)} ${tierTag(g.en||g.n,false,'nm')} ${isNew?'<span class="tag new">신규</span>':''} ${g.ws?`<span class="tag ws">무기 ${g.ws==='set2'?'II':'I'} 세트</span>`:''}</div>
+      <div><div class="nm">${esc(g.n)} ${tierTag(g.en||g.n,false,'nm')} ${isNew?'<span class="tag new">신규</span>':''} ${g.ws?`<span class="tag ws">무기 ${g.ws==='set3'?'III':g.ws==='set2'?'II':'I'} 세트</span>`:''}</div>
       <div class="sups">${g.sup.map(u=>{const k=kSup(g.slug,u[0]); const o=owned[k]; const nw=prev&&!prevSup.has(g.slug+'|'+u[0]); return `<div class="supw ${o?'on':''}"><button class="gem sup ${o?'on':''}" data-k="${esc(k)}" data-en="${esc(gname(u[0]))}" data-sup="1" aria-pressed="${!!o}" aria-label="${esc(sn(u))} 장착 토글">${img(u[1],sn(u))}<span class="ck">✓</span></button><span>${esc(sn(u))}${nw?' <b style="color:#ff8a73">•</b>':''}${tierTag(gname(u[0]),true)}</span></div>`;}).join('')}</div></div>
     </div>`;}).join('');
   renderUpg(stage,'#upg',null); numberGems();
   const r=v.req||{}; $('#req').innerHTML=`젬 요구 능력치 — 힘 <b>${r.str??'-'}</b> · 민첩 <b>${r.dex??'-'}</b> · 지능 <b>${r.int??'-'}</b>`;
   // gear
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
-  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); } else items.push([SLOTS[k]||k,x]); });
+  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3]); } else items.push([SLOTS[k]||k,x]); });
   $('#gear').innerHTML=items.map(([sl,x])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div><ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
   $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests();
   // tree
@@ -792,8 +792,8 @@ function renderGuide(){
   const prevPri=new Set(prev&&prev.tree&&prev.tree.mainTree?prev.tree.mainTree.pri.map(p=>p[0]):[]);
   const mainSet=new Set(main.nodes);
   const notables=main.pri.filter(p=>mainSet.has(p[0]));
-  const nn=x=>(x&&(x.nodes||x.selectedSlugs)||[]).length; const s1=nn(t.set1Tree), s2=nn(t.set2Tree);
-  $('#tree').innerHTML=`<div class="pts"><div><b>${main.nodes.length}</b>메인 트리</div>${s1?`<div><b>${s1}</b>무기 I 세트</div>`:''}${s2?`<div><b>${s2}</b>무기 II 세트</div>`:''}<div><b>${(asc.nodes||[]).length}</b>전직 포인트</div></div>
+  const nn=x=>(x&&(x.nodes||x.selectedSlugs)||[]).length; const s1=nn(t.set1Tree), s2=nn(t.set2Tree), s3=nn(t.set3Tree);
+  $('#tree').innerHTML=`<div class="pts"><div><b>${main.nodes.length}</b>메인 트리</div>${s1?`<div><b>${s1}</b>무기 I 세트</div>`:''}${s2?`<div><b>${s2}</b>무기 II 세트</div>`:''}${s3?`<div><b>${s3}</b>무기 III 세트</div>`:''}<div><b>${(asc.nodes||[]).length}</b>전직 포인트</div></div>
    ${asc.pri.length?`<div><div class="sl" style="font-size:13px;color:var(--mute);margin-bottom:6px">전직 노드 순서</div><div class="asc">${asc.pri.map(p=>`<div>${img(p[3],p[1])}${esc(p[1])}</div>`).join('')}</div></div>`:''}
    <div><div style="font-size:13px;color:var(--mute);margin-bottom:6px">주요 노드 우선순위 (${notables.length})</div><div class="nts">${notables.map(p=>`<div class="nt ${prev&&!prevPri.has(p[0])?'new':''}" data-node="${p[0]}" role="button" tabindex="0">${img(p[3],p[1])}<span>${esc(p[1])}</span></div>`).join('')}</div></div>
    <div class="links"><a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">가이드 원문 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}?class=Infiltrator&weaponmode=Trap" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
@@ -866,21 +866,21 @@ function nodeV(id){ const v=TV.data&&TV.data.nodes[id]; if(!v) return v; const c
 const TV={data:null,loading:null,guide:null,mine:null,mode:(()=>{ try{ return localStorage.getItem('poe2app.tmode')||'cmp'; }catch(_){ return 'cmp'; } })(),cat:new Map(),pri:[],guideLabel:'',sc:0.02,cx:0,cy:0,sel:null,ids:[],X:null,Y:null,Tt:null,arcs:[],fitted:false};
 const tc=$('#tc'), tctx=tc.getContext('2d');
 // 지도: TV.guide(가이드 구간 노드) · TV.mine(내 캐릭터 노드) · TV.mode('guide'|'mine'|'cmp')
-const S2=a=>({main:new Set((a.main||[]).map(String)),s1:new Set((a.s1||[]).map(String)),s2:new Set((a.s2||[]).map(String))});
+const S2=a=>({main:new Set((a.main||[]).map(String)),s1:new Set((a.s1||[]).map(String)),s2:new Set((a.s2||[]).map(String)),s3:new Set((a.s3||[]).map(String))});
 function treeSet(guide,mine,mode){ if(guide){ TV.guide=S2(guide); TV.guide.pri=(guide.pri||[]).map(String); TV.guideLabel=guide.label||''; } if(mine!==undefined) TV.mine=mine?S2(mine):null;
   if(mode) TV.mode=mode; treeCalc(); TV.sel=null; $('#tip').hidden=true;
   if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{treeFit();}); } else treeFit(); }
-const allOf=x=>x?new Set([...x.main,...x.s1,...x.s2]):new Set();
+const allOf=x=>x?new Set([...x.main,...x.s1,...x.s2,...x.s3]):new Set();
 const tmode=()=>TV.mine?TV.mode:'guide';
 function treeCalc(){
   const g=TV.guide||S2({}), m=TV.mine, cat=new Map(); TV.cat=cat; const MODE=tmode();
   if(MODE==='cmp'){ const G=allOf(g), M=allOf(m); G.forEach(id=>cat.set(id,M.has(id)?'b':'g')); M.forEach(id=>{ if(!G.has(id)) cat.set(id,'m'); }); TV.pri=(g.pri||[]).filter(id=>!M.has(id)); }
-  else { const x=MODE==='mine'?m:g; if(x){ x.s2.forEach(id=>cat.set(id,'s2')); x.s1.forEach(id=>cat.set(id,'s1')); x.main.forEach(id=>cat.set(id,'main')); } TV.pri=MODE==='guide'?(g.pri||[]):[]; }
+  else { const x=MODE==='mine'?m:g; if(x){ x.s3.forEach(id=>cat.set(id,'s3')); x.s2.forEach(id=>cat.set(id,'s2')); x.s1.forEach(id=>cat.set(id,'s1')); x.main.forEach(id=>cat.set(id,'main')); } TV.pri=MODE==='guide'?(g.pri||[]):[]; }
   // 지도 위 버튼·범례
   document.querySelectorAll('#tmode [data-tm]').forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.tm===MODE); b.disabled=b.dataset.tm!=='guide'&&!TV.mine; });
   const dot=(c,t,ring)=>`<span><i class="${ring?'ring':''}" style="background:${c}"></i>${t}</span>`;
   $('#tlg').innerHTML=MODE==='cmp'?dot('#7fb069','가이드대로 찍음')+dot('#d4a752','가이드에 있는데 아직 안 찍음',true)+dot('#5f8fd0','가이드에 없는데 찍음')+'<span><i style="background:#c8432f"></i>다음에 찍을 주요 노드 순서</span>'
-    :dot('#d4a752','메인 트리')+dot('#5f8fd0','무기 I 세트')+dot('#7fb069','무기 II 세트')+(MODE==='guide'?'<span><i style="background:#c8432f"></i>주요 노드 우선순위</span>':'');
+    :dot('#d4a752','메인 트리')+dot('#5f8fd0','무기 I 세트')+dot('#7fb069','무기 II 세트')+(([...((MODE==='mine'?m:g)||{s3:new Set()}).s3].length)?dot('#b07fd0','무기 III 세트'):'')+(MODE==='guide'?'<span><i style="background:#c8432f"></i>주요 노드 우선순위</span>':'');
   if(MODE==='cmp'){ const G=allOf(g), M=allOf(m); const done=[...G].filter(x=>M.has(x)).length; $('#tmst').textContent=`${TV.guideLabel?TV.guideLabel+' · ':''}가이드 ${G.size}개 중 ${done}개 찍음 · 가이드 밖 ${[...M].filter(x=>!G.has(x)).length}개`; }
   else $('#tmst').textContent=MODE==='guide'?(TV.guideLabel||''):'내 캐릭터 트리';
   $('#tnext').hidden=!(TV.pri.length&&MODE!=='mine');
@@ -899,7 +899,7 @@ function treeFit(){ if(!TV.data) return; const A=[...TV.cat.keys()].map(id=>TV.i
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; (A.length?A:[...TV.X.keys()]).forEach(i=>{x0=Math.min(x0,TV.X[i]);x1=Math.max(x1,TV.X[i]);y0=Math.min(y0,TV.Y[i]);y1=Math.max(y1,TV.Y[i]);});
   const w=tc.clientWidth||600,h=tc.clientHeight||400, pad=A.length?900:0; TV.cx=(x0+x1)/2; TV.cy=(y0+y1)/2; TV.sc=Math.min(w/(x1-x0+pad*2),h/(y1-y0+pad*2)); treeDraw(); }
 let tRaf=0; function treeDraw(){ if(tRaf) return; tRaf=requestAnimationFrame(()=>{tRaf=0; treePaint();}); }
-const CC={main:'#d4a752',s1:'#5f8fd0',s2:'#7fb069',b:'#7fb069',m:'#5f8fd0',g:'#d4a752'};
+const CC={main:'#d4a752',s1:'#5f8fd0',s2:'#7fb069',s3:'#b07fd0',b:'#7fb069',m:'#5f8fd0',g:'#d4a752'};
 function colorOf(id){ const c=TV.cat&&TV.cat.get(id); return c?CC[c]:null; }
 function edgeOf(a,b){ const ca=TV.cat.get(a), cb=TV.cat.get(b); if(!ca||!cb) return null; if(tmode()!=='cmp') return CC[ca]; if(ca==='g'||cb==='g') return 'g'; if(ca==='m'||cb==='m') return 'm'; return 'b'; }
 function treePaint(){
@@ -931,7 +931,7 @@ function treePaint(){
 }
 function treeTip(best){
   TV.sel=best; const v=nodeV(TV.ids[best]), id=TV.ids[best]; const kind=['일반 노드','주요 노드','핵심 노드','주얼 슬롯'][v[2]]||'';
-  const cat=TV.cat.get(id); const where=({main:' · 메인 트리',s1:' · 무기 I 세트',s2:' · 무기 II 세트',b:' · 가이드대로 찍음',g:' · 가이드에 있음, 아직 안 찍음',m:' · 가이드에 없는데 찍음'})[cat]||'';
+  const cat=TV.cat.get(id); const where=({main:' · 메인 트리',s1:' · 무기 I 세트',s2:' · 무기 II 세트',s3:' · 무기 III 세트',b:' · 가이드대로 찍음',g:' · 가이드에 있음, 아직 안 찍음',m:' · 가이드에 없는데 찍음'})[cat]||'';
   const pn=TV.pri.indexOf(id);
   const tip=$('#tip'); tip.innerHTML=''; const b=document.createElement('b'); b.textContent=v[3]; const st=document.createElement('div'); st.className='stt'; st.textContent=kind+where+(pn>=0?` · 순서 ${pn+1}`:''); const tx=document.createElement('div'); tx.textContent=v[4]||'';
   tip.append(b,st,tx); tip.hidden=false; treeDraw(); }
@@ -966,7 +966,7 @@ function stageItems(){
   const v=stages()[stage].v, raw=rawStage(); const out=[];
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   order.forEach(k=>{ const x=v.eq[k], r=raw&&raw.eq[k]; if(!x) return;
-    if('set1' in x||'set2' in x){ ['set1','set2'].forEach(st=>{ if(x[st]) out.push({key:k+'.'+st,slot:SLOTS[k]+(st==='set1'?' (I 세트)':' (II 세트)'),it:x[st],q:r&&r[st]&&r[st].q}); }); }
+    if('set1' in x||'set2' in x){ ['set1','set2','set3'].forEach(st=>{ if(x[st]) out.push({key:k+'.'+st,slot:SLOTS[k]+(st==='set1'?' (I 세트)':st==='set2'?' (II 세트)':' (III 세트)'),it:x[st],q:r&&r[st]&&r[st].q}); }); }
     else out.push({key:k,slot:SLOTS[k]||k,it:x,q:r&&r.q}); });
   return out;
 }
@@ -1127,7 +1127,7 @@ const meStageIdx=()=>{ const n=stages().length; return ME.stage!=null&&ME.stage<
 // 내 장비 칸 → 가이드 장비 칸
 function slotKey(it){ const s=it.slot;
   if(s==='Flask'){ if(it.x===0) return 'flask1'; if(it.x===1) return 'flask2'; return 'charm'+(it.x-1); }
-  return ({Weapon:'mainHand.set1',Weapon2:'mainHand.set2',Offhand:'offHand.set1',Offhand2:'offHand.set2',Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Amulet:'amulet',Ring:'leftRing',Ring2:'rightRing',Ring3:'extraRing',Belt:'belt'})[s]||null; }
+  return ({Weapon:'mainHand.set1',Weapon2:'mainHand.set2',Weapon3:'mainHand.set3',Offhand3:'offHand.set3',Offhand:'offHand.set1',Offhand2:'offHand.set2',Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Amulet:'amulet',Ring:'leftRing',Ring2:'rightRing',Ring3:'extraRing',Belt:'belt'})[s]||null; }
 function modTotals(it){ const T=new Map(); const add=(k,v)=>T.set(k,(T.get(k)||0)+v);
   [...(it.im||[]),...(it.m||[]),...(it.rune||[]),...(it.ench||[])].forEach(s=>{ const k=tmpl(s), v=num(s); add(k,v);
     if(k==='#% to all elemental resistances') ['fire','cold','lightning'].forEach(e=>add(`#% to ${e} resistance`,v));
@@ -1141,7 +1141,7 @@ function cmpGear(si){
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const out=[];
   order.forEach(k=>{ const gx=v.eq[k], rx=raw.eq[k]; if(!gx) return;
-    const parts=('set1' in gx||'set2' in gx)?['set1','set2'].filter(s=>gx[s]).map(s=>[k+'.'+s,SLOTS[k]+(s==='set1'?' (I 세트)':' (II 세트)'),gx[s],rx[s]]):[[k,SLOTS[k]||k,gx,rx]];
+    const parts=('set1' in gx||'set2' in gx)?['set1','set2','set3'].filter(s=>gx[s]).map(s=>[k+'.'+s,SLOTS[k]+(s==='set1'?' (I 세트)':s==='set2'?' (II 세트)':' (III 세트)'),gx[s],rx[s]]):[[k,SLOTS[k]||k,gx,rx]];
     parts.forEach(([key,slot,g,r])=>{ const it=mine[key]; const T=it?modTotals(it):new Map();
       const mods=(r.m||[]).map((m,i)=>{ const must=m[0]==='!', s=m.replace(/^!/,''), k=tmpl(s), need=num(s), have=T.has(k)?T.get(k):T.get(k+' to attacks');
         return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:have==null?'miss':have+1e-9>=need?'ok':'low'}; });
@@ -1177,7 +1177,7 @@ function cmpTree(si){
   const ascP=(asc.pri||[]).map(p=>({id:String(p[0]),n:p[1],i:p[3],ok:mine.has(String(p[0]))}));
   const set=(g,m)=>{ const G=((t[g]&&t[g].nodes)||[]).map(String), M=new Set((CH.tree[m]||[]).map(String)); return {total:G.length,done:G.filter(x=>M.has(x)).length}; };
   const extra=[...mine].filter(id=>!mset.has(id)&&!ascSet.has(id));
-  return {total:gm.length,done:gm.filter(x=>mine.has(x)).length,missing:gm.filter(x=>!mine.has(x)),pri,ascP,ascTaken:CH.points.asc,extra,s1:set('set1Tree','s1'),s2:set('set2Tree','s2')};
+  return {total:gm.length,done:gm.filter(x=>mine.has(x)).length,missing:gm.filter(x=>!mine.has(x)),pri,ascP,ascTaken:CH.points.asc,extra,s1:set('set1Tree','s1'),s2:set('set2Tree','s2'),s3:set('set3Tree','s3')};
 }
 const nodeName=id=>{ const n=TV.data&&nodeV(id); return n?n[3]:null; };
 const nodeType=id=>{ const n=TV.data&&TV.data.nodes[id]; return n?n[2]:-1; };
@@ -1256,7 +1256,7 @@ function renderMe(){
     +(S.extraSkills.length?`<div class="cs"><div class="small">가이드 이 구간에 없는 내 스킬</div><div class="sl2">${S.extraSkills.map(s=>`<span class="sp x" data-en="${esc(s.n)}" role="button" tabindex="0">${esc(TR.tx.gem(s.n))} ${s.lv?'· '+s.lv:''}${s.sup.length?' ('+s.sup.map(x=>esc(TR.tx.gem(x))).join(', ')+')':''}</span>`).join('')}</div></div>`:'');
   // 패시브 (자세한 건 지도로)
   const firstAsc=T.ascP.findIndex(p=>!p.ok), todoN=T.pri.filter(p=>!p.ok);
-  $('#meTree').innerHTML=`<div class="pts"><div><b>${T.done} / ${T.total}</b>가이드 트리 찍음</div><div><b>${CH.points.passives}</b>찍은 패시브</div><div><b>${T.extra.length}</b>가이드 밖 노드</div><div><b>${T.ascTaken}</b>전직 포인트</div>${T.s1.total?`<div><b>${T.s1.done}/${T.s1.total}</b>무기 I 세트</div>`:''}${T.s2.total?`<div><b>${T.s2.done}/${T.s2.total}</b>무기 II 세트</div>`:''}</div>
+  $('#meTree').innerHTML=`<div class="pts"><div><b>${T.done} / ${T.total}</b>가이드 트리 찍음</div><div><b>${CH.points.passives}</b>찍은 패시브</div><div><b>${T.extra.length}</b>가이드 밖 노드</div><div><b>${T.ascTaken}</b>전직 포인트</div>${T.s1.total?`<div><b>${T.s1.done}/${T.s1.total}</b>무기 I 세트</div>`:''}${T.s2.total?`<div><b>${T.s2.done}/${T.s2.total}</b>무기 II 세트</div>`:''}${T.s3.total||(CH.tree.s3||[]).length?(T.s3.total?`<div><b>${T.s3.done}/${T.s3.total}</b>무기 III 세트</div>`:`<div><b>${(CH.tree.s3||[]).length}</b>무기 III 세트 (가이드엔 없음)</div>`):''}</div>
     ${T.ascP.length?`<div><div class="small" style="margin-bottom:6px">전직 노드 순서</div><div class="ntl">${T.ascP.map((p,i)=>`<span class="${p.ok?'ok':i===firstAsc?'nx':'miss'}">${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>`:''}
     <div><div class="small" style="margin-bottom:6px">${todoN.length?'다음에 찍을 주요 노드 (순서대로, 누르면 지도에서 보기)':'이 구간 주요 노드는 다 찍었어요'}</div><div class="ntl">${todoN.map((p,i)=>`<span class="${i===0?'nx':'miss'}" data-node="${esc(p.id)}" role="button" tabindex="0" style="cursor:pointer"><b style="color:${i===0?'var(--ink)':'#ff8a73'};padding-left:6px">${i+1}</b>${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>`;
   if(mapHome()==='me') treeSet(guideTreeOf(si),CH.tree);
