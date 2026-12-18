@@ -649,14 +649,86 @@ details.on>.onote{margin-top:8px}
 .elist b{color:var(--ink)}
 .elist small{color:var(--mute);display:block;font-size:13px}
 .esrc{font-size:13px;color:var(--mute);display:grid;gap:4px;margin-top:6px}
+.eseg{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.eseg button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;min-height:40px;color:var(--mute)}
+.eseg button[aria-pressed=true]{background:var(--gold);color:#1a1209;font-weight:700}
+.agbar{display:flex;gap:6px;flex-wrap:wrap}
+.agbar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:18px;padding:5px 12px;min-height:36px;cursor:pointer;font-size:14px}
+.agbar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);font-weight:700;box-shadow:inset 0 0 0 1px var(--gold)}
+.agbar button small{color:var(--mute);font-weight:400;margin-left:4px}
+.agmsg{font-size:13px;color:var(--mute);white-space:pre-line}.agmsg:empty{display:none}
+.agmsg.warn{color:#ffb3a3;border:1px solid #ff8a73;border-radius:10px;padding:8px 10px;background:rgba(255,138,115,.08)}
+.agcnt{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13.5px;color:var(--mute)}.agcnt b{color:var(--ink)}.agcnt .ok{color:var(--green)}
+.agrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.agrid{grid-template-columns:minmax(0,1fr)}}
+.amap{position:relative;height:min(62vh,560px);margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0908;touch-action:none}
+.amap svg{width:100%;height:100%;display:block;cursor:grab}
+.amap .azb{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.amap .azb button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:rgba(26,21,18,.9);color:var(--ink);font-size:18px;cursor:pointer}
+.amap .aload{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.amap .aload[hidden]{display:none}
+.alg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:8px}
+.alg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px;border:2px solid #5a4a3a;background:#211a15}
+.alg i.g{border-color:#d4a752}.alg i.m{background:#7fb069;border-color:#7fb069}.alg i.x{background:#5f8fd0;border-color:#5f8fd0}
+.alg i.nx{background:#ff3b30;border-color:#ff3b30;color:#fff;font-style:normal;font-size:9px;line-height:9px;text-align:center;width:13px;height:13px}
+.aquick{display:flex;gap:8px;align-items:center;font-size:14px;min-height:40px;cursor:pointer;margin-top:4px}.aquick input{width:18px;height:18px;accent-color:var(--gold)}
+.ainfo{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:14px}
+.ainfo h3{font-size:16px;color:var(--gold);margin:0 0 4px;font-family:"Noto Sans KR",sans-serif}
+.ainfo .st{white-space:pre-line;color:#b8d6e6;line-height:1.6}
+.ainfo .tg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+.ainfo .tg span{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--mute)}
+.ainfo .tg span.ok{color:var(--green);border-color:var(--green)}.ainfo .tg span.gd{color:var(--gold);border-color:var(--gold)}
+.ainfo .pick{display:block;margin-top:8px;border:1px solid var(--gold);border-radius:10px;padding:6px 10px;min-height:0;cursor:default;background:rgba(212,167,82,.06)}
+.ainfo .vars{margin-top:8px;display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.ainfo .vars b{color:var(--ink);font-weight:500}
+.ainfo button.tog{margin-top:10px;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:9px;padding:7px 14px;min-height:40px;cursor:pointer;font-weight:700}
+.agtools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#agList details{border-top:1px solid var(--line);padding:6px 0}
+#agList summary{cursor:pointer;font-weight:700;color:var(--gold);min-height:36px;display:flex;align-items:center;gap:8px}
+#agList summary small{color:var(--mute);font-weight:400}
+#agList .qrow .qn .no{display:inline-block;min-width:22px;color:var(--mute);font-size:12px}
+#agList .qrow .qr{color:var(--mute);white-space:pre-line}
+#agList .qrow.next{border-color:#ff3b30}
+#agList .qrow .kind{font-size:11px;color:var(--gold);margin-left:4px}
 </style>
 <div id="v-end" class="wrap">
+  <div class="eseg" role="group" aria-label="엔드게임 보기"><button data-ev="plan" aria-pressed="true">진행 순서</button><button data-ev="atlas" aria-pressed="false">아틀라스 패시브</button></div>
+  <div id="endPlan">
   <section class="ehead">
     <div><h1>엔드게임</h1><p>1.0 기준 진행 순서예요. 해 본 것을 체크하면 진행률이 저장되고, Gist를 켰으면 폰↔PC로 같이 맞춰져요.</p></div>
     <div class="meter"><span>진행 <b id="endTxt">0 / 0</b></span><div class="track"><div class="fill" id="endFill"></div></div><button class="ghost" id="endReset">체크 초기화</button></div>
     <div class="enext" id="endNext"></div>
   </section>
   <div class="esteps" id="endSteps"></div>
+  </div>
+  <div id="endAtlas" hidden>
+    <section class="ehead">
+      <div><h1>아틀라스 패시브</h1><p id="agSub"></p></div>
+      <div class="agbar" id="agVars" role="group" aria-label="가이드 변형"></div>
+      <div class="agmsg" id="agMsg" role="status"></div>
+      <div class="agcnt" id="agCnt"></div>
+      <div class="enext" id="agNext"></div>
+    </section>
+    <div class="agrid">
+      <section class="card">
+        <div class="agbar" id="agSubs" role="group" aria-label="트리"></div>
+        <div class="amap" id="amap"><svg id="asvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="azb"><button id="azIn" aria-label="확대">+</button><button id="azOut" aria-label="축소">−</button><button id="azFit" aria-label="맞춤">⤢</button></div>
+          <div class="aload" id="aload">불러오는 중…</div></div>
+        <div class="alg"><span><i class="g"></i>가이드</span><span><i class="m"></i>찍음(가이드대로)</span><span><i class="x"></i>찍음(가이드 밖)</span><span><i class="nx">1</i>다음 순서</span></div>
+        <label class="aquick"><input type="checkbox" id="aQuick"> 지도에서 누르면 바로 찍음 표시/해제</label>
+        <div class="ainfo" id="aInfo"><span class="empty">노드를 누르면 효과가 보여요.</span></div>
+      </section>
+      <section class="card">
+        <h2>가이드 노드 <small id="agListN"></small></h2>
+        <p class="hint">poe.ninja는 PoE2 캐릭터의 아틀라스를 보여주지 않아서(PoE1만 있음), 게임에서 찍은 걸 여기서 직접 체크해요. 체크는 Gist로 폰↔PC 동기화.</p>
+        <div class="agtools"><button class="ghost" id="agAll">이 변형대로 전부 찍음 표시</button><button class="ghost" id="agClr">내 체크 지우기</button></div>
+        <div id="agList"></div>
+        <div class="agtools" style="margin-top:12px"><button class="ghost" id="agRe">↻ 가이드 다시 받기</button><button class="ghost" id="agLink">다른 가이드 링크로 받기</button></div>
+        <div class="agtools" id="agLinkRow" hidden><input id="agUrl" type="url" placeholder="https://mobalytics.gg/poe-2/atlas-trees/…" style="flex:1;min-width:200px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px"><button class="ghost" id="agGo">받기</button></div>
+      </section>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -726,7 +798,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="tr.js"></script>
 <script>
 {
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SLOTS={mainHand:'무기',offHand:'보조',helmet:'투구',body:'갑옷',gloves:'장갑',boots:'신발',amulet:'목걸이',leftRing:'반지',rightRing:'반지',extraRing:'반지 3',belt:'허리띠',flask1:'생명력 플라스크',flask2:'마나 플라스크',charm1:'호신부',charm2:'호신부',charm3:'호신부'};
 const ROMAN=new Set(['i','ii','iii','iv','v']);
@@ -842,7 +914,7 @@ document.addEventListener('click',e=>{
 });
 $('#resetBtn').onclick=()=>{ stageKeys(stages()[stage].v).forEach(k=>delete owned[k]); renderGuide(); save(); };
 
-function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; $('#v-end').style.display=v==='end'?'block':'none'; if(v==='end') renderEnd(); if(v==='trade') tradeShown(); if(v==='me'||v==='guide') moveMap(v); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
+function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; $('#v-end').style.display=v==='end'?'block':'none'; if(v==='end'){ renderEnd(); endView(PS.endView==='atlas'?'atlas':'plan'); } if(v==='trade') tradeShown(); if(v==='me'||v==='guide') moveMap(v); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
 // 엔드게임 탭 — 1.0 진행 순서(여러 가이드를 한글판 이름으로 정리). 체크는 PS.end(캐릭터 진행이라 빌드 공통, Gist 동기화)
 const END=[
  {t:'지도 시작 · 경로석 유지', why:'경로석이 떨어지지 않게 하는 게 먼저예요. 아틀라스 포인트도 처음엔 여기에 써요.', L:[
@@ -903,6 +975,132 @@ function renderEnd(){
 $('#endSteps').addEventListener('change',e=>{ const c=e.target.closest('[data-e]'); if(!c) return; PS.end=PS.end||{}; if(c.checked) PS.end[c.dataset.e]=1; else delete PS.end[c.dataset.e]; savePS(); renderEnd(); });
 $('#endReset').onclick=()=>{ const b=$('#endReset'); if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='체크 초기화'; },2500); return; } delete b.dataset.arm; b.textContent='체크 초기화'; PS.end={}; savePS(); renderEnd(); };
 $('#endSteps').addEventListener('click',e=>{ const a=e.target.closest('a[target=_blank]'); if(a&&typeof APP!=='undefined'&&APP&&APP.openExternal){ e.preventDefault(); APP.openExternal(a.href); } });
+
+// ── 아틀라스 패시브 (엔드게임 탭) ──
+// atlas.json = poe.ninja PoE2 아틀라스 트리(노드: [x, y, 종류(0 일반·1 주요·2 핵심·4 시작), 한글 이름, 효과, 트리 번호, 선택지?]) — 저장소에 둠
+// 가이드 = mobalytics 아틀라스 트리 가이드(collect/atlas.js). 기본은 저장소의 atlas_guide.json(Fubgun 1.0), 앱이 다시 받으면 localStorage + Gist(atlas-guide.json)
+// 내 체크 = PS.atlas.sel (게임에서 찍은 노드. poe.ninja가 PoE2 아틀라스를 안 줘서 직접 체크, Gist 동기화)
+const AT={data:null,adj:null,loading:null,guide:null,vb:null,full:null,sel:null};
+const ASUB={'':'코어',Abyss:'심연',Breach:'균열',Ritual:'의식',Delirium:'환영',Expedition:'탐험',Incursion:'사원'};
+const ASUBS=['','Abyss','Breach','Ritual','Delirium','Expedition','Incursion'];
+const AKIND=['일반','주요','핵심','','시작'];
+function aPS(){ PS.atlas=PS.atlas||{}; PS.atlas.sel=PS.atlas.sel||{}; if(PS.atlas.sub==null) PS.atlas.sub=''; return PS.atlas; }
+async function atlasLoad(){
+  if(AT.data&&AT.guide) return;
+  if(!AT.loading) AT.loading=(async()=>{
+    const d=await (await fetch('atlas.json')).json(); const adj={}; d.edges.forEach(([a,b])=>{ (adj[a]=adj[a]||[]).push(b); (adj[b]=adj[b]||[]).push(a); }); AT.adj=adj; AT.data=d;
+    AT.guide=lsGet('poe2.atlasGuide',null)||await (await fetch('atlas_guide.json')).json(); })();
+  await AT.loading; }
+const aN=id=>AT.data.nodes[id];
+const aSub=id=>{ const n=aN(id); return n?AT.data.subs[n[5]]:null; };
+function aVar(){ const G=AT.guide, P=aPS(); return G&&G.variants&&(G.variants.find(v=>v.id===P.v)||G.variants[0])||null; }
+// 변형의 트리별 가이드 노드(가이드 순서, 1.0 트리에 있는 것만) + 옛 번호 개수
+function aGuide(v){ const out={}, old={}; for(const s of ASUBS){ out[s]=[]; old[s]=0; }
+  if(!v) return {out,old};
+  for(const [k,ids] of Object.entries(v.trees||{})){ const s=k==='main'?'':k; if(!(s in out)) continue;
+    ids.forEach(i=>{ const n=aN(i); if(n&&AT.data.subs[n[5]]===s){ if(!out[s].includes(i)) out[s].push(i); } else old[s]++; }); }
+  return {out,old}; }
+const aRoot=id=>aN(id)&&aN(id)[2]===4;
+const aMine=id=>aRoot(id)||!!aPS().sel[id];
+// 다음 찍을 것: 가이드 순서대로, 아직 안 찍었고 내가 찍은 노드(또는 시작 노드)와 이어진 것
+function aNext(GU,sub,max){ const r=[]; const subs=sub==='all'?ASUBS:[sub];
+  for(const s of subs){ for(const id of GU.out[s]){ if(aMine(id)) continue; if((AT.adj[id]||[]).some(aMine)){ r.push(id); if(r.length>=max) return r; } } }
+  return r; }
+function aCounts(GU){ const sel=aPS().sel; return ASUBS.map(s=>{ const g=GU.out[s].filter(i=>!aRoot(i)), mine=Object.keys(sel).filter(i=>sel[i]&&aSub(i)===s&&!aRoot(i)); return {s,g:g.length,m:mine.length,gm:g.filter(i=>sel[i]).length}; }); }
+const atxt=s=>esc(s||'');
+function renderAtlasHead(GU){ const G=AT.guide, v=aVar(), P=aPS();
+  const up=G.updated?new Date(G.updated).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):'';
+  $('#agSub').innerHTML=`가이드: <a href="${esc(G.url)}" target="_blank" rel="noopener">${esc(G.title)}</a>${G.author?' · '+esc(G.author):''}${G.likes?' · ♥'+G.likes.toLocaleString():''}${up?' · '+up+' 업데이트':''}`;
+  $('#agVars').innerHTML=G.variants.map(x=>`<button data-av="${esc(x.id)}" aria-pressed="${x===v}">${esc(x.title)}</button>`).join('');
+  const oldCore=GU.old['']>20&&GU.out[''].length<10;
+  const note=v&&v.note?noteHtml(v.note):'';
+  $('#agMsg').className='agmsg'+(oldCore?' warn':''); $('#agMsg').innerHTML=(oldCore?`⚠ 이 변형은 코어 트리가 아직 1.0 노드로 안 바뀌었어요(옛 노드 ${GU.old['']}개). 리그 트리만 보여요. 코어는 'Starter'나 1.0으로 바뀐 변형을 참고하세요.\n`:'')+(note?`<b>가이드 메모</b> · ${note}`:'');
+  const C=aCounts(GU);
+  $('#agCnt').innerHTML=C.filter(c=>c.g||c.m).map(c=>`<span>${ASUB[c.s]} <b class="${c.g&&c.gm>=c.g?'ok':''}">${c.gm} / ${c.g}</b>${c.s===''?' <small>(최대 75점)</small>':''}${c.m>c.gm?` <small style="color:var(--blue)">+가이드 밖 ${c.m-c.gm}</small>`:''}</span>`).join('')||'';
+  const nx=aNext(GU,P.sub==null?'':P.sub,1)[0]||aNext(GU,'all',1)[0];
+  $('#agNext').innerHTML=nx?`다음 찍을 노드 · <b>${esc(ASUB[aSub(nx)])} — ${esc(aN(nx)[3])}</b> <small style="color:var(--mute)">${esc((aN(nx)[4]||'').split('\n')[0])}</small>`:'<b>이 변형의 가이드 노드를 다 찍었어요!</b>'; }
+function aView(sub){ const ids=Object.keys(AT.data.nodes).filter(i=>sub==='all'||aSub(i)===sub); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  ids.forEach(i=>{ const n=aN(i); x0=Math.min(x0,n[0]); y0=Math.min(y0,n[1]); x1=Math.max(x1,n[0]); y1=Math.max(y1,n[1]); });
+  const p=150; return {x:x0-p,y:y0-p,w:x1-x0+2*p,h:y1-y0+2*p}; }
+function aFit(){ const P=aPS(); AT.full=aView(P.sub); const el=$('#amap'), W=el.clientWidth||600, H=el.clientHeight||500, f=AT.full;
+  const s=Math.max(f.w/W,f.h/H); AT.vb={x:f.x+f.w/2-W*s/2,y:f.y+f.h/2-H*s/2,w:W*s,h:H*s}; aVB(); }
+function aVB(){ const v=AT.vb; $('#asvg').setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`); }
+function renderAtlasMap(GU){ const P=aPS(), D=AT.data, sel=P.sel; const gset=new Set(ASUBS.flatMap(s=>GU.out[s]));
+  const next=aNext(GU,P.sub,5), nIdx=new Map(next.map((id,i)=>[id,i+1]));
+  const show=i=>P.sub==='all'||aSub(i)===P.sub;
+  let e='';
+  D.edges.forEach(([a,b,eo])=>{ if(!show(a)||!show(b)) return; const A=aN(a),B=aN(b); const on=aMine(a)&&aMine(b), gd=gset.has(a)&&gset.has(b)||aRoot(a)&&gset.has(b)||aRoot(b)&&gset.has(a);
+    const col=on?'#7fb069':gd?'#8a6d34':'#3a2e24', w=on?22:gd?16:10;
+    let d=`M${A[0]} ${A[1]} L${B[0]} ${B[1]}`;
+    if(eo){ const r=D.radii[Math.abs(eo)], dx=B[0]-A[0], dy=B[1]-A[1], L=Math.hypot(dx,dy)/2; if(r>L){ const h=Math.sqrt(r*r-L*L), sg=eo>0?1:-1, nx=-dy/(2*L), ny=dx/(2*L), cx=(A[0]+B[0])/2+sg*h*nx, cy=(A[1]+B[1])/2+sg*h*ny;
+      let a1=Math.atan2(A[1]-cy,A[0]-cx), a2=Math.atan2(B[1]-cy,B[0]-cx), dl=a2-a1; while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI;
+      d=`M${A[0]} ${A[1]} A${r} ${r} 0 0 ${dl>0?1:0} ${B[0]} ${B[1]}`; } }
+    e+=`<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none"/>`; });
+  let n='', lab='';
+  Object.keys(D.nodes).forEach(id=>{ if(!show(id)) return; const v=aN(id), t=v[2], r=t===4?70:t===2?58:t===1?44:26; const mine=aMine(id), g=gset.has(id);
+    const fill=t===4?'#d4a752':mine?(g?'#7fb069':'#5f8fd0'):'#211a15', st=t===4?'#f0d28a':mine?(g?'#a9d690':'#9bbcf0'):g?'#d4a752':'#5a4a3a';
+    n+=`<circle data-an="${id}" cx="${v[0]}" cy="${v[1]}" r="${r}" fill="${fill}" stroke="${st}" stroke-width="${g&&!mine?18:10}"${AT.sel===id?' class="asel"':''}/>`;
+    if(nIdx.has(id)) lab+=`<g pointer-events="none"><circle cx="${v[0]+r*.8}" cy="${v[1]-r*.8}" r="46" fill="#ff3b30" stroke="#1a1512" stroke-width="10"/><text x="${v[0]+r*.8}" y="${v[1]-r*.8+18}" font-size="54" font-weight="800" text-anchor="middle" fill="#fff">${nIdx.get(id)}</text></g>`;
+    if(t===4) lab+=`<text x="${v[0]}" y="${v[1]-110}" font-size="${P.sub==='all'?150:90}" font-weight="700" text-anchor="middle" fill="#d4a752" pointer-events="none" style="paint-order:stroke" stroke="#0b0908" stroke-width="20">${esc(v[3])}</text>`; });
+  const selRing=AT.sel&&aN(AT.sel)&&show(AT.sel)?`<circle cx="${aN(AT.sel)[0]}" cy="${aN(AT.sel)[1]}" r="${(aN(AT.sel)[2]>=1?90:60)}" fill="none" stroke="#fff" stroke-width="12" stroke-dasharray="30 20" pointer-events="none"/>`:'';
+  $('#asvg').innerHTML=`<g>${e}</g><g>${n}</g>${selRing}<g>${lab}</g>`;
+  $('#aload').hidden=true; }
+function renderAtlasInfo(GU){ const id=AT.sel; if(!id||!aN(id)){ $('#aInfo').innerHTML='<span class="empty">노드를 누르면 효과가 보여요.</span>'; return; }
+  const v=aN(id), V=aVar(), g=ASUBS.some(s=>GU.out[s].includes(id)), mine=aMine(id);
+  const pick=V&&V.picks&&V.picks[id]; let pk='';
+  if(pick){ const ko=TR.tx.node(pick), hit=(v[6]||[]).find(x=>x[1]===ko); pk=`<div class="pick"><b style="color:var(--gold)">가이드 선택 · ${esc(ko)}</b>${hit&&hit[2]?`<div class="st">${atxt(hit[2])}</div>`:''}</div>`; }
+  const vars=v[6]&&!pick?`<div class="vars"><span>고를 수 있는 효과</span>${v[6].map(x=>`<div><b>${esc(x[1])}</b>${x[2]?' — '+atxt(x[2]).replace(/\n/g,' · '):''}</div>`).join('')}</div>`:'';
+  $('#aInfo').innerHTML=`<h3>${esc(v[3])}</h3><div class="tg"><span>${esc(ASUB[AT.data.subs[v[5]]])}</span><span>${AKIND[v[2]]}</span>${g?'<span class="gd">가이드</span>':''}${mine?'<span class="ok">찍음</span>':''}</div>${v[4]?`<div class="st">${atxt(v[4])}</div>`:''}${pk}${vars}${aRoot(id)?'':`<button class="tog" data-atog="${id}">${mine?'찍음 해제':'찍음 표시'}</button>`}`; }
+function renderAtlasList(GU){ const P=aPS(), next=new Set(aNext(GU,'all',3)), sel=P.sel; let tot=0;
+  $('#agList').innerHTML=ASUBS.map(s=>{ const L=GU.out[s].filter(i=>!aRoot(i)); if(!L.length) return ''; tot+=L.length; const d=L.filter(i=>sel[i]).length;
+    return `<details ${s===(P.sub==='all'?'':P.sub)?'open':''}><summary>${ASUB[s]} <small>${d} / ${L.length}</small></summary>${L.map((id,i)=>{ const v=aN(id), on=!!sel[id], pick=aVar().picks&&aVar().picks[id];
+      return `<label class="qrow ${on?'done':''} ${next.has(id)?'next':''}"><input type="checkbox" data-asel="${id}" ${on?'checked':''}><div><div class="qn"><span class="no">${i+1}</span>${esc(v[3])}${v[2]>=1?`<span class="kind">${AKIND[v[2]]}</span>`:''}${pick?` <small>→ ${esc(TR.tx.node(pick))}</small>`:''}</div>${v[4]?`<div class="qr">${atxt(v[4].split('\n').slice(0,2).join('\n'))}</div>`:''}</div></label>`; }).join('')}</details>`; }).join('');
+  $('#agListN').textContent=tot?`${tot}개`:''; }
+async function renderAtlas(){ await atlasLoad(); const P=aPS(); const GU=aGuide(aVar());
+  $('#agSubs').innerHTML=['all',...ASUBS].map(s=>`<button data-asub="${s}" aria-pressed="${P.sub===s}">${s==='all'?'전체':ASUB[s]}${s!=='all'&&GU.out[s].length?`<small>${GU.out[s].filter(i=>!aRoot(i)).length}</small>`:''}</button>`).join('');
+  $('#aQuick').checked=!!P.quick;
+  renderAtlasHead(GU); if(!AT.vb) aFit(); renderAtlasMap(GU); renderAtlasInfo(GU); renderAtlasList(GU);
+  $('#agRe').hidden=$('#agLink').hidden=!canCollect(); if(!canCollect()) $('#agLinkRow').hidden=true; }
+function aSet(id,on){ const P=aPS(); if(aRoot(id)) return; if(on) P.sel[id]=1; else delete P.sel[id]; savePS(); renderAtlas(); }
+function endView(v){ $$('.eseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ev===v)); $('#endPlan').hidden=v!=='plan'; $('#endAtlas').hidden=v!=='atlas'; PS.endView=v; lsSet('poe2.my',PS);
+  if(v==='atlas'){ AT.vb=null; renderAtlas().catch(e=>{ $('#aload').textContent='아틀라스를 불러오지 못했어요: '+e.message; }); } }
+$$('.eseg button').forEach(b=>b.onclick=()=>endView(b.dataset.ev));
+$('#agVars').addEventListener('click',e=>{ const b=e.target.closest('[data-av]'); if(!b) return; aPS().v=b.dataset.av; savePS(); renderAtlas(); });
+$('#agSubs').addEventListener('click',e=>{ const b=e.target.closest('[data-asub]'); if(!b) return; aPS().sub=b.dataset.asub; lsSet('poe2.my',PS); AT.vb=null; renderAtlas(); });
+$('#aQuick').onchange=e=>{ aPS().quick=e.target.checked; lsSet('poe2.my',PS); };
+$('#agList').addEventListener('change',e=>{ const c=e.target.closest('[data-asel]'); if(c){ AT.sel=c.dataset.asel; aSet(c.dataset.asel,c.checked); } });
+$('#aInfo').addEventListener('click',e=>{ const b=e.target.closest('[data-atog]'); if(b) aSet(b.dataset.atog,!aMine(b.dataset.atog)); });
+$('#agAll').onclick=()=>{ const b=$('#agAll'); if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 표시해요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='이 변형대로 전부 찍음 표시'; },2500); return; }
+  delete b.dataset.arm; b.textContent='이 변형대로 전부 찍음 표시'; const GU=aGuide(aVar()); ASUBS.forEach(s=>GU.out[s].forEach(i=>{ if(!aRoot(i)) aPS().sel[i]=1; })); savePS(); renderAtlas(); };
+$('#agClr').onclick=()=>{ const b=$('#agClr'); if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='내 체크 지우기'; },2500); return; }
+  delete b.dataset.arm; b.textContent='내 체크 지우기'; aPS().sel={}; savePS(); renderAtlas(); };
+async function atlasFetch(url){ const m=$('#agMsg'); m.className='agmsg'; m.textContent='mobalytics에서 아틀라스 가이드 받는 중…';
+  try{ const g=await scrape(url,'collect/atlas.js',{url},90000); if(!g.variants||!g.variants.length) throw new Error('아틀라스 트리가 없는 페이지예요');
+    AT.guide=g; lsSet('poe2.atlasGuide',g); if(!g.variants.find(v=>v.id===aPS().v)) aPS().v=g.variants[0].id; savePS(); if(tok()) syncSoon({'atlas-guide.json':g}); renderAtlas(); }
+  catch(e){ m.className='agmsg warn'; m.textContent='가이드를 못 받았어요: '+e.message; } }
+$('#agRe').onclick=()=>{ atlasLoad().then(()=>atlasFetch(AT.guide.url)); };
+$('#agLink').onclick=()=>{ $('#agLinkRow').hidden=!$('#agLinkRow').hidden; if(!$('#agLinkRow').hidden) $('#agUrl').focus(); };
+$('#agGo').onclick=()=>{ const u=$('#agUrl').value.trim(); if(!u) return;
+  if(!/^https:\/\/mobalytics\.gg\/(ko\/)?poe-2\/.*atlas-trees\//.test(u)){ $('#agMsg').className='agmsg warn'; $('#agMsg').textContent='mobalytics.gg/poe-2/…/atlas-trees/… 주소만 받을 수 있어요.'; return; }
+  $('#agLinkRow').hidden=true; atlasFetch(u.replace('/ko/poe-2/','/poe-2/')); };
+// 지도: 끌어서 이동, 휠·두 손가락으로 확대, 누르면 노드 정보
+(()=>{ const svg=$('#asvg'), box=$('#amap'); const pts=new Map(); let moved=0, pinch=null;
+  const toW=(cx,cy)=>{ const r=svg.getBoundingClientRect(), v=AT.vb; return [v.x+(cx-r.left)/r.width*v.w, v.y+(cy-r.top)/r.height*v.h]; };
+  const zoom=(f,cx,cy)=>{ if(!AT.vb) return; const [wx,wy]=toW(cx,cy), v=AT.vb, F=AT.full; let nw=v.w*f, nh=v.h*f; const mx=F?Math.max(F.w,F.h)*2.2:1e5, mn=300;
+    if(nw>mx){ nh*=mx/nw; nw=mx; } if(nw<mn){ nh*=mn/nw; nw=mn; } AT.vb={x:wx-(wx-v.x)*nw/v.w,y:wy-(wy-v.y)*nh/v.h,w:nw,h:nh}; aVB(); };
+  box.addEventListener('wheel',e=>{ e.preventDefault(); zoom(e.deltaY>0?1.2:1/1.2,e.clientX,e.clientY); },{passive:false});
+  svg.addEventListener('pointerdown',e=>{ svg.setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); moved=0; if(pts.size===2){ const [a,b]=[...pts.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
+  svg.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!AT.vb) return; const p=pts.get(e.pointerId), dx=e.clientX-p[0], dy=e.clientY-p[1];
+    if(pts.size===1){ moved+=Math.abs(dx)+Math.abs(dy); const r=svg.getBoundingClientRect(); AT.vb.x-=dx/r.width*AT.vb.w; AT.vb.y-=dy/r.height*AT.vb.h; aVB(); pts.set(e.pointerId,[e.clientX,e.clientY]); }
+    else if(pts.size===2){ pts.set(e.pointerId,[e.clientX,e.clientY]); const [a,b]=[...pts.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch&&d>0){ zoom(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2); } pinch=d; moved=99; } });
+  const up=e=>{ const was=pts.has(e.pointerId); pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!was||moved>8||pts.size) return;
+    const t=document.elementFromPoint(e.clientX,e.clientY); const c=t&&t.closest&&t.closest('[data-an]'); if(!c) return; const id=c.dataset.an;
+    AT.sel=id; if(aPS().quick&&!aRoot(id)) aSet(id,!aMine(id)); else renderAtlas(); };
+  svg.addEventListener('pointerup',up); svg.addEventListener('pointercancel',e=>{ pts.delete(e.pointerId); pinch=null; });
+  $('#azIn').onclick=()=>{ const r=svg.getBoundingClientRect(); zoom(1/1.4,r.left+r.width/2,r.top+r.height/2); };
+  $('#azOut').onclick=()=>{ const r=svg.getBoundingClientRect(); zoom(1.4,r.left+r.width/2,r.top+r.height/2); };
+  $('#azFit').onclick=()=>aFit();
+})();
 
 const viewOf=()=>({'#meta':'meta','#trade':'trade','#me':'me','#end':'end'})[location.hash]||'guide';
 addEventListener('hashchange',()=>show(viewOf()));
@@ -1612,7 +1810,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{}}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{}}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
@@ -1628,7 +1826,7 @@ function applyRaw(raw){
   RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
   $('#pickName').textContent=`${D.meta.myClass} · ${D.skillKo}`;
-  renderGuide(); renderMeta(); whenBar(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block') renderEnd();
+  renderGuide(); renderMeta(); whenBar(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
   $('#gAuto').checked=!!PS.autoSync; impMsg();
 }
 function applyBuild(raw){ BID=raw.id; owned=PS.owned[BID]=PS.owned[BID]||{}; stage=PS.stage[BID]||0; tAuto=false; meAuto=false; applyRaw(raw); }
@@ -1797,6 +1995,7 @@ async function syncPull(){
   const F=await gistAll(); if(!F) return false; let changed=false;
   const st=await fileJson(F['state.json']);
   if(st&&st.updated>(PS.updated||0)){ Object.assign(PS,st.ps,{updated:st.updated}); lsSet('poe2.my',PS); Object.assign(ME,st.me||{}); lsSet('poe2app.me',ME); Object.assign(TS,st.trade||{}); lsSet('poe2app.trade',TS); changed=true; }
+  const ag=await fileJson(F['atlas-guide.json']); if(ag&&ag.fetched&&(!lsGet('poe2.atlasGuide',null)||Date.parse(ag.fetched)>Date.parse(lsGet('poe2.atlasGuide',{}).fetched||0))){ lsSet('poe2.atlasGuide',ag); AT.guide=ag; }
   const c=await fileJson(F['catalog.json']); if(c&&(!CAT||Date.parse(c.fetched)>Date.parse(CAT.fetched))){ CAT=c; lsSet('poe2.cat',CAT); }
   const ch=await fileJson(F['char.json']); if(ch&&(!CH||Date.parse(ch.fetched)>Date.parse(CH.fetched))){ CH=ch; lsSet('poe2app.char',ch); changed=true; }
   for(const n of Object.keys(F)){ const m=n.match(/^build-(.+)\.json$/); if(!m) continue; const loc=m[1]===BID?RAW:localBuild(m[1]);
@@ -1805,7 +2004,7 @@ async function syncPull(){
   return true;
 }
 // 처음 켤 때: 이 기기에 있는 걸 전부 올림
-async function syncPushAll(){ const files={'state.json':stateObj()}; if(CAT) files['catalog.json']=CAT; if(CH) files['char.json']=CH;
+async function syncPushAll(){ const files={'state.json':stateObj()}; if(CAT) files['catalog.json']=CAT; if(CH) files['char.json']=CH; { const ag=lsGet('poe2.atlasGuide',null); if(ag) files['atlas-guide.json']=ag; }
   for(const id of new Set([PS.cur,...PS.fav])){ const r=id===BID?RAW:localBuild(id); if(r&&id!==LEGACY||r&&localBuild(id)) files['build-'+id+'.json']=r; }
   syncSoon(files); await new Promise(r=>setTimeout(r,2600)); await flushSync(); }
 async function syncNow(fromMe){ if(!tok()){ (fromMe?meMsg:msg)('⚙에서 GitHub 토큰을 넣으면 폰과 PC가 같은 데이터를 봐요.'); return; }
@@ -1851,7 +2050,7 @@ async function boot(){
   const set=v=>{ if(v!==last){ last=v; try{ A.setPull(v); }catch(_){} } };
   const dlgOpen=()=>!!document.querySelector('dialog[open]');
   const scrolledUp=el=>{ for(;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){
-      if(el.tagName==='CANVAS'||el.id==='tmapBody') return true;
+      if(el.tagName==='CANVAS'||el.id==='tmapBody'||el.id==='amap') return true;
       const cs=getComputedStyle(el); if(/(auto|scroll)/.test(cs.overflowY+cs.overflowX)&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)) return true; }
     return false; };
   document.addEventListener('touchstart',e=>set(!dlgOpen()&&!scrolledUp(e.target)),{capture:true,passive:true});
