@@ -647,6 +647,16 @@ details.on>.onote{margin-top:8px}
 #v-end .ehead p{color:var(--mute);font-size:14px;margin:0}
 #v-end .enext{border:1px solid var(--gold);background:rgba(212,167,82,.08);border-radius:12px;padding:10px 12px;font-size:14px}
 #v-end .enext b{color:var(--gold)}
+#v-end .enext{display:grid;gap:10px;padding:12px}
+#v-end .enext .eg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#v-end .enext .eg b{font-size:17px}
+#v-end .enext .eg small{flex-basis:100%;color:var(--mute);font-size:13px}
+#v-end .enext .eg button{margin-left:auto;min-height:38px}
+#v-end .el{display:inline-block;font-size:12px;font-weight:700;color:#1a1209;background:var(--gold);border-radius:6px;padding:1px 7px}
+#v-end .es .el{background:none;color:var(--gold);border:1px solid var(--gold)}
+#v-end .es ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
+#v-end .es li b{color:var(--ink);font-size:13px;margin-right:4px}
+#v-end .et{display:inline-block;font-size:11.5px;color:#9bbcf0;border:1px solid rgba(95,143,208,.6);border-radius:8px;padding:0 6px;font-weight:500;vertical-align:middle}
 .esteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
 .estep h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .estep h2 .no{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#1a1209;font-size:15px;font-family:"Noto Sans KR",sans-serif;font-weight:800}
@@ -749,7 +759,7 @@ details.on>.onote{margin-top:8px}
   <div class="eseg" role="group" aria-label="엔드게임 보기"><button data-ev="plan" aria-pressed="true">진행 순서</button><button data-ev="atlas" aria-pressed="false">아틀라스 패시브</button></div>
   <div id="endPlan">
   <section class="ehead">
-    <div><h1>엔드게임</h1><p>1.0 기준 진행 순서예요. 해 본 것을 체크하면 진행률이 저장되고, Gist를 켰으면 폰↔PC로 같이 맞춰져요.</p></div>
+    <div><h1>엔드게임</h1><p>1.0 기준, 딱 떨어지는 목표만 순서대로 모았어요. 깬 것을 체크하면 저장되고, Gist를 켰으면 폰↔PC로 같이 맞춰져요.</p></div>
     <div class="meter"><span>진행 <b id="endTxt">0 / 0</b></span><div class="track"><div class="fill" id="endFill"></div></div><button class="ghost" id="endReset">체크 초기화</button></div>
     <div class="enext" id="endNext"></div>
   </section>
@@ -995,38 +1005,46 @@ $('#resetBtn').onclick=()=>{ stageKeys(stages()[stage].v).forEach(k=>delete owne
 
 function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; $('#v-end').style.display=v==='end'?'block':'none'; if(v==='end'){ renderEnd(); endView(PS.endView==='atlas'?'atlas':'plan'); } if(v==='trade') tradeShown(); if(v==='me'||v==='guide') moveMap(v); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
 // 엔드게임 탭 — 1.0 진행 순서(여러 가이드를 한글판 이름으로 정리). 체크는 PS.end(캐릭터 진행이라 빌드 공통, Gist 동기화)
+// 엔드게임 진행: 딱 떨어지는 목표만 (poe2db 한국어판 퀘스트 '선도자의 유산'·'실라스의 군주' 단계 이름 기준, 등급 기준은 1.0 진행 가이드들)
+// 항목 = [id, 목표, 언제/어디(등급), 설명]
 const END=[
- {t:'지도 시작 · 경로석 유지', why:'경로석이 떨어지지 않게 하는 게 먼저예요. 아틀라스 포인트도 처음엔 여기에 써요.', L:[
-  ['s1','지도 보스 경로석 노드부터 찍기','아틀라스 포인트 첫 10여 개는 지도 보스가 경로석을 더 떨구는 노드, 탈주 유배자가 경로석을 떨구는 노드에. 지도 보스는 거의 항상 같은 등급 이상의 경로석을 줘요.'],
-  ['s2','도리아니 상점에서 경로석 사기','내가 깬 최고 지도보다 한 등급 낮은 경로석을 골드로 팔아요. 레벨이 오를 때마다 물건이 바뀌니(65~80 구간은 자주) 골드를 쌓아 두지 말고 사요.'],
-  ['s3','같은 등급 경로석 3개 → 다음 등급 1개','남는 낮은 등급 경로석은 3개씩 합쳐서 한 등급 위로(15등급까지).'],
-  ['s4','등급별로 경로석 굴리기','1~5등급: 진화의 오브(남는 연금술의 오브도) · 6~13등급: 연금술의 오브 · 14~15등급: 엑잘티드 오브로 속성 5개까지. 1~10등급에 엑잘티드 오브는 아까워요. 바알 오브(16등급 타락)는 거의 안 죽게 된 뒤에.'],
-  ['s5','제일 좋은 경로석은 강한 보스가 있는 지도에','감독관 서판을 넣으면 지도 보스가 강해지고 +1등급 경로석을 줄 수 있어요. 보스는 지도 목표에 꼭 필요하진 않은 이벤트보다 먼저 잡으면, 죽어도 목표는 남아요.'] ]},
- {t:'아틀라스 패시브 75점', why:'1.0에선 신성의 중재자를 잡아도 트리가 다 채워지지 않아요. 포인트는 요새 안의 표시된 지도 목표와 엔드게임 퀘스트로만 받아요.', L:[
-  ['a1','요새에서 아이콘 표시된 지도 목표 깨기','목표가 필요한 양보다 많아서 전부 할 필요는 없어요. 가까운 것부터.'],
-  ['a2','엔드게임 퀘스트 목표 진행','퀘스트 목표도 포인트를 줘요.'],
-  ['a3','지도 등급 올리기','흰색 1~5 → 노란색 6~10 → 빨간색 11~16. 막히면 등급을 올리기 전에 장비·저항부터.'],
-  ['a4','신성의 중재자 처치','엔드게임 진행의 큰 고비예요. 잡아도 트리가 다 채워지진 않아요.'],
-  ['a5','75점 다 찍기','노드 수는 줄었지만 노드 하나하나가 세요. 처음엔 추천 아틀라스 트리를 그대로 따라가는 게 편해요.'] ]},
- {t:'심연 트리', why:'메인 트리 다음은 심연. 징조·화폐 상자·장신구·희귀 장비를 떨궈서 초반 파밍으로 특히 좋아요.', L:[
-  ['b1','아틀라스 동쪽에서 심연 구덩이 찾기',''],
-  ['b2','심연 구덩이 지도 모두 깨기',''],
-  ['b3','심연 보스 처치 → 심연 트리 완료',''],
-  ['b4','심연 서판 + 감독관 서판 넣고 계속 파밍','이게 초반 주 수입원이에요.'] ]},
- {t:'리그 메커니즘 (골라서)', why:'균열·의식·환영·탐험은 각자 작은 트리가 있어요. 최종 보스를 잡으면 보스당 3점(예전 6점). 빌드에 맞는 1~2개를 골라 파요.', L:[
-  ['m1','균열','몹을 빨리 쓸어 담는 빌드에 맞아요. 보상 길은 화폐 쪽을 고르면 값 매기기·팔기가 쉬워요.'],
-  ['m2','탐험','보스를 잡을 수 있는 빌드에 좋고, 최종 보스가 다른 리그보다 아틀라스 포인트를 더 줘요. 폭약은 내 피해 유형을 막는 면역 속성을 피해서 설치.'],
-  ['m3','환영','1.0에서 조금 어려워졌지만 보상 범위가 넓어요(기본 화폐~고급 제작 재료). 이제 중간에도 파편이 떨어져서 짧게 해도 받아요.'],
-  ['m4','의식','1.0에서 혼돈 징조 4종이 빠져서 예전 수익 계산은 안 맞아요. 싼 지도로 먼저 시험해 보기.'],
-  ['m5','고른 메커니즘 최종 보스 잡고 작은 트리 포인트 받기',''] ]},
- {t:'정복자 리그 (성·사령관)', why:'1.0 리그 콘텐츠예요. 성을 짓고 병력을 모아 습격·거점·성 공성을 해요.', L:[
-  ['c1','보급품 모으기','지도 안 보관함에서 보급품이 나와요. 캠페인 때부터 모아 두면 나중에 성·사령관이 빨라요.'],
-  ['c2','성 짓고 동맹 세력 고르기','지도를 오른쪽으로 4개쯤 가면 성을 지을 수 있어요.'],
-  ['c3','건물 지어 병력 만들기','건물마다 나오는 병력이 달라요. 골드로 고용하는 유닛을 시간마다 만들어요.'],
-  ['c4','습격 · 거점 시작','거점을 뚫으려면 공성 무기가 필요해요. 이걸 하면 사령관이 열려요.'],
-  ['c5','사령관 두기 (최대 3명)','사령관이 병력과 경로석을 받아 지도를 대신 돌고 골드를 받고 전리품을 만들어요. 내가 쓰고 남는 경로석만 맡기고, 들어간 경로석을 빼고 순이익으로 따지기.'],
-  ['c6','리그 스토리 끝 → 성 공성','성을 가지면 나와 동맹에 아이템 희귀도 보너스. 성을 많이 가질수록 어려워져요.'] ]}
+ {k:'main',t:'선도자의 유산 (메인 스토리)',why:'도리아니가 주는 엔드게임 메인 퀘스트. 끝까지 가면 아틀라스 코어 트리가 거의 다 차요.', L:[
+  ['p1','첫 선도자 탑 깨기','1~4등급','깨면 근처의 요새가 보여요.'],
+  ['p2','고대 관문 깨기','요새 입구','손잡이 4개 → 중앙 플랫폼. 불타는 거석 입구가 나오는데 아직 닫혀 있어요.'],
+  ['p3','서쪽 관문 깨기 (선도자 분리자 처치)','5등급+',''],
+  ['p4','동쪽 관문 깨기 (선도자 정제자 처치)','5등급+',''],
+  ['p5','서쪽 수수께끼 석실 — 지오너 백작 처치','10등급+','고대 위기 조각을 줘요.'],
+  ['p6','동쪽 수수께끼 석실 — 도리아니 처치','10등급+','풍화된 위기 조각을 줘요. 어려우면 장비를 올린 뒤에.'],
+  ['p7','11등급(빨간 지도) 편하게 돌기','11등급 · 지역 레벨 75','재의 중재자 전에 원소 저항 75%·생명력/보호막부터 맞춰요.'],
+  ['p8','불타는 거석 — 재의 중재자 처치','11~12등급이 편할 때','석실 두 곳을 다 깬 뒤에 열려요.'],
+  ['p9','가부장의 전당 — 전기불꽃의 파수꾼 픽스 처치','15등급+','기원 전기불꽃을 줘요. 죽으면 그 시도는 실패예요.'],
+  ['p10','가모장의 전당 — 요람의 파수꾼 피아 처치','15등급+','기원 요람을 줘요. 죽으면 그 시도는 실패예요.'],
+  ['p11','기원의 탑 — 신성의 중재자 처치','기원 전기불꽃 + 기원 요람','둘을 합치면 기원 핵. 메인 스토리 끝.'],
+  ['p12','아틀라스 코어 75점 다 찍기','요새 아이콘 지도 · 퀘스트','포인트는 요새의 아이콘 표시 지도와 퀘스트로만 받아요.'] ]},
+ {k:'league',t:'실라스의 군주 (정복자 리그 스토리)',why:'레이클라스트의 정복자들 리그 캐릭터만. 지구라트 동쪽으로 지도 5개쯤 가면 바릭이 시작해요. 끝나면 성 100여 개를 두고 하는 세력 전쟁이 열려요.', L:[
+  ['l1','최후의 보루 점령 · 세력 고르기','지구라트 동쪽',''],
+  ['l2','포위당한 마을 임무 완료','지역 레벨 65','성 세 곳으로 가는 길이 열려요.'],
+  ['l3','라트마이어의 전쟁군주 엘드라 처치','라트마이어 성',''],
+  ['l4','라자린의 전쟁군주 리트바 처치','라자린 성',''],
+  ['l5','모루코아의 전쟁군주 라우코토 처치','모루코아 성',''],
+  ['l6','얼어붙은 호수 금고실 열기','금고실 열쇠 3개','알테아·반드로스·카스트리안을 풀어 주면 사령관(최대 3명)으로 써요.'],
+  ['l7','세비라의 인장 3개 모으기 · 세비라의 병력 물리치기','',''],
+  ['l8','혈귀의 성역 — 실라스의 군주 세비라 처치','지역 레벨 80','5등급 경로석과 완벽한 제련 표식 하나를 고르고, 세력 전쟁이 열려요.'] ]},
+ {k:'mech',t:'리그 메커니즘 정점 보스 (골라서)',why:'메커니즘마다 작은 아틀라스 트리가 있고, 정점 보스를 잡으면 보스당 3점. 빌드에 맞는 것부터.', L:[
+  ['m1','심연 — 쿨레막 처치','심연 트리','초반 파밍으로 가장 무난해요.'],
+  ['m2','균열 — 하나인 우리, 제쉬트 처치','균열석','몹을 빨리 쓸어 담는 빌드에 맞아요.'],
+  ['m3','의식 — 연무 속의 왕 처치','왕 알현',''],
+  ['m4','탐험 — 몰락의 기원 올로스 처치','탐험 일지','보스를 잘 잡는 빌드에 좋아요.'],
+  ['m5','환영 — 계시자 코시스 처치','복제된 영토',''] ]}
 ];
+// 지금 목표 옆에 계속 확인할 것
+function endSide(){ const E=PS.end||{}, nx=k=>(END.find(s=>s.k===k).L.find(i=>!E[i[0]])), L=[];
+  const lg=nx('league'); if(lg) L.push(['리그 스토리',lg[1]+(lg[2]?' ('+lg[2]+')':'')]);
+  if(!E.p12) L.push(['아틀라스 포인트','남은 포인트 찍기 — 요새에서 아이콘 표시된 지도 목표를 깨면 받아요']);
+  L.push(['경로석','지금 등급 이상 경로석 3개 이상 유지 · 남는 낮은 등급은 3개→1개 합치기 · 도리아니 상점 확인']);
+  L.push(['저항','원소 저항 75% 유지 '+(E.p7?'· 카오스 저항도 챙기기':'(11등급 빨간 지도부터는 꼭)')]);
+  if(E.p8){ const m=nx('mech'); if(m) L.push(['메커니즘 보스',m[1]+' — 아틀라스 포인트 3점']); }
+  return L; }
 const END_MONEY=[
  ['초반 아틀라스: 에센스','8등급 이상 지도부터 좋은 에센스가 나와요. 타락시키기 전에 그냥 팔 때 값과 비교.'],
  ['심연 파밍','지금 초반 1순위. 징조·화폐 상자.'],
@@ -1039,11 +1057,13 @@ const END_MISS=['지도 보스 경로석 노드를 건너뛰고 메커니즘 노
 function renderEnd(){
   PS.end=PS.end||{}; const all=END.flatMap(s=>s.L), done=all.filter(i=>PS.end[i[0]]).length;
   $('#endTxt').textContent=`${done} / ${all.length}`; $('#endFill').style.width=(all.length?done*100/all.length:0)+'%';
-  let next=null; END.some((s,si)=>s.L.some(i=>{ if(!PS.end[i[0]]){ next={s,si,i}; return true; } return false; }));
-  $('#endNext').innerHTML=next?`다음 할 일 · <b>${next.si+1}. ${esc(next.s.t)}</b> — ${esc(next.i[1])}`:'<b>전부 체크했어요!</b> 이제 고른 파밍을 굴리면서 장비를 올려요.';
+  const main=END[0]; let next=null; { const i=main.L.find(i=>!PS.end[i[0]]); if(i) next={s:main,si:0,i}; else { END.some((s,si)=>s.L.some(i=>{ if(!PS.end[i[0]]){ next={s,si,i}; return true; } return false; })); } }
+  const side=endSide();
+  $('#endNext').innerHTML=(next?`<div class="eg"><span class="el">지금 목표</span><b>${esc(next.i[1])}</b>${next.i[2]?`<span class="et">${esc(next.i[2])}</span>`:''}${next.i[3]?`<small>${esc(next.i[3])}</small>`:''}<button class="ghost" data-edone="${next.i[0]}">완료 ✓</button></div>`:'<div class="eg"><b>목표를 전부 체크했어요!</b> 이제 고른 파밍을 굴리면서 장비를 올려요.</div>')
+    +`<div class="es"><span class="el">계속 확인할 것</span><ul>${side.map(x=>`<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join('')}</ul></div>`;
   const steps=END.map((s,si)=>{ const d=s.L.filter(i=>PS.end[i[0]]).length, full=d===s.L.length;
     return `<section class="card estep ${full?'done':''}"><h2><span class="no">${si+1}</span>${esc(s.t)}<span class="ep">${full?'✓ 완료':d+' / '+s.L.length}</span></h2><p class="why">${esc(s.why)}</p>${s.L.map(i=>{ const on=!!PS.end[i[0]];
-      return `<label class="qrow ${on?'done':''} ${next&&next.i===i?'next':''}"><input type="checkbox" data-e="${i[0]}" ${on?'checked':''}><div><div class="qn">${esc(i[1])}</div>${i[2]?`<div class="qr">${esc(i[2])}</div>`:''}</div></label>`; }).join('')}</section>`; }).join('');
+      return `<label class="qrow ${on?'done':''} ${next&&next.i===i?'next':''}"><input type="checkbox" data-e="${i[0]}" ${on?'checked':''}><div><div class="qn">${esc(i[1])}${i[2]?` <span class="et">${esc(i[2])}</span>`:''}</div>${i[3]?`<div class="qr">${esc(i[3])}</div>`:''}</div></label>`; }).join('')}</section>`; }).join('');
   const money=`<section class="card estep"><h2><span class="no">₩</span>커런시 버는 법</h2><p class="why">단계별로 맞는 파밍이 달라요. 위에서부터 차례로.</p><ol class="elist">${END_MONEY.map(m=>`<li><b>${esc(m[0])}</b><small>${esc(m[1])}</small></li>`).join('')}</ol><h3 style="font-size:14px;color:var(--gold);margin:14px 0 0;font-family:'Noto Sans KR',sans-serif">팔고 살 때</h3><ul class="elist">${END_SELL.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
   const miss=`<section class="card estep"><h2><span class="no">!</span>자주 하는 실수</h2><ul class="elist">${END_MISS.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3 style="font-size:14px;color:var(--gold);margin:14px 0 4px;font-family:'Noto Sans KR',sans-serif">더 자세히 (원문 가이드)</h3><div class="esrc">
     <a href="https://mobalytics.gg/ko/poe-2/profile/guythatdies/guides/endgame-1-0-plan" target="_blank" rel="noopener">GuyThatDies · 1.0 엔드게임 계획 (한국어)</a>
@@ -1051,6 +1071,7 @@ function renderEnd(){
     <a href="https://dving.net/guides/poe-2-waystone-crafting-guide" target="_blank" rel="noopener">1.0 경로석 유지·굴리기 (영어)</a>
     <a href="https://gamerblurb.com/articles/poe-2-10-money-making-guide-best-currency-farms" target="_blank" rel="noopener">1.0 커런시 파밍 (영어)</a></div></section>`;
   $('#endSteps').innerHTML=steps+money+miss; }
+$('#endNext').addEventListener('click',e=>{ const b=e.target.closest('[data-edone]'); if(!b) return; PS.end=PS.end||{}; PS.end[b.dataset.edone]=1; savePS(); renderEnd(); });
 $('#endSteps').addEventListener('change',e=>{ const c=e.target.closest('[data-e]'); if(!c) return; PS.end=PS.end||{}; if(c.checked) PS.end[c.dataset.e]=1; else delete PS.end[c.dataset.e]; savePS(); renderEnd(); });
 $('#endReset').onclick=()=>{ const b=$('#endReset'); if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='체크 초기화'; },2500); return; } delete b.dataset.arm; b.textContent='체크 초기화'; PS.end={}; savePS(); renderEnd(); };
 $('#endSteps').addEventListener('click',e=>{ const a=e.target.closest('a[target=_blank]'); if(a&&typeof APP!=='undefined'&&APP&&APP.openExternal){ e.preventDefault(); APP.openExternal(a.href); } });
