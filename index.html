@@ -607,6 +607,14 @@ details.on>.onote{margin-top:8px}
     <ol class="todo" id="meTodo"></ol>
   </section>
 
+  <section class="card" id="trCard" style="margin-top:16px">
+    <h2>빌드 전환</h2>
+    <p class="hint">지금 캐릭터에서 다음 빌드로 넘어갈 때 단계마다 필요한 걸 내 캐릭터와 비교해 보여줘요. <span class="st ok">✓</span> 이미 있음(자동) · <span class="st tier">단계</span> 같은 젬인데 단계가 낮음 · <span class="st miss">없음</span>. 창고에 사 둔 것처럼 캐릭터에 안 보이는 건 직접 체크하세요(Gist 동기화).</p>
+    <div class="trsrc" id="trSrc"></div>
+    <div class="enext" id="trNext" style="margin:10px 0"></div>
+    <div id="trSteps"></div>
+  </section>
+
   <section class="card" style="margin-top:20px">
     <h2>패시브</h2>
     <p class="hint">지도에서 <b style="color:#7fb069">초록</b>은 가이드대로 찍은 노드, <b style="color:var(--gold)">금색 테두리</b>는 아직 안 찍은 가이드 노드, <b style="color:#5f8fd0">파랑</b>은 가이드에 없는데 찍은 노드예요. 빨간 숫자가 다음에 찍을 주요 노드 순서(흰색 1번이 바로 다음). 아래 이름을 누르면 지도에서 그 노드로 가요.</p>
@@ -649,6 +657,30 @@ details.on>.onote{margin-top:8px}
 .elist b{color:var(--ink)}
 .elist small{color:var(--mute);display:block;font-size:13px}
 .esrc{font-size:13px;color:var(--mute);display:grid;gap:4px;margin-top:6px}
+.trsrc{display:grid;gap:8px;font-size:14px}
+.trsrc .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.trsrc .row b{color:var(--gold);min-width:74px}
+.trsrc .row .src{color:var(--mute);font-size:13px}
+.trsrc input{flex:1;min-width:200px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px}
+.trsrc select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px}
+#trNext{border:1px solid var(--gold);background:rgba(212,167,82,.08);border-radius:12px;padding:10px 12px;font-size:14px}#trNext:empty{display:none}#trNext b{color:var(--gold)}
+.trstep{border-top:1px solid var(--line);padding:8px 0}
+.trstep>summary{cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;color:var(--ink);flex-wrap:wrap}
+.trstep>summary .no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1a1209;font-size:14px;font-weight:800}
+.trstep.done>summary .no{background:var(--green)}
+.trstep>summary .ep{margin-left:auto;font-weight:500;font-size:13px;color:var(--mute)}
+.trstep.done>summary .ep{color:var(--green)}
+.trstep .why{font-size:13px;color:var(--mute);margin:2px 0 8px;line-height:1.6}
+.trgrp{margin:8px 0 4px;font-size:13px;color:var(--gold);font-weight:700}
+.tri{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;margin:4px 0;min-height:44px}
+.tri.ok{opacity:.62}.tri.next{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.tri input{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.tri img{width:30px;height:30px;border-radius:6px;background:#000;flex:none}
+.tri .tx{flex:1;min-width:0}
+.tri .tx b{font-weight:600}
+.tri .tx small{display:block;color:var(--mute);font-size:12.5px;line-height:1.5}
+.tri .st{flex:none}
+.trnote{font-size:13px;color:var(--mute);margin:6px 0}
 .eseg{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
 .eseg button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;min-height:40px;color:var(--mute)}
 .eseg button[aria-pressed=true]{background:var(--gold);color:#1a1209;font-weight:700}
@@ -1102,6 +1134,122 @@ $('#agGo').onclick=()=>{ const u=$('#agUrl').value.trim(); if(!u) return;
   $('#azFit').onclick=()=>aFit();
 })();
 
+// ── 빌드 전환 (내 캐릭터 탭) ──
+// 다음 빌드 = mobalytics 가이드(collect/mobalytics.js), 최종 목표 = poe.ninja PoB 링크(collect/pob.js). 받은 데이터는 localStorage 'poe2.trans' + Gist 'trans.json'
+// 단계별 준비물은 내 캐릭터(CH)와 비교해 자동 계산, 캐릭터에 안 보이는 건(창고·골드 등) 직접 체크 → PS.trans.done (Gist 동기화)
+const TRD=()=>lsGet('poe2.trans',null)||{};
+function tPS(){ PS.trans=PS.trans||{}; PS.trans.done=PS.trans.done||{}; return PS.trans; }
+const trDoc=()=>{ const a=TRD().a; return a&&a.builds&&a.builds[0]||null; };
+function trVars(A){ return A.variants.filter(v=>!/^act\s*\d/i.test(v.title)); }
+function trVar(A){ const vs=trVars(A), P=tPS(); return vs.find(v=>v.id===P.v)||vs.find(v=>/explod/i.test(v.title)&&!/low/i.test(v.title))||vs[vs.length-1]||A.variants[A.variants.length-1]; }
+const trIc=p=>{ const a=TRD().a; const u=p&&((a&&a.icons&&a.icons[p])||ICON[p]); return u?`<img src="${u}" alt="" loading="lazy">`:''; };
+const trSup=u=>sn(u);
+let TRGK=null; function trGem(n){ const k=TR.tx.gem(n); if(k!==n) return k; if(!TRGK&&DICTJ){ TRGK=new Map(); for(const [e,ko] of Object.entries(DICTJ.gems||{})) TRGK.set(norm(e),[e,ko]); }
+  const h=TRGK&&TRGK.get(norm(n)); return h?h[1]:n; }
+function trEn(n){ if(!TRGK) trGem(n); const h=TRGK&&TRGK.get(norm(n)); return h?h[0]:n; }
+function trAscNames(A){ const m=new Map(); const add=v=>(((v.tree||{}).ascendancyTree||{}).pri||[]).forEach(p=>{ if(!m.has(String(p[0]))) m.set(String(p[0]),{n:TR.tx.node(p[1]),i:p[3]}); });
+  if(RAW&&RAW.builds) RAW.builds.forEach(b=>b.variants.forEach(add)); if(A) A.variants.forEach(add); return m; }
+// 내 캐릭터 젬: 정확히 같은 이름 / 같은 계열(단계만 다름)
+function trMine(){ if(!CH) return null; const ex=new Set(), fm=new Set(); CH.skills.forEach(s=>[s.n,...s.sup].forEach(n=>{ ex.add(norm(n)); fm.add(fam(n)); })); 
+  const items=CH.items||[]; return {ex,fm,items,
+    hasItem:(n,u)=>items.some(it=>u?(it.r==='Unique'&&norm(it.n)===norm(n)):norm(it.b)===norm(n)),
+    wear:(n,u,slots)=>items.some(it=>(!slots||slots.test(it.slot||''))&&(u?(it.r==='Unique'&&norm(it.n)===norm(n)):norm(it.b)===norm(n))),
+    tree:new Set((CH.tree.main||[]).map(String))}; }
+function trGemSt(M,en){ if(!M) return 'no'; en=trEn(en); if(M.ex.has(norm(en))) return 'ok'; if(M.fm.has(fam(en))) return 'tier'; return 'no'; }
+const TR_GRANTED=en=>{ const t=tierOf(en,false); return t&&t[1]==null&&t[0]==='무기 스킬'; };
+// 젬이 아니라 전직 노드·아이템·키스톤으로 생기는 스킬 (미가공 젬으로 못 만듦)
+const TR_GIVEN=new Set(["Cadigan's Masterwork","Maligaro's Extraction","Remnants of Kalguur","Leylines","Dagger Stab"].map(n=>n.toLowerCase().replace(/[^a-z]/g,'')));
+const trGiven=(n,i)=>TR_GIVEN.has(String(n).toLowerCase().replace(/[^a-z]/g,''))||/BlankGem/.test(i||'')||(tierOf(n,false)||[])[0]==='전직 스킬';
+function trBuild(){
+  const A=trDoc(), Bp=TRD().b, M=trMine(); if(!A&&!Bp) return null;
+  const V=A?trVar(A):null, asc=trAscNames(A), steps=[];
+  const it=(k,o)=>Object.assign({k},o);
+  // A의 젬·보조 젬·장비
+  const aSkAll=V?V.gems.filter(g=>!TR_GRANTED(g.n)):[], aSk=aSkAll.filter(g=>!trGiven(g.n,g.i)), aGr=aSkAll.filter(g=>trGiven(g.n,g.i)), aSupMap=new Map();
+  if(V) V.gems.forEach(g=>g.sup.forEach(u=>{ const n=trSup(u); if(!aSupMap.has(norm(n))) aSupMap.set(norm(n),{n,i:u[1],on:[]}); aSupMap.get(norm(n)).on.push(g.n); }));
+  const aSkSet=new Set(aSkAll.map(g=>norm(g.n))), aSupSet=new Set(aSupMap.keys());
+  const eqOf=e=>!e?[]:('set1' in e||'set2' in e)?[e.set1,e.set2].filter(Boolean):[e];
+  const aWeap=V?[...eqOf(V.eq.mainHand),...eqOf(V.eq.offHand)]:[];
+  const aUniq=V?Object.entries(V.eq).filter(([s])=>!/mainHand|offHand/.test(s)).flatMap(([,e])=>eqOf(e)).filter(e=>e.u):[];
+  // 1단계: 지금 빌드로 플레이하면서 준비
+  if(V){ const L=[];
+    aSk.forEach(g=>L.push(it('1g:'+norm(g.n),{grp:'스킬 젬',ko:trGem(g.n),en:g.n,ic:g.i,st:trGemSt(M,g.n),sub:(tierOf(g.n,false)?`최소 ${(tierOf(g.n,false)||[])[0]} ${(tierOf(g.n,false)||[])[1]} · `:'')+'미가공 스킬 젬으로 미리 만들어 두기'})));
+    [...aSupMap.values()].forEach(s=>L.push(it('1s:'+norm(s.n),{grp:'보조 젬',ko:trGem(s.n),en:s.n,ic:s.i,st:trGemSt(M,s.n),sub:`${s.on.map(x=>trGem(x)).join(', ')}에${tierOf(s.n,true)?` · 최소 보조젬 ${tierOf(s.n,true)[1]}`:''}`})));
+    aWeap.forEach((w,i)=>L.push(it('1w:'+i+':'+norm(w.n),{grp:'무기',ko:w.u?TR.tx.unique(w.n)||w.n:'레어 '+TR.tx.base(w.n),ic:w.i,st:M&&M.hasItem(w.n,w.u)?'ok':'no',sub:(w.m||[]).slice(0,3).map(m=>TR.tx.mod(m)).join(' · ')})));
+    L.push(it('1x:gold',{grp:'그 밖에',ko:'패시브 다시 찍을 골드 모으기',st:'man',sub:'트리를 거의 다시 찍어야 해서 골드가 많이 들어요. 2단계의 "다시 찍을 노드" 개수를 참고'}));
+    steps.push({t:'지금 빌드로 플레이하면서 준비',why:`다음 빌드(${V.title}) 기준. 젬은 미가공 젬으로 만들어 창고에 두고, 무기는 미리 사 두세요.`,L}); }
+  // 2단계: 한 번에 갈아타기
+  if(V){ const L=[]; const T=V.tree||{}; const aAsc=new Set(((T.ascendancyTree||{}).nodes||[]).map(String)), aPri=((T.ascendancyTree||{}).pri||[]);
+    const pts=M?(CH.points.asc||0):0, slots=Math.max(0,Math.floor(pts/2));
+    const myAsc=M?[...M.tree].filter(id=>asc.has(id)):[];
+    myAsc.filter(id=>!aAsc.has(id)).forEach(id=>{ const a=asc.get(id); L.push(it('2a-:'+id,{grp:'전직 노드',ko:'빼기 · '+a.n,ic:a.i,st:M&&!M.tree.has(id)?'ok':'no',sub:'다음 빌드에서 안 써요'})); });
+    aPri.slice(0,Math.max(slots,1)).forEach(p=>{ const id=String(p[0]); L.push(it('2a+:'+id,{grp:'전직 노드',ko:'찍기 · '+TR.tx.node(p[1]),ic:p[3],st:M&&M.tree.has(id)?'ok':'no',sub:'가이드 전직 순서 '+(aPri.indexOf(p)+1)+'번째'})); });
+    if(M){ const aMain=new Set(((T.mainTree||{}).nodes||[]).map(String)); const myMain=[...M.tree].filter(id=>!asc.has(id)&&TV.data&&TV.data.nodes&&TV.data.nodes[id]);
+      const out=myMain.filter(id=>!aMain.has(id)).length, inn=[...aMain].filter(id=>!M.tree.has(id)).length;
+      L.push(it('2p',{grp:'패시브',ko:`다시 찍기 · 빼기 ${out}개, 찍기 ${inn}개`,st:out<=3&&inn<=3?'ok':'no',sub:'가이드 빌드 플래너를 게임으로 내보내서 보면서 찍으면 편해요'})); }
+    aWeap.forEach((w,i)=>L.push(it('2w:'+i+':'+norm(w.n),{grp:'장비',ko:'끼우기 · '+(w.u?TR.tx.unique(w.n)||w.n:'레어 '+TR.tx.base(w.n)),ic:w.i,st:M&&M.wear(w.n,w.u,/^(Weapon|Offhand)/)?'ok':'no'})));
+    const main=aSk[aSk.length-1]||null, key=V.gems.find(g=>/whirling|blades/i.test(g.n))||main;
+    if(key) L.push(it('2g:'+norm(key.n),{grp:'젬',ko:'주 스킬 바꾸기 · '+trGem(key.n),ic:key.i,st:trGemSt(M,key.n)==='ok'?'ok':'no',sub:'보조 젬도 가이드대로 옮겨 끼우기'}));
+    if(M){ const bSup=new Set(Bp?Bp.skills.flatMap(s=>s.g.slice(1)).map(norm):[]); const keep=new Set([...aSupSet,...bSup]); const rec=new Map();
+      CH.skills.forEach(s=>s.sup.forEach(u=>{ if(!keep.has(norm(u))&&!rec.has(norm(u))) rec.set(norm(u),{n:u,on:s.n}); }));
+      [...rec.values()].forEach(r=>L.push(it('2r:'+norm(r.n),{grp:'두건 쓴 자에게 되돌릴 보조 젬',ko:trGem(r.n),st:'man',sub:`지금 ${trGem(r.on)}에 · 다음 빌드에서 안 써요 → 미가공 보조 젬으로 되돌려 재활용`}))); }
+    steps.push({t:'한 번에 갈아타기',why:'무기·패시브·전직·젬을 한 번에 바꿔요. 덫 무기를 빼면 덫 스킬은 못 쓰니 같은 날 끝내는 게 좋아요.',L}); }
+  // 3단계: 다음 빌드 완성
+  if(V){ const L=[]; const T=V.tree||{}; const aPri=((T.ascendancyTree||{}).pri||[]); const pts=M?(CH.points.asc||0):0, slots=Math.max(1,Math.floor(pts/2));
+    aPri.slice(slots).forEach(p=>{ const id=String(p[0]); L.push(it('3a:'+id,{grp:'남은 전직 노드',ko:TR.tx.node(p[1]),ic:p[3],st:M&&M.tree.has(id)?'ok':'no',sub:'다음 전직 시험을 깨면 찍기'})); });
+    aGr.forEach(g=>L.push(it('3k:'+norm(g.n),{grp:'전직·아이템으로 생기는 스킬',ko:trGem(g.n),ic:g.i,st:trGemSt(M,g.n)==='ok'?'ok':'no',sub:'젬이 아니라 전직 노드나 아이템으로 생겨요 (예: 캐디건의 걸작 = 표적: 캐디건의 대장간)'})));
+    aUniq.forEach(u=>L.push(it('3u:'+norm(u.n),{grp:'고유 아이템',ko:TR.tx.unique(u.n)||u.n,ic:u.i,st:M&&M.hasItem(u.n,true)?'ok':'no'})));
+    const rest=Object.entries(V.eq).filter(([s])=>!/mainHand|offHand/.test(s)).flatMap(([s,e])=>eqOf(e).map(x=>[s,x])).filter(([,e])=>!e.u);
+    rest.forEach(([s,e])=>L.push(it('3e:'+s,{grp:'레어 장비 (옵션은 가이드 참고)',ko:(SLOTS[s]||s)+' · '+TR.tx.base(e.n),ic:e.i,st:M&&M.hasItem(e.n,false)?'ok':'man',sub:(e.m||[]).slice(0,3).map(m=>TR.tx.mod(m)).join(' · ')})));
+    steps.push({t:'다음 빌드 완성',why:'갈아탄 뒤 맵을 돌면서 채우는 것들이에요.',L}); }
+  // 4단계: 최종 목표 (PoB)
+  if(Bp){ const L=[]; const skillIn=new Set([...aSkSet]); const supIn=new Set([...aSupSet]);
+    const bMainSet=new Set(); Bp.skills.forEach(s=>{ const m=s.g[0]; if(!TR_GRANTED(m)&&!skillIn.has(norm(m))&&!bMainSet.has(norm(m))){ bMainSet.add(norm(m)); const gv=trGiven(m); L.push(it('4g:'+norm(m),{grp:gv?'전직·아이템으로 생기는 스킬':'스킬 젬',ko:trGem(m),st:trGemSt(M,m),sub:s.g.length>1?'보조: '+s.g.slice(1).map(x=>trGem(x)).join(', '):''})); } });
+    const bs=new Map(); Bp.skills.forEach(s=>s.g.slice(1).forEach(u=>{ if(!supIn.has(norm(u))&&!bs.has(norm(u))) bs.set(norm(u),{n:u,on:s.g[0]}); }));
+    [...bs.values()].forEach(u=>L.push(it('4s:'+norm(u.n),{grp:'보조 젬',ko:trGem(u.n),st:trGemSt(M,u.n),sub:`${trGem(u.on)}에${tierOf(u.n,true)?` · 최소 보조젬 ${tierOf(u.n,true)[1]}`:''}`})));
+    const aU=new Set(aUniq.concat(aWeap.filter(w=>w.u)).map(u=>norm(u.n)));
+    Bp.items.filter(x=>x.r==='unique'&&!aU.has(norm(x.n))).forEach(x=>L.push(it('4u:'+norm(x.n),{grp:'고유 아이템',ko:TR.tx.unique(x.n)||x.n,st:M&&M.hasItem(x.n,true)?'ok':'no',sub:(x.slot==='Jewel'?'주얼':SLOT_PB[x.slot]||x.slot)+' · '+TR.tx.base(x.b)})));
+    Bp.items.filter(x=>x.r==='rare'&&/^Weapon/.test(x.slot)).forEach(x=>L.push(it('4w:'+norm(x.b),{grp:'무기 베이스',ko:'레어 '+TR.tx.base(x.b),st:M&&M.hasItem(x.b,false)?'ok':'no',sub:SLOT_PB[x.slot]||x.slot})));
+    if(TV.data&&TV.data.nodes){ Bp.nodes.map(String).filter(id=>TV.data.nodes[id]&&TV.data.nodes[id][2]===2).forEach(id=>L.push(it('4k:'+id,{grp:'키스톤',ko:TV.data.nodes[id][3],st:M&&M.tree.has(id)?'ok':'no'}))); }
+    const aAsc=new Set(V?(((V.tree||{}).ascendancyTree||{}).nodes||[]).map(String):[]);
+    Bp.nodes.map(String).filter(id=>asc.has(id)&&!aAsc.has(id)).forEach(id=>{ const a=asc.get(id); L.push(it('4a:'+id,{grp:'전직 노드',ko:a.n,ic:a.i,st:M&&M.tree.has(id)?'ok':'no'})); });
+    const ord=['스킬 젬','보조 젬','전직·아이템으로 생기는 스킬','무기 베이스','키스톤','전직 노드','고유 아이템']; L.sort((x,y)=>ord.indexOf(x.grp)-ord.indexOf(y.grp));
+    steps.push({t:'최종 목표'+(Bp.level?` (레벨 ${Bp.level} PoB)`:''),why:'다음 빌드에 없는 것만 모았어요. 비싼 고유 아이템은 맨 마지막에.',L}); }
+  return {A,V,Bp,steps}; }
+const SLOT_PB={'Weapon 1':'무기','Weapon 2':'보조 무기','Helmet':'투구','Body Armour':'갑옷','Gloves':'장갑','Boots':'신발','Amulet':'목걸이','Ring 1':'반지','Ring 2':'반지','Belt':'허리띠','Charm 1':'호신부','Charm 2':'호신부','Charm 3':'호신부','Flask 1':'생명력 플라스크','Flask 2':'마나 플라스크'};
+function renderTrans(){ if(!$('#trCard')||!TR) return; const P=tPS(), data=TRD(), A=trDoc(), Bp=data.b, app=canCollect();
+  const vs=A?trVars(A):[], V=A?trVar(A):null;
+  $('#trSrc').innerHTML=`<div class="row"><b>다음 빌드</b>${A?`<a href="${esc(data.a.url||'')}" target="_blank" rel="noopener">${esc(A.name)}</a><span class="src">${esc(A.author||'')} · ${esc(ago(data.a.fetched))} 받음</span>${vs.length>1?`<select id="trVar" aria-label="기준 변형">${vs.map(v=>`<option value="${esc(v.id)}" ${v===V?'selected':''}>${esc(v.title)}</option>`).join('')}</select>`:''}`:'<span class="src">아직 없어요</span>'}</div>
+    ${app?`<div class="row"><input id="trAUrl" type="url" placeholder="mobalytics 빌드 가이드 주소 (…/poe-2/builds/…)" value=""><button class="ghost" id="trAGo">${A?'다시 받기':'받기'}</button></div>`:''}
+    <div class="row"><b>최종 목표</b>${Bp?`<a href="${esc(Bp.url)}" target="_blank" rel="noopener">poe.ninja PoB · 레벨 ${Bp.level} ${esc(TR.tx.cls(Bp.asc||Bp.cls))}</a><span class="src">${esc(ago(Bp.fetched))} 받음</span>`:'<span class="src">아직 없어요 (선택)</span>'}</div>
+    ${app?`<div class="row"><input id="trBUrl" type="url" placeholder="poe.ninja PoB 링크 (https://poe.ninja/poe2/pob/…)" value=""><button class="ghost" id="trBGo">${Bp?'다시 받기':'받기'}</button>${A||Bp?'<button class="ghost" id="trClr">전환 계획 지우기</button>':''}</div>`:(A||Bp?'':'<div class="trnote">PC 웹에서는 받을 수 없어요. 폰 앱의 내 캐릭터 탭에서 주소를 넣어 받으면 Gist로 여기에도 보여요.</div>')}`;
+  const R=trBuild(); if(!R){ $('#trSteps').innerHTML=''; $('#trNext').innerHTML=app?'다음 빌드의 mobalytics 가이드 주소(필수)와 최종 목표 PoB 링크(선택)를 넣고 받기를 누르세요.':''; return; }
+  if(!CH) $('#trNext').innerHTML='내 캐릭터를 먼저 받으면 가진 것과 비교해 줘요.';
+  let next=null; const isOk=i=>i.st==='ok'||!!P.done[i.k];
+  R.steps.some((s,si)=>s.L.some(i=>{ if(!isOk(i)){ next={si,i}; return true; } return false; }));
+  if(CH) $('#trNext').innerHTML=next?`다음 할 일 · <b>${next.si+1}단계 ${esc(R.steps[next.si].t)}</b> — ${esc(next.i.grp)}: ${esc(next.i.ko)}`:'<b>모든 단계 준비 완료!</b>';
+  const ST={ok:'<span class="st ok">✓</span>',tier:'<span class="st tier">단계</span>',no:'<span class="st miss">없음</span>',man:''};
+  $('#trSteps').innerHTML=R.steps.map((s,si)=>{ const d=s.L.filter(isOk).length, full=d===s.L.length; let g='';
+    const open=P.open&&P.open[si]!=null?P.open[si]:(next?next.si===si:si===0);
+    return `<details class="trstep ${full?'done':''}" data-si="${si}" ${open?'open':''}><summary><span class="no">${full?'✓':si+1}</span>${si+1}단계 · ${esc(s.t)}<span class="ep">${d} / ${s.L.length}</span></summary><p class="why">${esc(s.why)}</p>${s.L.map(i=>{ const head=i.grp!==g?`<div class="trgrp">${esc(i.grp)}</div>`:''; g=i.grp; const auto=i.st==='ok', on=auto||!!P.done[i.k];
+      return `${head}<label class="tri ${on?'ok':''} ${next&&next.i===i?'next':''}"><input type="checkbox" data-tk="${esc(i.k)}" ${on?'checked':''} ${auto?'disabled title="내 캐릭터에 있어요"':''}>${trIc(i.ic)}<span class="tx"><b>${esc(i.ko)}</b>${i.sub?`<small>${typeof i.sub==='string'&&i.sub.startsWith('<')?i.sub:esc(i.sub)}</small>`:''}</span>${on&&!auto?'<span class="st ok">체크</span>':ST[i.st]||''}</label>`; }).join('')}</details>`; }).join(''); }
+$('#trCard').addEventListener('change',e=>{ const c=e.target.closest('[data-tk]'); if(c){ const P=tPS(); if(c.checked) P.done[c.dataset.tk]=1; else delete P.done[c.dataset.tk]; savePS(); renderTrans(); return; }
+  if(e.target.id==='trVar'){ tPS().v=e.target.value; savePS(); renderTrans(); } });
+$('#trCard').addEventListener('toggle',e=>{ const d=e.target.closest&&e.target.closest('.trstep'); if(!d) return; const P=tPS(); P.open=P.open||{}; P.open[d.dataset.si]=d.open; lsSet('poe2.my',PS); },true);
+$('#trCard').addEventListener('click',async e=>{ const b=e.target.closest('button'); if(!b) return; const data=TRD();
+  if(b.id==='trClr'){ if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent='전환 계획 지우기'; } },2500); return; } lsSet('poe2.trans',{updated:Date.now()}); if(tok()) syncSoon({'trans.json':{cleared:1,updated:Date.now()}}); tPS().done={}; savePS(); renderTrans(); return; }
+  if(b.id==='trAGo'){ let u=($('#trAUrl').value.trim()||(data.a&&data.a.url)||''); u=u.replace('/ko/poe-2/','/poe-2/');
+    if(!/^https:\/\/mobalytics\.gg\/poe-2\/(builds|profile\/[^/]+\/builds)\//.test(u)){ meMsg('mobalytics.gg/poe-2/builds/… 주소만 받을 수 있어요.'); return; }
+    b.disabled=true; b.textContent='받는 중…'; try{ const r=await scrape(u,'collect/mobalytics.js',{url:u,known:[]},120000); if(!r.builds||!r.builds[0]) throw new Error('가이드를 못 읽었어요');
+      const d=TRD(); d.a={url:u,fetched:new Date().toISOString(),builds:r.builds,icons:r.icons||{}}; const bd=d.a.builds[0]; bd.variants=bd.variants.filter(v=>!/^act\s*\d/i.test(v.title)); bd.variants.forEach(v=>{ delete v.notes; delete v.desc; }); delete bd.rich;
+      const use=new Set(); bd.variants.forEach(v=>{ v.gems.forEach(g=>{ use.add(g.i); g.sup.forEach(u=>use.add(u[1])); }); Object.values(v.eq).forEach(e=>{ if(!e) return; [e,e.set1,e.set2].forEach(x=>x&&x.i&&use.add(x.i)); }); (((v.tree||{}).ascendancyTree||{}).pri||[]).forEach(p=>use.add(p[3])); });
+      d.a.icons=Object.fromEntries(Object.entries(d.a.icons).filter(([k])=>use.has(k))); d.updated=Date.now(); lsSet('poe2.trans',d); if(tok()) syncSoon({'trans.json':d}); meMsg('다음 빌드를 받았어요 ✓'); }
+    catch(err){ meMsg('다음 빌드를 못 받았어요: '+err.message); } renderTrans(); return; }
+  if(b.id==='trBGo'){ const u=($('#trBUrl').value.trim()||(data.b&&data.b.url)||''); const m=u.match(/^https:\/\/poe\.ninja\/poe2\/pob\/(?:raw\/)?([A-Za-z0-9_-]+)/);
+    if(!m){ meMsg('poe.ninja PoB 링크(https://poe.ninja/poe2/pob/…)만 받을 수 있어요.'); return; }
+    b.disabled=true; b.textContent='받는 중…'; try{ const r=await scrape('https://poe.ninja/poe2/pob/'+m[1],'collect/pob.js',{id:m[1],url:'https://poe.ninja/poe2/pob/'+m[1]},90000); const d=TRD(); d.b=r; d.updated=Date.now(); lsSet('poe2.trans',d); if(tok()) syncSoon({'trans.json':d}); meMsg('최종 목표 PoB를 받았어요 ✓'); }
+    catch(err){ meMsg('PoB를 못 받았어요: '+err.message); } renderTrans(); return; } });
+
 const viewOf=()=>({'#meta':'meta','#trade':'trade','#me':'me','#end':'end'})[location.hash]||'guide';
 addEventListener('hashchange',()=>show(viewOf()));
 
@@ -1513,7 +1661,7 @@ function renderMe(){
   $('#meLogin').hidden=!(APP&&APP.canLogin&&APP.canLogin(NINJA+'/'));
   $('#meAcc').value=ME.acc;
   if(!CH){ $('#meTitle').textContent='내 캐릭터'; $('#meSub').textContent=app?'↻ 닌자 새로고침을 누르면 poe.ninja에서 내 캐릭터를 받아 와요.':'아직 받은 캐릭터가 없어요. 폰 앱의 내 캐릭터 탭에서 ↻ 닌자 새로고침을 눌러 주세요.';
-    ['#meStats','#meRes','#meStages','#meKpi','#meTodo','#meSkills','#meTree','#meGear'].forEach(s=>$(s).innerHTML=''); $('#meChar').innerHTML=''; return; }
+    ['#meStats','#meRes','#meStages','#meKpi','#meTodo','#meSkills','#meTree','#meGear'].forEach(s=>$(s).innerHTML=''); $('#meChar').innerHTML=''; try{ renderTrans(); }catch(e){} return; }
   const C=CH, st=C.stats||{};
   $('#meTitle').textContent=`${C.name}`;
   const upd=Date.parse(C.updated), old=Date.now()-upd>6*3600e3;
@@ -1560,6 +1708,7 @@ function renderMe(){
       ${myMods?`<details><summary>내 장비 옵션</summary>${myMods}</details>`:''}</div>`; }).join('');
   $('#meSrc').innerHTML=`출처: <a href="${NINJA}/ko/poe2/profile/${encodeURIComponent(C.acc)}" target="_blank" rel="noopener">poe.ninja 프로필</a> · 비교 기준: ${esc(stages()[si].b.nameKo||stages()[si].b.name)} ${esc(stages()[si].v.title)}`;
   if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{ if($('#v-me').style.display==='block') renderMe(); }).catch(()=>{}); }
+  try{ renderTrans(); }catch(e){ console.error('빌드 전환',e); }
 }
 $('#meStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ms]'); if(!b) return; const i=+b.dataset.ms; ME.stage=i===autoStage(CH?CH.level:1)?null:i; meSave(); renderMe(); });
 $('#meAct').addEventListener('change',e=>{ const v=e.target.value; ME.act=v===autoAct(CH?CH.level:1)?null:v; meSave(); renderMe(); });
@@ -1810,7 +1959,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{}}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
@@ -1995,6 +2144,7 @@ async function syncPull(){
   const F=await gistAll(); if(!F) return false; let changed=false;
   const st=await fileJson(F['state.json']);
   if(st&&st.updated>(PS.updated||0)){ Object.assign(PS,st.ps,{updated:st.updated}); lsSet('poe2.my',PS); Object.assign(ME,st.me||{}); lsSet('poe2app.me',ME); Object.assign(TS,st.trade||{}); lsSet('poe2app.trade',TS); changed=true; }
+  const tj=await fileJson(F['trans.json']); if(tj&&(tj.updated||0)>((lsGet('poe2.trans',null)||{}).updated||0)){ lsSet('poe2.trans',tj.cleared?{}:tj); changed=true; }
   const ag=await fileJson(F['atlas-guide.json']); if(ag&&ag.fetched&&(!lsGet('poe2.atlasGuide',null)||Date.parse(ag.fetched)>Date.parse(lsGet('poe2.atlasGuide',{}).fetched||0))){ lsSet('poe2.atlasGuide',ag); AT.guide=ag; }
   const c=await fileJson(F['catalog.json']); if(c&&(!CAT||Date.parse(c.fetched)>Date.parse(CAT.fetched))){ CAT=c; lsSet('poe2.cat',CAT); }
   const ch=await fileJson(F['char.json']); if(ch&&(!CH||Date.parse(ch.fetched)>Date.parse(CH.fetched))){ CH=ch; lsSet('poe2app.char',ch); changed=true; }
@@ -2004,7 +2154,7 @@ async function syncPull(){
   return true;
 }
 // 처음 켤 때: 이 기기에 있는 걸 전부 올림
-async function syncPushAll(){ const files={'state.json':stateObj()}; if(CAT) files['catalog.json']=CAT; if(CH) files['char.json']=CH; { const ag=lsGet('poe2.atlasGuide',null); if(ag) files['atlas-guide.json']=ag; }
+async function syncPushAll(){ const files={'state.json':stateObj()}; if(CAT) files['catalog.json']=CAT; if(CH) files['char.json']=CH; { const ag=lsGet('poe2.atlasGuide',null); if(ag) files['atlas-guide.json']=ag; const tj=lsGet('poe2.trans',null); if(tj&&tj.updated) files['trans.json']=tj; }
   for(const id of new Set([PS.cur,...PS.fav])){ const r=id===BID?RAW:localBuild(id); if(r&&id!==LEGACY||r&&localBuild(id)) files['build-'+id+'.json']=r; }
   syncSoon(files); await new Promise(r=>setTimeout(r,2600)); await flushSync(); }
 async function syncNow(fromMe){ if(!tok()){ (fromMe?meMsg:msg)('⚙에서 GitHub 토큰을 넣으면 폰과 PC가 같은 데이터를 봐요.'); return; }
