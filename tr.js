@@ -26,7 +26,7 @@
     const manual = DICT.manual.map(([r, k]) => [new RegExp(r), k]);
     // 공식 거래소 스탯 목록(영어·한국어 같은 id 짝, 앱이 받아 둠 → DICT.trade). poe.ninja 사전(pats)·수동 표에 없을 때만 씀
     const NUM = '([+-]?\\d+(?:\\.\\d+)?)';
-    const trade = (DICT.trade || []).map(([en, ko]) => {
+    const trade = [...(DICT.ee || []), ...(DICT.trade || [])].map(([en, ko]) => {
       const e = en.replace(/\s*\((Local|Global)\)$/, ''), k = ko.replace(/\s*\((특정|일반)\)$/, '');
       const rx = reEsc(e).replace(/\\\+#|#/g, NUM);
       return { re: new RegExp('^' + rx + '$', 'i'), ko: k, n: (e.match(/#/g) || []).length };
@@ -42,7 +42,9 @@
     };
     const gemLow = new Map(Object.entries(DICT.gems).map(([k, v]) => [k.toLowerCase(), v]));
     const miss = new Set();
-    const tmod = line => {
+    const tmod = line0 => {
+      const line = String(line0).replace(/[\u2018\u2019]/g, "'").trim();
+      if (line.includes('\n')) { const w = tradeOne(line.replace(/\n\s+/g, '\n')); return w || line.split('\n').map(tmod).join('\n'); }
       for (const p of pats) {
         const m = line.match(p.re);
         if (!m) continue;
@@ -62,7 +64,7 @@
     const magicBase = n => { if (!n) return null; baseKeys = baseKeys || Object.keys(DICT.bases).sort((a, b) => b.length - a.length); const k = baseKeys.find(b => b.length > 3 && (' ' + n + ' ').includes(' ' + b + ' ')); return k ? DICT.bases[k] : null; };
     const titem = it => {
       if (!it) return it;
-      const n = it.n; it.en = n;
+      const n = String(it.n || '').replace(/[\u2018\u2019]/g, "'"); it.en = it.n;
       it.n = (it.u ? DICT.uniques[n] : null) || DICT.bases[n] || DICT.uniques[n] || magicBase(n) || (miss.add('아이템:' + n), n);
       it.m = it.m.map(m => (m.startsWith('!') ? '!' : '') + tmod(m.replace(/^!/, '')));
       return it;
@@ -108,7 +110,7 @@
     const tx = {
       gem: n => DICT.gems[n] || DICT.gs[n] || gemLow.get(String(n).toLowerCase()) || n,
       mod: tmod,
-      item: n => DICT.uniques[n] || DICT.bases[n] || magicBase(n) || n,
+      item: n0 => { const n = String(n0).replace(/[\u2018\u2019]/g, "'"); return DICT.uniques[n] || DICT.bases[n] || magicBase(n) || n0; },
       base: n => DICT.bases[n] || n,
       unique: n => DICT.uniques[n] || null,
       node: n => DICT.nodes[n] || n,

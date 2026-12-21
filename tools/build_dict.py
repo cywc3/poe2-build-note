@@ -40,10 +40,17 @@ MANUAL = [
  [r'^Leeches ([\d.]+)% of Physical Damage as Life$', '물리 피해의 $1%를 생명력으로 흡수'],
  [r'^Recover (\d+) Life when Used$', '사용 시 생명력 $1 회복'],
  # poe2db 한국어판 고유 아이템 페이지 표기 (거래소 목록에 없는 문장)
+ [r'^(\d+)% increased Armour, Evasion and Energy Shield$', '방어도, 회피, 에너지 보호막 $1% 증가'],
+ [r'^Has (\d+) Charm Slots?$', '호신부 슬롯 $1개'],
  [r'^Projectile Attacks Chain an additional time$', '투사체 공격 시 1회 추가 연쇄'],
  [r'^Hits with this Weapon Impale (\d+) times$', '이 무기로 명중 시 꿰뚫기 $1회 유발'],
 ]
-out = {'gems': ko['gems'], 'gs': ko['grantedSkills'], 'bases': ko['bases'], 'uniques': ko['uniques'], 'nodes': ko['nodes'],
+# Exiled Exchange 2 영어·한국어 옵션 문장(tools/build_ee2.py) — poe.ninja 사전·수동 표에 없을 때 씀. 아이템 이름도 빠진 것만 채움
+EE = json.load(open('tools/raw/ee2_ko.json', encoding='utf-8'))
+for k in ('uniques', 'bases'):
+    for en, kv in EE[k].items(): ko[k].setdefault(en, kv)
+ee = sorted(EE['stats'], key=lambda p: -len(p[0]))
+out = {'ee': ee, 'gems': ko['gems'], 'gs': ko['grantedSkills'], 'bases': ko['bases'], 'uniques': ko['uniques'], 'nodes': ko['nodes'],
        'asc': {**ko['ascendancies'], **ko['classes']}, 'pats': pats, 'manual': MANUAL}
 json.dump(out, open('dict.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('pats', len(pats))
