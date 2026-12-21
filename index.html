@@ -812,14 +812,19 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="tokSave" style="color:var(--gold);border-color:var(--gold)">저장하고 확인</button><button class="ghost" id="syncNow">지금 동기화</button><button class="ghost" id="tokDel">토큰 지우기</button><button class="ghost" id="setClose" style="margin-left:auto">닫기</button></div>
 </dialog>
 <style>
-#pickDlg{max-width:640px;max-height:min(86vh,900px);display:none;flex-direction:column}
+#pickDlg{max-width:640px;max-height:min(94dvh,1000px);display:none;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+#pickDlg .pkHd{position:sticky;top:-1px;z-index:2;display:flex;align-items:center;gap:8px;background:var(--panel);margin:-2px 0 0;padding:4px 0 6px}
+#pickDlg .pkHd h2{flex:1;margin:0}
+#pickDlg .pkX{border:1px solid var(--line);background:none;color:var(--mute);border-radius:10px;min-width:44px;min-height:40px;font-size:15px;cursor:pointer}
+#pickDlg .pkHelp summary{cursor:pointer;color:var(--mute);font-size:13px}
+@media (max-width:700px){ #pickDlg{max-height:96dvh;width:calc(100vw - 16px);padding:12px} .pkF{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} .pkF button{flex:0 0 auto} }
 #pickDlg[open]{display:flex}
 .pkTop{display:grid;gap:8px;margin:10px 0}
 .pkTop input{font:16px "Noto Sans KR",sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .pkF{display:flex;gap:6px;flex-wrap:wrap}
 .pkF button{border:1px solid var(--line);background:none;border-radius:20px;padding:4px 12px;min-height:38px;cursor:pointer;color:var(--mute);font-size:13px}
 .pkF button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-#buildList{overflow:auto;display:grid;gap:6px;margin:0;padding-right:2px}
+#buildList{overflow:visible;display:grid;gap:6px;margin:0;padding-right:2px}
 .pkAsc{font-size:13px;color:var(--gold);margin:10px 0 2px;font-weight:700}
 .pk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
 .pk .bo{margin:0}
@@ -832,8 +837,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .pk .vb{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:0 5px;margin-left:4px}
 </style>
 <dialog id="pickDlg">
-  <h2 style="color:var(--gold);font-size:22px">빌드 선택</h2>
-  <p class="hint" style="color:var(--mute);font-size:14px;margin:6px 0 0">직업을 누르면 mobalytics 소개 빌드를 <b style="color:var(--ink)">전직 + 주 스킬</b>로 묶어 좋아요 순 10위까지 보여줘요. 묶음마다 좋아요가 가장 많은 스타터·엔드게임 가이드를 써요. ★는 내 빌드(매일 자동 갱신).</p>
+  <div class="pkHd"><h2 style="color:var(--gold);font-size:22px">빌드 선택</h2><button class="pkX" id="pickX" aria-label="닫기">✕</button></div>
+  <details class="pkHelp"><summary>이 창 설명</summary><p class="hint" style="color:var(--mute);font-size:14px;margin:6px 0 0">직업을 누르면 mobalytics 소개 빌드를 <b style="color:var(--ink)">전직 + 주 스킬</b>로 묶어 좋아요 순 10위까지 보여줘요. 묶음마다 좋아요가 가장 많은 스타터·엔드게임 가이드를 써요. ★는 내 빌드(매일 자동 갱신).</p></details>
   <div class="pkTop"><input id="pkQ" type="search" placeholder="전직·스킬·가이드 이름 찾기" aria-label="빌드 찾기">
     <div class="pkF" id="pkF"><button data-pf="mine">★ 내 빌드</button><span id="pkCls" style="display:contents"></span><button data-pf="all">전체</button><button id="pkCat" hidden>↻ 목록 다시 받기</button></div>
     <div id="pkMsg" style="font-size:13px;color:var(--mute)"></div></div>
@@ -2308,7 +2313,7 @@ function renderPicker(){
     return head+`<div class="pk"><button class="bo" data-pick="${esc(g.id)}" aria-pressed="${cur}"><span>${ranked?`<span class="rk">${i+1}</span>`:''}<b>${esc(x.asc)} · ${esc(x.sk)}</b>${ranked&&g.share?` <small style="display:inline;color:var(--mute)">시즌 ${g.share}%</small>`:''}${has?' <span class="has">받아 둠</span>':''}<small>${docs}${g.docs.length>3?` 외 ${g.docs.length-3}개`:''}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>`; }).join('')||'<p class="empty">맞는 빌드가 없어요</p>';
 }
 $('#pickBtn').onclick=()=>{ $('#pkQ').value=''; renderPicker(); try{ renderLinkBox(); }catch(e){ console.error(e); } $('#pickDlg').showModal(); };
-$('#pickClose').onclick=()=>$('#pickDlg').close();
+$('#pickClose').onclick=$('#pickX').onclick=()=>$('#pickDlg').close();
 $('#pkQ').addEventListener('input',renderPicker);
 $('#pkF').addEventListener('click',async e=>{ const f=e.target.closest('[data-pf]'); if(f){ pkFilter=f.dataset.pf; renderPicker(); return; }
   if(e.target.closest('#pkCat')){ try{ $('#pkCat').disabled=true; await collectCatalog(); msg('빌드 목록을 새로 받았어요'); }catch(err){ $('#pkMsg').textContent='목록을 받지 못했어요: '+err.message; } finally{ $('#pkCat').disabled=false; renderPicker(); } } });
