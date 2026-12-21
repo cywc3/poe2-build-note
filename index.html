@@ -2016,8 +2016,14 @@ function keepBuild(raw){ if(lsSet(bKey(raw.id),raw)) return;
 async function siteRaw(){ return fixLegacy(await (await fetch('data.json?'+Date.now(),{cache:'no-store'})).json()); }
 
 function lFillIcons(raw){ if(!raw||!raw.link) return; raw.builds.forEach(b=>b.variants.forEach(v=>v.gems.forEach(g=>{ if(!ic(g.i)&&!ic(g.si)) g.i=gIcon(g.n); g.sup.forEach(u=>{ if(!ic(u[1])) u[1]=gIcon(u[2]||gname(u[0])); }); }))); }
+// 예전에 유틸 스킬(연막 등)이 주 스킬로 잡힌 링크 빌드 바로잡기 (한 번)
+function lFixMain(raw){ if(!raw||!raw.link||raw.mainFixed) return; raw.mainFixed=1; const v=raw.builds[0].variants[0]; if(!v||!L_UTIL.test(raw.skill[1])) return;
+  const n=lMain(v,null); if(!n||n===raw.skill[1]) return; const B0=raw.builds[0], old=raw.skill[1];
+  if(B0.name===`${TR.tx.cls(raw.ascName)} · ${TR.tx.gem(old)} (링크)`) B0.name=`${TR.tx.cls(raw.ascName)} · ${TR.tx.gem(n)} (링크)`;
+  raw.skill=[lSlug(n),n]; raw.meta=null; lSave(raw);
+  if(canCollect()) lMeta(raw).then(m=>{ if(!m) return; raw.meta=m; lSave(raw); if(RAW&&RAW.id===raw.id) applyRaw(raw); }); }
 function applyRaw(raw){
-  lFillIcons(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
+  lFillIcons(raw); lFixMain(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
   $('#pickName').textContent=`${D.myClass} · ${D.skillKo}`;
   renderGuide(); renderMeta(); whenBar(); renderLinkChg(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
@@ -2163,7 +2169,11 @@ function lVariant(src,o,IX){
   const lvl=isP?o.level:o.level, ascName=isP?o.asc:o.cls;
   return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,fetched:new Date().toISOString()}}; }
 // 주 스킬: PoB는 PoB가 정한 주 스킬, 캐릭터는 보조 젬이 가장 많은 스킬(전직·아이템 스킬 빼고)
-function lMain(v,hint){ if(hint) return hint; const c=v.gems.filter(g=>!trGiven(g.n,g.i)&&!/^(Shroud|Blasphemy|Despair|Grim Bargain)$/.test(g.n)); return (c.sort((a,b)=>b.sup.length-a.sup.length)[0]||v.gems[0]||{n:''}).n; }
+const L_UTIL=/^(Shroud|Blasphemy|Despair|Grim Bargain|Ravenous Swarm|Eclipse|Ghost Dance|Wind Dancer|Scrap Collector|Herald of .*|Withering Presence|Purity of .*|Archmage|Elemental Conflux|Trinity|Cast on .*|Charge Regulation|Blink|Escape Shot|Dash)$/;
+// 주 스킬 = 보조 젬이 가장 많은 공격·주문 스킬 (유틸·정신·이동 스킬 제외). PoB가 정한 주 스킬은 같은 개수일 때만 우선
+function lMainCands(v){ return v.gems.filter(g=>!trGiven(g.n,g.i)&&!L_UTIL.test(g.n)&&(tierOf(g.n,false)||[])[0]!=='정신젬'); }
+function lMain(v,hint){ const c=lMainCands(v).slice().sort((a,b)=>b.sup.length-a.sup.length); if(!c.length) return hint||(v.gems[0]||{n:''}).n;
+  const top=c[0].sup.length, h=hint&&c.find(g=>g.n===hint&&g.sup.length===top); return h?h.n:c[0].n; }
 async function lFetch(src){ await ascLoad();
   if(src.type==='pob') return scrape(src.url,'collect/pob.js',{id:src.id,url:src.url},90000);
   const c=await scrape(NINJA+'/poe2/profile/'+encodeURIComponent(src.acc),'collect/char.js',{acc:src.acc,name:src.name},90000);
@@ -2233,6 +2243,7 @@ function renderLinkBox(){ if(!$('#lkBox')||!TR) return; const app=canCollect(), 
   $('#lkGo').disabled=!app; $('#lkTopGo').hidden=!app; $('#lkAddWrap').hidden=!isL; if(!isL) $('#lkAddTo').checked=false;
   if(!app&&!$('#lkMsg').textContent) lkMsg('링크 받기는 폰 앱에서만 돼요. 앱에서 추가하면 Gist로 PC에도 보여요.');
   $('#lkManage').innerHTML=isL?`<div class="lkm"><div class="lkrow"><b style="color:var(--gold)">지금 링크 빌드</b><input id="lkName" type="text" value="${esc(RAW.builds[0].name)}" aria-label="빌드 이름"><button class="ghost" id="lkRen">이름 저장</button></div>
+    <div class="lkrow"><b style="color:var(--gold)">주 스킬</b><select id="lkMain" aria-label="주 스킬">${[...new Set(RAW.builds[0].variants.flatMap(v=>v.gems.filter(g=>!trGiven(g.n,g.i)).map(g=>g.n)))].map(n=>`<option value="${esc(n)}" ${n===RAW.skill[1]?'selected':''}>${esc(TR.tx.gem(n))}</option>`).join('')}</select><button class="ghost" id="lkMainGo">바꾸기</button></div>
     ${RAW.builds[0].variants.map((v,i)=>`<div class="s"><span><b>${i+1}. ${esc(v.title)}</b><br><small>${v.src&&v.src.type==='char'?`캐릭터 · ${esc(v.src.acc)} / ${esc(v.src.name)} · 넣었을 때 고정, 매일 바뀜 확인${v.pending?' · <b style="color:var(--gold)">바뀐 것 있음</b>':''}`:'PoB · 고정'} · ${esc(fmtT(Date.parse(v.fetched||RAW.builds[0].fetched)))} 기준</small></span><button class="ghost" data-lkup="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="ghost" data-lkdel="${i}">구간 빼기</button></div>`).join('')}
     <div class="lkrow">${app?'<button class="ghost" id="lkRef">↻ 지금 다시 받기</button>':''}<button class="ghost" id="lkDelB">이 링크 빌드 지우기</button></div></div>`:'';
   // 상위권: 시즌 집계의 전직·주 스킬 목록
@@ -2256,6 +2267,11 @@ $('#lkBox').addEventListener('click',async e=>{ const b=e.target.closest('button
     catch(err){ lkMsg('목록을 못 받았어요: '+err.message,true); } finally{ b.disabled=false; } return; }
   if(!RAW||!RAW.link) return;
   if(b.id==='lkRen'){ const n=$('#lkName').value.trim(); if(!n) return; RAW.builds[0].name=n; lSave(RAW); applyRaw(RAW); renderPicker(); lkMsg('이름을 바꿨어요 ✓'); return; }
+  if(b.id==='lkMainGo'){ const n=$('#lkMain').value; if(!n||n===RAW.skill[1]) return; const old=RAW.skill[1], B0=RAW.builds[0];
+    if(B0.name===`${TR.tx.cls(RAW.ascName)} · ${TR.tx.gem(old)} (링크)`) B0.name=`${TR.tx.cls(RAW.ascName)} · ${TR.tx.gem(n)} (링크)`;
+    RAW.skill=[lSlug(n),n]; RAW.meta=null; lSave(RAW); applyRaw(RAW); renderPicker(); renderLinkBox();
+    if(canCollect()){ b.disabled=true; lkMsg('주 스킬을 바꿨어요 ✓ 이 스킬 시즌 메타 받는 중…'); try{ RAW.meta=await lMeta(RAW); lSave(RAW); applyRaw(RAW); lkMsg('주 스킬을 바꾸고 메타도 새로 받았어요 ✓'); }catch(err){ lkMsg('메타를 못 받았어요: '+err.message,true); } finally{ b.disabled=false; } }
+    else lkMsg('주 스킬을 바꿨어요 ✓ 메타는 앱에서 다시 받아야 해요'); return; }
   if(b.id==='lkRef'){ await refreshBuild(BID,false); renderLinkBox(); return; }
   if(b.dataset.lkup){ const i=+b.dataset.lkup, V=RAW.builds[0].variants; [V[i-1],V[i]]=[V[i],V[i-1]]; lSave(RAW); applyRaw(RAW); renderLinkBox(); return; }
   if(b.dataset.lkdel||b.id==='lkDelB'){ if(!b.dataset.arm){ b.dataset.arm=1; const t=b.textContent; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent=t; } },2500); return; }
