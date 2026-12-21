@@ -127,6 +127,7 @@ header{background:linear-gradient(180deg,#24180f,#100d0b);border-bottom:1px soli
     <div>
       <h1 id="gTitle">불러오는 중…</h1>
       <div class="sub" id="gSub"></div>
+      <div id="lkChg" role="status"></div>
     </div>
     <div class="stages" id="stages" role="group" aria-label="레벨 구간"></div>
     <div class="meter"><span>장착 현황 <b id="ownTxt">0 / 0</b></span><div class="track"><div class="fill" id="ownFill"></div></div><button class="ghost" id="resetBtn">이 구간 초기화</button></div>
@@ -657,6 +658,26 @@ details.on>.onote{margin-top:8px}
 .elist b{color:var(--ink)}
 .elist small{color:var(--mute);display:block;font-size:13px}
 .esrc{font-size:13px;color:var(--mute);display:grid;gap:4px;margin-top:6px}
+.lk{border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:10px 0;background:var(--bg)}
+.lk>summary{cursor:pointer;font-weight:700;color:var(--gold);min-height:40px;display:flex;align-items:center;gap:8px}
+.lk>summary small{color:var(--mute);font-weight:400}
+.lkrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.lkrow input[type=url],.lkrow input[type=text]{flex:1;min-width:180px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 10px}
+.lkrow select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;max-width:48%}
+.lkchk{display:flex;gap:6px;align-items:center;font-size:14px;flex:1}.lkchk input{width:18px;height:18px;accent-color:var(--gold)}
+.lkmsg{font-size:13px;color:var(--mute);white-space:pre-line}.lkmsg:empty{display:none}.lkmsg.err{color:#ff9d8a}
+.lktop{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:14px}
+.lktop>b{color:var(--gold)}
+.lkc{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:5px 0}
+.lkc .tx{flex:1;min-width:0;font-size:13.5px}.lkc .tx b{font-size:14.5px}.lkc .tx small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkc button{flex:none}
+.lkm{border:1px solid var(--gold);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;background:rgba(212,167,82,.06)}
+.lkm .s{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)}
+.lkm .s:first-of-type{border-top:0}
+.lkm .s span{flex:1;min-width:160px}.lkm .s small{color:var(--mute)}
+#lkChg{border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px;background:rgba(212,167,82,.08);font-size:14px}
+#lkChg:empty{display:none}#lkChg b{color:var(--gold)}#lkChg ul{margin:6px 0;padding-left:18px;line-height:1.6}
+.followBtn{font-size:12px;padding:2px 8px;min-height:28px;margin-left:6px}
 .trsrc{display:grid;gap:8px;font-size:14px}
 .trsrc .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .trsrc .row b{color:var(--gold);min-width:74px}
@@ -815,6 +836,20 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="pkTop"><input id="pkQ" type="search" placeholder="전직·스킬·가이드 이름 찾기" aria-label="빌드 찾기">
     <div class="pkF" id="pkF"><button data-pf="mine">★ 내 빌드</button><span id="pkCls" style="display:contents"></span><button data-pf="all">전체</button><button id="pkCat" hidden>↻ 목록 다시 받기</button></div>
     <div id="pkMsg" style="font-size:13px;color:var(--mute)"></div></div>
+  <details class="lk" id="lkBox">
+    <summary>🔗 링크로 빌드 추가 · 따라가기 <small>PoB · poe.ninja 캐릭터</small></summary>
+    <p class="hint" style="margin:6px 0">poe.ninja <b>PoB 링크</b>(…/poe2/pob/…)나 <b>캐릭터 링크</b>(…/poe2/profile/계정/…/character/이름, …/builds/…/character/계정/이름)를 넣으면 내 빌드(★)로 만들어요. 링크 하나가 구간 하나예요. 캐릭터 링크는 앱을 열 때 하루 한 번 새로 받아서 바뀐 젬·장비를 알려줘요.</p>
+    <div class="lkrow"><input id="lkUrl" type="url" placeholder="https://poe.ninja/poe2/pob/… 또는 …/character/…" aria-label="링크"><input id="lkTitle" type="text" placeholder="구간 이름 (선택, 예: 마법사의 피 전)" aria-label="구간 이름"></div>
+    <div class="lkrow"><label class="lkchk" id="lkAddWrap"><input type="checkbox" id="lkAddTo"> 지금 링크 빌드에 구간으로 추가</label><button class="ghost" id="lkGo">추가</button></div>
+    <div id="lkMsg" class="lkmsg" role="status"></div>
+    <div id="lkManage"></div>
+    <div class="lktop">
+      <b>상위권 캐릭터에서 고르기</b>
+      <div class="lkrow"><select id="lkCls" aria-label="전직"></select><select id="lkSk" aria-label="주 스킬"></select><button class="ghost" id="lkTopGo">목록 받기</button></div>
+      <div id="lkTop"></div>
+    </div>
+  </details>
+
   <div class="bl" id="buildList"></div>
   <button class="ghost" id="pickClose" style="margin-top:10px">닫기</button>
 </dialog>
@@ -904,7 +939,9 @@ function moveMap(where){ const slot=$(where==='me'?'#meMapSlot':'#mapSlotGuide')
 function renderGuide(){
   const S=stages(); if(!S.length) return; const s=S[stage], v=s.v, prev=stage>0?S[stage-1].v:null;
   $('#gTitle').textContent=s.b.nameKo||s.b.name;
-  $('#gSub').innerHTML=`${esc(s.b.author)} · 즐겨찾기 ${Number(s.b.fav).toLocaleString()} · ${esc(s.kind)} 가이드 · ${new Date(s.b.updated).toLocaleDateString('ko-KR')} 업데이트 · <a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">mobalytics에서 보기 ↗</a>`;
+  if(RAW&&RAW.link){ const src=(rawVariant(stage)||{}).src||{}; const u=src.type==='pob'?src.url:src.type==='char'?`https://poe.ninja/ko/poe2/profile/${encodeURIComponent(src.acc)}/character/${encodeURIComponent(src.name)}`:s.b.url;
+    $('#gSub').innerHTML=`링크 빌드 · 구간 ${S.length}개 · 이 구간: ${src.type==='char'?`캐릭터 ${esc(src.acc)} / ${esc(src.name)} (매일 갱신)`:'PoB (고정)'} · <a href="${esc(u)}" target="_blank" rel="noopener">poe.ninja에서 보기 ↗</a>`; }
+  else $('#gSub').innerHTML=`${esc(s.b.author)} · 즐겨찾기 ${Number(s.b.fav).toLocaleString()} · ${esc(s.kind)} 가이드 · ${new Date(s.b.updated).toLocaleDateString('ko-KR')} 업데이트 · <a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">mobalytics에서 보기 ↗</a>`;
   const prevSkills=new Set(prev?prev.gems.map(g=>g.slug):[]), prevSup=new Set(prev?prev.gems.flatMap(g=>g.sup.map(u=>g.slug+'|'+u[0])):[]);
   $('#skills').innerHTML=v.gems.map(g=>{
     const on=owned[kSkill(g.slug)];
@@ -930,7 +967,7 @@ function renderGuide(){
   $('#tree').innerHTML=`<div class="pts"><div><b>${main.nodes.length}</b>메인 트리</div>${s1?`<div><b>${s1}</b>무기 I 세트</div>`:''}${s2?`<div><b>${s2}</b>무기 II 세트</div>`:''}${s3?`<div><b>${s3}</b>무기 III 세트</div>`:''}<div><b>${(asc.nodes||[]).length}</b>전직 포인트</div></div>
    ${asc.pri.length?`<div><div class="sl" style="font-size:13px;color:var(--mute);margin-bottom:6px">전직 노드 순서</div><div class="asc">${asc.pri.map(p=>`<div>${img(p[3],p[1])}${esc(p[1])}</div>`).join('')}</div></div>`:''}
    <div><div style="font-size:13px;color:var(--mute);margin-bottom:6px">주요 노드 우선순위 (${notables.length})</div><div class="nts">${notables.map(p=>`<div class="nt ${prev&&!prevPri.has(p[0])?'new':''}" data-node="${p[0]}" role="button" tabindex="0">${img(p[3],p[1])}<span>${esc(p[1])}</span></div>`).join('')}</div></div>
-   <div class="links"><a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">가이드 원문 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}?class=Infiltrator&weaponmode=Trap" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
+   <div class="links"><a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">가이드 원문 (mobalytics) ↗</a><a href="https://poe.ninja/ko/poe2/builds/${esc((D.meta&&D.meta.leagueUrl)||'')}?class=${encodeURIComponent(RAW.ascNinja||'Infiltrator')}" target="_blank" rel="noopener">상위권 트리 히트맵 (poe.ninja) ↗</a></div>`;
   renderMeter();
   if(mapHome()==='guide') treeSet(guideTreeOf(stage),CH?CH.tree:null);
 }
@@ -1259,6 +1296,7 @@ let topFilter='all', topPage=0; const PER=10;
 function bars(el,rows,opt={}){ const max=Math.max(...rows.map(r=>r[1]),1); $(el).innerHTML=rows.map(r=>`<div class="br ${opt.me&&opt.me(r[0])?'me':''} ${opt.has&&opt.has(r[0])?'hasit':''}"><span class="lb" title="${esc(r[0])}">${esc(r[0])}</span><div class="tk"><div class="fl" style="width:${r[1]*100/max}%"></div></div><span class="v">${r[1]}%</span></div>`).join(''); }
 function guideNames(){ const eg=egVar(); const s=new Set(); eg.gems.forEach(g=>{s.add(norm(g.n)); g.sup.forEach(u=>s.add(norm(sn(u))));}); return s; }
 function renderMeta(){
+  if(!D.meta||!D.meta.trap||!D.meta.all){ $('#mTitle').textContent='이 빌드는 시즌 메타가 아직 없어요'; $('#mSub').textContent=canCollect()?'상단 ↻ 새로고침을 누르면 poe.ninja에서 받아 와요.':'폰 앱에서 받으면 Gist로 여기에도 보여요.'; $('#kpis').innerHTML=''; return; }
   const M=D.meta, T=M.trap, all=M.all;
   const cls=all.dims.class.filter(c=>c[1]>0); const MY=M.myClass||'인필트레이터'; const rank=cls.findIndex(c=>c[0]===MY)+1; const me=cls.find(c=>c[0]===MY);
   $('#mTitle').textContent=`${MY}, 이번 시즌 ${rank}위 — ${me?me[1]:'?'}%`;
@@ -1290,11 +1328,12 @@ function renderMeta(){
   $('#srcLine').innerHTML=`출처: 빌드 — <a href="https://mobalytics.gg/poe-2/builds" target="_blank" rel="noopener">mobalytics.gg</a>, 메타 — <a href="https://poe.ninja/ko/poe2/builds/${esc(M.leagueUrl)}" target="_blank" rel="noopener">poe.ninja</a>. 데이터 기준 시각은 맨 위에 있어요.`;
 }
 function renderTop(){
+  if(!D.meta||!D.meta.trap) return;
   const T=D.meta.trap, G=guideNames(); document.querySelectorAll('#topFlt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===topFilter));
   const all=T.chars.filter(c=>topFilter==='all'||c.sk.includes(topFilter)); const pages=Math.max(1,Math.ceil(all.length/PER)); if(topPage>=pages) topPage=pages-1;
   const rows=all.slice(topPage*PER,topPage*PER+PER);
   $('#topPager').innerHTML=pages>1?`<button data-p="${topPage-1}" ${topPage===0?'disabled':''} aria-label="이전 페이지">‹</button>`+Array.from({length:pages},(_,i)=>`<button data-p="${i}" aria-current="${i===topPage}">${i*PER+1}–${Math.min(all.length,i*PER+PER)}</button>`).join('')+`<button data-p="${topPage+1}" ${topPage>=pages-1?'disabled':''} aria-label="다음 페이지">›</button>`:'';
-  $('#topTbl tbody').innerHTML=rows.map(c=>`<tr><td><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}/character/${encodeURIComponent(c.a)}/${encodeURIComponent(c.n)}" target="_blank" rel="noopener">${esc(c.n)}</a></td><td class="n">${c.l}</td><td class="n">${Number(c.life).toLocaleString()}</td><td class="n">${Number(c.es).toLocaleString()}</td><td class="n">${esc(c.ehp)}</td><td><div class="chips">${c.sk.filter(Boolean).map(s=>`<span class="chip ${G.has(norm(s))?'in':''}">${esc(s)}</span>`).join('')}</div></td></tr>`).join('');
+  $('#topTbl tbody').innerHTML=rows.map(c=>`<tr><td><a href="https://poe.ninja/ko/poe2/builds/${esc(D.meta.leagueUrl)}/character/${encodeURIComponent(c.a)}/${encodeURIComponent(c.n)}" target="_blank" rel="noopener">${esc(c.n)}</a>${canCollect()?`<button class="ghost followBtn" data-fa="${esc(c.a)}" data-fn="${esc(c.n)}">따라가기</button>`:''}</td><td class="n">${c.l}</td><td class="n">${Number(c.life).toLocaleString()}</td><td class="n">${Number(c.es).toLocaleString()}</td><td class="n">${esc(c.ehp)}</td><td><div class="chips">${c.sk.filter(Boolean).map(s=>`<span class="chip ${G.has(norm(s))?'in':''}">${esc(s)}</span>`).join('')}</div></td></tr>`).join('');
 }
 
 // 직업마다 이름·효과가 바뀌는 시작 지역 노드: tree.json 6번째 칸 { 직업: [이름, 효과] } 에서 이 빌드 직업 것을 씀
@@ -1941,12 +1980,12 @@ let RAW=null, TR=null, DICTJ=null, collecting=false, CAT=null, BID=null;
 const SCR={};
 const LEGACY='infiltrator--shrapnel-trap';            // 저장소의 예시 데이터(data.json) 빌드
 const DAY=20*3600e3;
-const ts=raw=>({guide:Math.min(...raw.builds.map(b=>Date.parse(b.fetched||b.updated)||0)), meta:Date.parse(raw.meta.fetched)||0});
+const ts=raw=>({guide:Math.min(...raw.builds.map(b=>Date.parse(b.fetched||b.updated)||0)), meta:raw.meta?Date.parse(raw.meta.fetched)||0:(raw.link?Infinity:0)});
 const newest=raw=>{ const t=ts(raw); return Math.max(t.guide,t.meta); };
 const oldest=raw=>{ const t=ts(raw); return Math.min(t.guide,t.meta); };
 const fmtT=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 function msg(t){ $('#dataMsg').textContent=t||''; }
-function whenBar(){ if(!RAW) return; const t=ts(RAW), old=x=>Date.now()-x>36*3600e3; $('#whenGuide').textContent=fmtT(t.guide); $('#whenMeta').textContent=fmtT(t.meta); $('#whenGuide').className=old(t.guide)?'old':''; $('#whenMeta').className=old(t.meta)?'old':''; }
+function whenBar(){ if(!RAW) return; const t=ts(RAW), old=x=>Date.now()-x>36*3600e3; $('#whenGuide').textContent=fmtT(t.guide); $('#whenMeta').textContent=isFinite(t.meta)?fmtT(t.meta):'없음'; $('#whenGuide').className=old(t.guide)?'old':''; $('#whenMeta').className=old(t.meta)?'old':''; }
 const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(_){ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(_){ return false; } };
 
@@ -1974,8 +2013,8 @@ async function siteRaw(){ return fixLegacy(await (await fetch('data.json?'+Date.
 function applyRaw(raw){
   RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
-  $('#pickName').textContent=`${D.meta.myClass} · ${D.skillKo}`;
-  renderGuide(); renderMeta(); whenBar(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
+  $('#pickName').textContent=`${D.myClass} · ${D.skillKo}`;
+  renderGuide(); renderMeta(); whenBar(); renderLinkChg(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
   $('#gAuto').checked=!!PS.autoSync; impMsg();
 }
 function applyBuild(raw){ BID=raw.id; owned=PS.owned[BID]=PS.owned[BID]||{}; stage=PS.stage[BID]||0; tAuto=false; meAuto=false; applyRaw(raw); }
@@ -2039,6 +2078,7 @@ async function collectCatalog(){
 }
 async function collectBuild(id,auto){
   if(!canCollect()) return null;
+  { const lr=id===BID?RAW:localBuild(id); if(lr&&lr.link) return collectLink(lr); }
   if(!CAT||Date.now()-Date.parse(CAT.fetched)>DAY) await collectCatalog();
   const g=groupById(id); if(!g) throw new Error('빌드 목록에 없는 빌드예요 ('+id+')');
   const prev=localBuild(id)||(id===BID?RAW:null);
@@ -2077,6 +2117,137 @@ async function selectBuild(id){
   return true;
 }
 
+/* ---------- 링크 빌드 (PoB 링크·poe.ninja 캐릭터 따라가기) ----------
+   링크 하나 = 구간 하나. mobalytics 가이드와 같은 형식(builds[0].variants)으로 바꿔서 빌드 가이드·내 캐릭터·트리 지도를 그대로 씀.
+   raw.link=true, variant.src={type:'pob'|'char', url, id | acc,name}. 캐릭터 구간은 하루 한 번 다시 받고 바뀐 점을 raw.changes에 남김. */
+let ASC=null; async function ascLoad(){ if(!ASC) ASC=await (await fetch('asc.json')).json(); return ASC; }
+const lSlug=n=>String(n||'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function lParse(u){ u=String(u||'').trim(); let m;
+  if((m=u.match(/^https?:\/\/poe\.ninja\/(?:[a-z]{2}\/)?poe2\/pob\/(?:raw\/)?([A-Za-z0-9_-]+)/))) return {type:'pob',id:m[1],url:'https://poe.ninja/poe2/pob/'+m[1]};
+  if((m=u.match(/^https?:\/\/poe\.ninja\/(?:[a-z]{2}\/)?poe2\/profile\/([^/?#]+)\/(?:[^/?#]+\/)?character\/([^/?#]+)/))) return {type:'char',acc:decodeURIComponent(m[1]),name:decodeURIComponent(m[2])};
+  if((m=u.match(/^https?:\/\/poe\.ninja\/(?:[a-z]{2}\/)?poe2\/builds\/[^/?#]+\/character\/([^/?#]+)\/([^/?#]+)/))) return {type:'char',acc:decodeURIComponent(m[1]),name:decodeURIComponent(m[2])};
+  return null; }
+const lCharUrl=(acc,name)=>`https://poe.ninja/poe2/profile/${encodeURIComponent(acc)}/character/${encodeURIComponent(name)}`;
+// 다른 빌드에서 받아 둔 아이콘을 젬 이름으로 찾아 씀 (링크엔 아이콘이 없어서)
+function lIconIdx(){ const g=new Map(), u=new Map(), data={}; const add=r=>{ if(!r||!r.builds) return; Object.assign(data,r.icons||{}); r.builds.forEach(b=>b.variants.forEach(v=>(v.gems||[]).forEach(x=>{ if(!g.has(x.slug)) g.set(x.slug,[x.i,x.si]); x.sup.forEach(s=>{ if(!u.has(lSlug(s[2]||s[0]))&&s[1]) u.set(lSlug(s[2]||s[0]),s[1]); }); }))); };
+  add(RAW); for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith('poe2.b.')) add(lsGet(k,null)); } return {g,u,data}; }
+const L_EQ_PB={'Weapon 1':['mainHand','set1'],'Weapon 2':['offHand','set1'],'Weapon 1 Swap':['mainHand','set2'],'Weapon 2 Swap':['offHand','set2'],Helmet:'helmet','Body Armour':'body',Gloves:'gloves',Boots:'boots',Amulet:'amulet','Ring 1':'leftRing','Ring 2':'rightRing','Ring 3':'extraRing',Belt:'belt','Flask 1':'flask1','Flask 2':'flask2','Charm 1':'charm1','Charm 2':'charm2','Charm 3':'charm3'};
+const L_EQ_CH={Weapon:['mainHand','set1'],Offhand:['offHand','set1'],Weapon2:['mainHand','set2'],Offhand2:['offHand','set2'],Weapon3:['mainHand','set3'],Offhand3:['offHand','set3'],Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Amulet:'amulet',Ring:'leftRing',Ring2:'rightRing',Ring3:'extraRing',Belt:'belt'};
+// 원본(PoB 결과 또는 char.js 결과) → 구간(variant)
+function lVariant(src,o,IX){
+  const isP=src.type==='pob';
+  const list=isP?o.skills.map(s=>({n:s.g[0],sup:s.g.slice(1)})):o.skills.map(s=>({n:s.n,sup:s.sup||[]}));
+  const seen=new Set(), gems=[];
+  list.forEach(x=>{ const sl=lSlug(x.n); if(!sl) return; if(seen.has(sl)&&!x.sup.length) return; seen.add(sl); const ic=IX.g.get(sl)||[];
+    gems.push({slug:sl,n:x.n,i:ic[0]||'',si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||'',u])}); });
+  const eq={}; const put=(k,it)=>{ if(Array.isArray(k)){ eq[k[0]]=eq[k[0]]||{set1:null,set2:null}; eq[k[0]][k[1]]=it; } else eq[k]=it; };
+  let fl=0, jw=0;
+  (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.m||[])]};
+    let k=isP?L_EQ_PB[x.slot]:L_EQ_CH[x.slot];
+    if(!isP&&/^Flask/.test(x.slot||'')){ const i=x.x||0; k=i<2?'flask'+(i+1):'charm'+(i-1); }
+    if(!k&&/jewel/i.test(x.slot||'')) k='jewel'+(++jw);
+    if(!k&&isP&&/^Flask/.test(x.slot)) k='flask'+(++fl);
+    if(k) put(k,it); });
+  const nodes=(isP?o.nodes:((o.tree&&o.tree.main)||[])).map(Number);
+  const A=ASC.nodes, isAsc=id=>A[id]&&A[id][1];
+  const pri=ids=>ids.filter(id=>A[id]&&A[id][2]>0||isAsc(id)&&A[id][2]>0).map(id=>[id,A[id][0],isAsc(id)?'ASCENDANCY_LARGE':A[id][2]===2?'KEYSTONE':'NOTABLE','']);
+  const main=nodes.filter(id=>!isAsc(id)), asc=nodes.filter(isAsc);
+  const tree={mainTree:{nodes:main,pri:pri(main)},ascendancyTree:{nodes:asc,pri:pri(asc)}};
+  if(!isP&&o.tree){ if((o.tree.s1||[]).length) tree.set1Tree={nodes:o.tree.s1.map(Number),pri:pri(o.tree.s1.map(Number))}; if((o.tree.s2||[]).length) tree.set2Tree={nodes:o.tree.s2.map(Number),pri:pri(o.tree.s2.map(Number))}; if((o.tree.s3||[]).length) tree.set3Tree={nodes:o.tree.s3.map(Number),pri:pri(o.tree.s3.map(Number))}; }
+  const lvl=isP?o.level:o.level, ascName=isP?o.asc:o.cls;
+  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,fetched:new Date().toISOString()}}; }
+// 주 스킬: PoB는 PoB가 정한 주 스킬, 캐릭터는 보조 젬이 가장 많은 스킬(전직·아이템 스킬 빼고)
+function lMain(v,hint){ if(hint) return hint; const c=v.gems.filter(g=>!trGiven(g.n,g.i)&&!/^(Shroud|Blasphemy|Despair|Grim Bargain)$/.test(g.n)); return (c.sort((a,b)=>b.sup.length-a.sup.length)[0]||v.gems[0]||{n:''}).n; }
+async function lFetch(src){ await ascLoad();
+  if(src.type==='pob') return scrape(src.url,'collect/pob.js',{id:src.id,url:src.url},90000);
+  const c=await scrape(NINJA+'/poe2/profile/'+encodeURIComponent(src.acc),'collect/char.js',{acc:src.acc,name:src.name},90000);
+  if(c.name!==src.name) throw new Error(`${src.acc} 프로필에서 '${src.name}' 캐릭터를 못 찾았어요`); return c; }
+async function lMeta(raw){ try{ if(!CAT||!CAT.season){ await collectCatalog(); }
+    const m=await scrape('https://poe.ninja/poe2/builds','collect/ninja.js',{cls:raw.ascNinja,skill:raw.skill[1]},90000);
+    const S=CAT.season; m.all={total:S.total,dims:{'class':S.dims['class'],weaponmode:S.dims.weaponmode,skills:S.dims.skills.slice(0,40)}}; return m; }catch(e){ console.warn('링크 빌드 메타',e); return raw.meta||null; } }
+const lTitle=(x,src,t)=>t||(src.type==='pob'?`${x.lvl}레벨 · PoB`:`${x.lvl}레벨 · ${src.name}`);
+function lSave(raw){ keepBuild(raw); if(tok()) syncSoon({['build-'+raw.id+'.json']:raw}); }
+async function lAdd(url,title,addTo){
+  const src=lParse(url); if(!src) throw new Error('poe.ninja PoB 링크나 캐릭터 링크만 받을 수 있어요');
+  lkMsg(src.type==='pob'?'PoB 링크 받는 중…':'poe.ninja에서 캐릭터 받는 중…');
+  const o=await lFetch(src), IX=lIconIdx(), x=lVariant(src,o,IX); x.v.title=lTitle(x,src,title);
+  let raw=addTo&&RAW&&RAW.link?structuredClone(RAW):null;
+  if(raw){ raw.builds[0].variants.push(x.v); raw.builds[0].variants.sort((a,b)=>(stageNum(a.title)||0)-(stageNum(b.title)||0)); }
+  else { const asc=x.ascName||'Infiltrator', cls=x.cls||ASC.cls[asc]||'', main=lMain(x.v,x.main);
+    raw={id:'link-'+Date.now().toString(36),link:true,asc:lSlug(asc),ascName:asc,ascNinja:asc,cls:lSlug(cls),clsName:cls,skill:[lSlug(main),main],
+      builds:[{slug:'link',url:src.url||lCharUrl(src.acc,src.name),name:`${TR.tx.cls(asc)} · ${TR.tx.gem(main)} (링크)`,author:src.type==='pob'?'PoB 링크':src.acc,fav:0,role:'endgame',tags:[],quests:[],updated:x.v.fetched,fetched:x.v.fetched,variants:[x.v]}],meta:null,icons:{}};
+    lkMsg('poe.ninja에서 이 빌드 시즌 메타 받는 중…'); raw.meta=await lMeta(raw); }
+  const need=new Set(); JSON.stringify(raw.builds).replace(/"(~[^"]+)"/g,(_,p)=>{need.add(p);return '';}); for(const p of need){ const d=IX.data[p]||(raw.icons||{})[p]; if(d) raw.icons[p]=d; }
+  raw.builds[0].fetched=new Date().toISOString(); lSave(raw); if(!PS.fav.includes(raw.id)) PS.fav.push(raw.id); PS.cur=raw.id; savePS(); applyBuild(raw);
+  stage=raw.builds[0].variants.indexOf(raw.builds[0].variants.find(v=>v.id===x.v.id)); if(stage<0) stage=0; setStage(); renderGuide();
+  return raw; }
+const stageNum=t=>{ const m=String(t||'').match(/(\d+)\s*레벨/)||String(t||'').match(/(\d+)/); return m?+m[1]:0; };
+// 구간 비교: 젬(스킬·보조)·장비 칸·패시브 개수
+function lDiff(a,b){ const L=[]; const gm=v=>new Map(v.gems.map(g=>[g.slug,new Set(g.sup.map(u=>u[0]))]));
+  const A=gm(a), B=gm(b), nm=v=>new Map(v.gems.map(g=>[g.slug,g.n]));
+  const an=nm(a), bn=nm(b);
+  for(const [k,s] of B){ if(!A.has(k)) L.push('스킬 추가: '+TR.tx.gem(bn.get(k))); else { const o=A.get(k); const add=[...s].filter(x=>!o.has(x)), rm=[...o].filter(x=>!s.has(x)); const sp=k=>{ const g=b.gems.find(x=>x.slug===k)||a.gems.find(x=>x.slug===k); return u=>TR.tx.gem((g.sup.find(y=>y[0]===u)||[0,0,gname(u)])[2]||gname(u)); };
+      if(add.length) L.push(`${TR.tx.gem(bn.get(k))} 보조 추가: ${add.map(sp(k)).join(', ')}`); if(rm.length){ const g0=a.gems.find(x=>x.slug===k); L.push(`${TR.tx.gem(bn.get(k))} 보조 뺌: ${rm.map(u=>TR.tx.gem((g0.sup.find(y=>y[0]===u)||[0,0,gname(u)])[2]||gname(u))).join(', ')}`); } } }
+  for(const k of A.keys()) if(!B.has(k)) L.push('스킬 뺌: '+TR.tx.gem(an.get(k)));
+  const flat=v=>{ const m={}; for(const [k,e] of Object.entries(v.eq)){ if(e&&('set1' in e||'set2' in e)){ ['set1','set2','set3'].forEach(s=>{ if(e[s]) m[k+'.'+s]=e[s]; }); } else if(e) m[k]=e; } return m; };
+  const fa=flat(a), fb=flat(b); const iname=e=>e.u?(TR.tx.unique(e.n)||e.n):'레어 '+(TR.tx.base(e.n)||e.n);
+  for(const k of new Set([...Object.keys(fa),...Object.keys(fb)])){ const x=fa[k], y=fb[k]; const sl=SLOTS[k.split('.')[0]]||(k.startsWith('jewel')?'주얼':k);
+    if(!x&&y) L.push(`${sl}: ${iname(y)} 추가`); else if(x&&!y) L.push(`${sl}: ${iname(x)} 뺌`); else if(x.n!==y.n||!!x.u!==!!y.u) L.push(`${sl}: ${iname(x)} → ${iname(y)}`); else if(x.m.join('|')!==y.m.join('|')) L.push(`${sl}: 옵션 바뀜 (${iname(y)})`); }
+  const ma=new Set(a.tree.mainTree.nodes), mb=new Set(b.tree.mainTree.nodes); const ad=[...mb].filter(x=>!ma.has(x)).length, rm=[...ma].filter(x=>!mb.has(x)).length;
+  if(ad||rm) L.push(`패시브: ${ad}개 찍고 ${rm}개 뺌`);
+  const aa=a.tree.ascendancyTree.nodes.join(','), ab=b.tree.ascendancyTree.nodes.join(','); if(aa!==ab) L.push('전직 노드 바뀜');
+  return L; }
+// 캐릭터 구간 다시 받기 (collectBuild가 링크 빌드면 이걸 씀)
+async function collectLink(raw0){ await ascLoad(); const raw=structuredClone(raw0), done=[], fail=[], IX=lIconIdx(), ch=[];
+  for(const v of raw.builds[0].variants){ if(!v.src||v.src.type!=='char') continue;
+    try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); const d=lDiff(v,x.v); if(d.length) ch.push({v:v.title,list:d});
+      const keep={id:v.id,title:v.title,src:v.src}; Object.assign(v,x.v,keep); v.lvl=x.lvl; done.push(v.title); }
+    catch(e){ fail.push(v.title+'('+e.message+')'); } }
+  if(ch.length){ raw.changes=[{at:new Date().toISOString(),items:ch},...(raw.changes||[])].slice(0,5); raw.chSeen=false; }
+  raw.meta=await lMeta(raw); raw.builds[0].fetched=new Date().toISOString();
+  const need=new Set(); JSON.stringify(raw.builds).replace(/"(~[^"]+)"/g,(_,p)=>{need.add(p);return '';}); for(const p of need){ const d=IX.data[p]||(raw0.icons||{})[p]; if(d) raw.icons[p]=d; }
+  lSave(raw); return {raw,done:done.length?['캐릭터 '+done.length+'개']:['PoB(고정)'],fail}; }
+function renderLinkChg(){ const el=$('#lkChg'); if(!el) return; const c=RAW&&RAW.link&&RAW.changes&&RAW.changes[0];
+  if(!c||RAW.chSeen){ el.innerHTML=''; return; }
+  el.innerHTML=`<b>따라가는 캐릭터가 바뀌었어요</b> · ${esc(fmtT(Date.parse(c.at)))}${c.items.map(x=>`<div style="margin-top:6px"><b>${esc(x.v)}</b><ul>${x.list.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join('')}${x.list.length>12?`<li>외 ${x.list.length-12}개</li>`:''}</ul></div>`).join('')}<button class="ghost" id="lkSeen">확인했어요</button>`; }
+document.addEventListener('click',async e=>{ const f=e.target.closest&&e.target.closest('.followBtn'); if(!f||collecting) return; collecting=true; f.disabled=true;
+  try{ const r=await lAdd(lCharUrl(f.dataset.fa,f.dataset.fn),'',false); msg(`따라가기 시작 ✓ ${r.builds[0].name} — 내 빌드(★)에 넣었어요`); show('guide'); }catch(err){ msg('받지 못했어요: '+err.message); } finally{ collecting=false; f.disabled=false; } });
+document.addEventListener('click',e=>{ if(e.target.id!=='lkSeen'||!RAW||!RAW.link) return; RAW.chSeen=true; lSave(RAW); renderLinkChg(); });
+const lkMsg=(t,err)=>{ const m=$('#lkMsg'); if(!m) return; m.textContent=t||''; m.className='lkmsg'+(err?' err':''); };
+// 빌드 선택 창: 링크 추가 · 지금 링크 빌드 관리 · 상위권 고르기
+function renderLinkBox(){ if(!$('#lkBox')||!TR) return; const app=canCollect(), isL=!!(RAW&&RAW.link);
+  $('#lkGo').disabled=!app; $('#lkTopGo').hidden=!app; $('#lkAddWrap').hidden=!isL; if(!isL) $('#lkAddTo').checked=false;
+  if(!app&&!$('#lkMsg').textContent) lkMsg('링크 받기는 폰 앱에서만 돼요. 앱에서 추가하면 Gist로 PC에도 보여요.');
+  $('#lkManage').innerHTML=isL?`<div class="lkm"><div class="lkrow"><b style="color:var(--gold)">지금 링크 빌드</b><input id="lkName" type="text" value="${esc(RAW.builds[0].name)}" aria-label="빌드 이름"><button class="ghost" id="lkRen">이름 저장</button></div>
+    ${RAW.builds[0].variants.map((v,i)=>`<div class="s"><span><b>${i+1}. ${esc(v.title)}</b><br><small>${v.src&&v.src.type==='char'?`캐릭터 · ${esc(v.src.acc)} / ${esc(v.src.name)} · 매일 갱신`:'PoB · 고정'} · ${esc(fmtT(Date.parse(v.fetched||RAW.builds[0].fetched)))}</small></span><button class="ghost" data-lkup="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="ghost" data-lkdel="${i}">구간 빼기</button></div>`).join('')}
+    <div class="lkrow">${app?'<button class="ghost" id="lkRef">↻ 지금 다시 받기</button>':''}<button class="ghost" id="lkDelB">이 링크 빌드 지우기</button></div></div>`:'';
+  // 상위권: 시즌 집계의 전직·주 스킬 목록
+  const S=CAT&&CAT.season; const cl=S?S.dims['class'].filter(r=>r[1]>0).map(r=>r[0]):[RAW.ascNinja]; const sk=S?S.dims.skills.filter(r=>r[1]>0).slice(0,80).map(r=>r[0]):[RAW.skill[1]];
+  const cv=$('#lkCls').value||RAW.ascNinja, sv=$('#lkSk').value||RAW.skill[1];
+  $('#lkCls').innerHTML=cl.map(c=>`<option value="${esc(c)}" ${c===cv?'selected':''}>${esc(TR.tx.cls(c))}</option>`).join('');
+  $('#lkSk').innerHTML=(sk.includes(sv)?sk:[sv,...sk]).map(c=>`<option value="${esc(c)}" ${c===sv?'selected':''}>${esc(TR.tx.gem(c))}</option>`).join('');
+  if(!$('#lkTop').dataset.custom) renderLinkTop(RAW.meta&&RAW.meta.trap?RAW.meta.trap.chars:[], RAW.meta&&RAW.meta.leagueUrl, `지금 빌드(${TR.tx.cls(RAW.ascNinja)} · ${TR.tx.gem(RAW.skill[1])}) 상위권`); }
+function renderLinkTop(chars,lg,cap){ const app=canCollect(); const L=(chars||[]).slice().sort((a,b)=>b.l-a.l).slice(0,15);
+  $('#lkTop').innerHTML=(cap?`<div class="hint" style="margin:4px 0">${esc(cap)} · 레벨 순</div>`:'')+(L.map(c=>{ const sk=(c.sk||[]).filter(Boolean).slice(0,4).map(s=>TR.tx.gem(s)).join(', ');
+    return `<div class="lkc"><span class="tx"><b>${esc(c.n)}</b> · 레벨 ${c.l}<small>${esc(c.a)} · ${esc(sk)}</small></span>${app?`<button class="ghost" data-lkacc="${esc(c.a)}" data-lkname="${esc(c.n)}">따라가기</button>`:`<a href="https://poe.ninja/ko/poe2/builds/${esc(lg||'')}/character/${encodeURIComponent(c.a)}/${encodeURIComponent(c.n)}" target="_blank" rel="noopener">보기 ↗</a>`}</div>`; }).join('')||'<p class="empty">목록이 없어요</p>'); }
+async function lkRun(url,title){ if(collecting) return; collecting=true; $('#lkGo').disabled=true;
+  try{ const r=await lAdd(url,title,$('#lkAddTo').checked); lkMsg(`추가했어요 ✓ ${r.builds[0].name} — 구간 ${r.builds[0].variants.length}개`); $('#lkUrl').value=''; $('#lkTitle').value=''; renderPicker(); renderLinkBox(); }
+  catch(e){ lkMsg('받지 못했어요: '+e.message,true); } finally{ collecting=false; $('#lkGo').disabled=!canCollect(); } }
+$('#lkGo').onclick=()=>lkRun($('#lkUrl').value,$('#lkTitle').value.trim());
+$('#lkBox').addEventListener('toggle',()=>{ if($('#lkBox').open) renderLinkBox(); });
+$('#lkBox').addEventListener('click',async e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.lkacc){ const u=lCharUrl(b.dataset.lkacc,b.dataset.lkname); $('#lkUrl').value=u; await lkRun(u,''); return; }
+  if(b.id==='lkTopGo'){ b.disabled=true; lkMsg('poe.ninja에서 상위권 캐릭터 받는 중…'); try{ const m=await scrape('https://poe.ninja/poe2/builds','collect/ninja.js',{cls:$('#lkCls').value,skill:$('#lkSk').value},90000);
+      $('#lkTop').dataset.custom=1; renderLinkTop(m.trap.chars,m.leagueUrl,`${TR.tx.cls($('#lkCls').value)} · ${TR.tx.gem($('#lkSk').value)} 상위권 (${m.trap.total.toLocaleString()}명 중)`); lkMsg(''); }
+    catch(err){ lkMsg('목록을 못 받았어요: '+err.message,true); } finally{ b.disabled=false; } return; }
+  if(!RAW||!RAW.link) return;
+  if(b.id==='lkRen'){ const n=$('#lkName').value.trim(); if(!n) return; RAW.builds[0].name=n; lSave(RAW); applyRaw(RAW); renderPicker(); lkMsg('이름을 바꿨어요 ✓'); return; }
+  if(b.id==='lkRef'){ await refreshBuild(BID,false); renderLinkBox(); return; }
+  if(b.dataset.lkup){ const i=+b.dataset.lkup, V=RAW.builds[0].variants; [V[i-1],V[i]]=[V[i],V[i-1]]; lSave(RAW); applyRaw(RAW); renderLinkBox(); return; }
+  if(b.dataset.lkdel||b.id==='lkDelB'){ if(!b.dataset.arm){ b.dataset.arm=1; const t=b.textContent; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent=t; } },2500); return; }
+    if(b.id==='lkDelB'||RAW.builds[0].variants.length===1){ const id=RAW.id; localStorage.removeItem(bKey(id)); PS.fav=PS.fav.filter(x=>x!==id); if(tok()) syncSoon({['build-'+id+'.json']:null}); PS.cur=LEGACY; savePS(); const r=await siteRaw(); applyBuild(r); lkMsg('링크 빌드를 지웠어요'); renderPicker(); renderLinkBox(); return; }
+    RAW.builds[0].variants.splice(+b.dataset.lkdel,1); stage=0; setStage(); lSave(RAW); applyRaw(RAW); renderLinkBox(); return; } });
+
 /* ---------- 빌드 선택 화면 ---------- */
 let pkFilter=null;
 const CLS_ORDER=['warrior','ranger','huntress','witch','sorceress','mercenary','monk','druid','duelist','shadow'];
@@ -2106,7 +2277,7 @@ function renderPicker(){
     const docs=g.docs.slice(0,3).map((d,j)=>`${esc(String(d.name).replace(/^\[[\d.]+[^\]]*\]\s*/,''))}${d.author?' · '+esc(d.author):''}${d.fav?' ♥'+Number(d.fav).toLocaleString():''}${j===0&&d.ver&&VER_KO[d.ver]?`<span class="vb">${VER_KO[d.ver]}</span>`:''}`).join('<br>');
     return head+`<div class="pk"><button class="bo" data-pick="${esc(g.id)}" aria-pressed="${cur}"><span>${ranked?`<span class="rk">${i+1}</span>`:''}<b>${esc(x.asc)} · ${esc(x.sk)}</b>${ranked&&g.share?` <small style="display:inline;color:var(--mute)">시즌 ${g.share}%</small>`:''}${has?' <span class="has">받아 둠</span>':''}<small>${docs}${g.docs.length>3?` 외 ${g.docs.length-3}개`:''}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>`; }).join('')||'<p class="empty">맞는 빌드가 없어요</p>';
 }
-$('#pickBtn').onclick=()=>{ $('#pkQ').value=''; renderPicker(); $('#pickDlg').showModal(); };
+$('#pickBtn').onclick=()=>{ $('#pkQ').value=''; renderPicker(); try{ renderLinkBox(); }catch(e){ console.error(e); } $('#pickDlg').showModal(); };
 $('#pickClose').onclick=()=>$('#pickDlg').close();
 $('#pkQ').addEventListener('input',renderPicker);
 $('#pkF').addEventListener('click',async e=>{ const f=e.target.closest('[data-pf]'); if(f){ pkFilter=f.dataset.pf; renderPicker(); return; }
@@ -2135,7 +2306,7 @@ async function gistFile(name){ const F=await gistAll(); return F?fileJson(F[name
 let pushQ={}, pushT=null, pushing=false;
 function syncSoon(files){ Object.assign(pushQ,files); clearTimeout(pushT); pushT=setTimeout(flushSync,2500); }
 async function flushSync(){ if(pushing){ pushT=setTimeout(flushSync,1500); return; } const q=pushQ; pushQ={}; const names=Object.keys(q); if(!names.length||!tok()) return;
-  pushing=true; try{ const id=await gistId(true); const files={}; names.forEach(n=>files[n]={content:JSON.stringify(q[n])});
+  pushing=true; try{ const id=await gistId(true); const files={}; names.forEach(n=>files[n]=q[n]===null?null:{content:JSON.stringify(q[n])}); // null = Gist에서 파일 지우기
     const r=await gapi('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})}); if(!r.ok) throw new Error('HTTP '+r.status); lsSet('poe2.synced',Date.now()); }
   catch(e){ Object.assign(pushQ,Object.fromEntries(names.filter(n=>!(n in pushQ)).map(n=>[n,q[n]]))); msg('Gist 동기화 실패: '+e.message); }
   finally{ pushing=false; } }

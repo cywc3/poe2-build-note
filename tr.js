@@ -37,7 +37,8 @@
       miss.add(line); return line;
     };
     const tg = n => { const r = DICT.gems[n] || DICT.gs[n]; if (!r) miss.add('젬:' + n); return r || n; };
-    const tsup = slug => { const n = gname(slug); const r = DICT.gems[n] || gemLow.get(n.toLowerCase()); if (!r) miss.add('보조:' + slug); return r || n; };
+    const gemAlpha = new Map(Object.entries(DICT.gems).map(([k, v]) => [k.toLowerCase().replace(/[^a-z0-9]/g, ''), v]));
+    const tsup = slug => { const n = gname(slug); const r = DICT.gems[n] || gemLow.get(n.toLowerCase()) || gemAlpha.get(String(slug).toLowerCase().replace(/[^a-z0-9]/g, '')); if (!r) miss.add('보조:' + slug); return r || n; };
     const tnode = n => { const r = DICT.nodes[n]; if (!r) miss.add('노드:' + n); return r || n; };
     const titem = it => {
       if (!it) return it;
@@ -61,21 +62,24 @@
           for (const x of Object.values(v.eq)) {
             if ('set1' in x || 'set2' in x) { titem(x.set1); titem(x.set2); } else titem(x);
           }
-          for (const g of v.gems) { g.en = g.n; g.n = tg(g.n); g.sup = g.sup.map(s => [s[0], s[1], tsup(s[0])]); }
+          for (const g of v.gems) { g.en = g.n; g.n = tg(g.n); g.sup = g.sup.map(s => [s[0], s[1], s[2] ? tg(s[2]) : tsup(s[0])]); } // 링크 빌드는 s[2]에 영어 이름
           for (const t of Object.values(v.tree)) if (t && !Array.isArray(t) && t.pri) t.pri = t.pri.map(p => [p[0], tnode(p[1]), p[2], p[3]]);
         }
         b.rich = (b.rich || []).filter(r => r.t !== 'Build Overview' || RICH[r.x]).map(r => RICH[r.x] ? { t: '개요', x: RICH[r.x] } : r);
       }
       const M = B.meta;
-      M.all.dims.class = dim(M.all.dims.class, tcls); M.all.dims.weaponmode = dim(M.all.dims.weaponmode, twm); M.all.dims.skills = dim(M.all.dims.skills, tg);
-      M.infil.dims.weaponmode = dim(M.infil.dims.weaponmode, twm); M.infil.dims.skills = dim(M.infil.dims.skills, tg);
-      const T = M.trap.dims;
-      T.class = dim(T.class, tcls); T.weaponmode = dim(T.weaponmode, twm);
-      for (const k of ['skills', 'allskills', 'spiritgems']) T[k] = dim(T[k], tg);
-      T.items = dim(T.items, titm); T.keypassives = dim(T.keypassives, tnode); T.anointed = dim(T.anointed, tnode);
-      for (const c of M.trap.chars) { c.sk = c.sk.filter(Boolean).map(tg); c.c = tcls(c.c); }
+      if (M && M.all && M.trap) { // 링크 빌드는 메타가 없을 수 있음
+        M.all.dims.class = dim(M.all.dims.class, tcls); M.all.dims.weaponmode = dim(M.all.dims.weaponmode, twm); M.all.dims.skills = dim(M.all.dims.skills, tg);
+        M.infil.dims.weaponmode = dim(M.infil.dims.weaponmode, twm); M.infil.dims.skills = dim(M.infil.dims.skills, tg);
+        const T = M.trap.dims;
+        T.class = dim(T.class, tcls); T.weaponmode = dim(T.weaponmode, twm);
+        for (const k of ['skills', 'allskills', 'spiritgems']) T[k] = dim(T[k], tg);
+        T.items = dim(T.items, titm); T.keypassives = dim(T.keypassives, tnode); T.anointed = dim(T.anointed, tnode);
+        for (const c of M.trap.chars) { c.sk = c.sk.filter(Boolean).map(tg); c.c = tcls(c.c); }
+      }
       // 이 빌드의 전직·주 스킬 (예전 데이터는 인필트레이터·파편 덫)
-      M.myClass = tcls(raw.ascNinja || raw.ascName || 'Infiltrator');
+      if (M) M.myClass = tcls(raw.ascNinja || raw.ascName || 'Infiltrator');
+      B.myClass = tcls(raw.ascNinja || raw.ascName || 'Infiltrator');
       B.skillKo = tg((raw.skill && raw.skill[1]) || 'Shrapnel Trap');
       B.miss = [...miss].sort();
       return B;
