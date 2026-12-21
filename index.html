@@ -838,7 +838,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div id="pkMsg" style="font-size:13px;color:var(--mute)"></div></div>
   <details class="lk" id="lkBox">
     <summary>🔗 링크로 빌드 추가 · 따라가기 <small>PoB · poe.ninja 캐릭터</small></summary>
-    <p class="hint" style="margin:6px 0">poe.ninja <b>PoB 링크</b>(…/poe2/pob/…)나 <b>캐릭터 링크</b>(…/poe2/profile/계정/…/character/이름, …/builds/…/character/계정/이름)를 넣으면 내 빌드(★)로 만들어요. 링크 하나가 구간 하나예요. 캐릭터 링크는 앱을 열 때 하루 한 번 새로 받아서 바뀐 젬·장비를 알려줘요.</p>
+    <p class="hint" style="margin:6px 0">poe.ninja <b>PoB 링크</b>(…/poe2/pob/…)나 <b>캐릭터 링크</b>(…/poe2/profile/계정/…/character/이름, …/builds/…/character/계정/이름)를 넣으면 내 빌드(★)로 만들어요. 링크 하나가 구간 하나예요. 캐릭터 링크는 넣었을 때 모습으로 고정하고, 앱을 열 때 하루 한 번 확인해서 바뀐 젬·장비가 있으면 알려줘요(반영할지는 직접 골라요).</p>
     <div class="lkrow"><input id="lkUrl" type="url" placeholder="https://poe.ninja/poe2/pob/… 또는 …/character/…" aria-label="링크"><input id="lkTitle" type="text" placeholder="구간 이름 (선택, 예: 마법사의 피 전)" aria-label="구간 이름"></div>
     <div class="lkrow"><label class="lkchk" id="lkAddWrap"><input type="checkbox" id="lkAddTo"> 지금 링크 빌드에 구간으로 추가</label><button class="ghost" id="lkGo">추가</button></div>
     <div id="lkMsg" class="lkmsg" role="status"></div>
@@ -940,7 +940,7 @@ function renderGuide(){
   const S=stages(); if(!S.length) return; const s=S[stage], v=s.v, prev=stage>0?S[stage-1].v:null;
   $('#gTitle').textContent=s.b.nameKo||s.b.name;
   if(RAW&&RAW.link){ const src=(rawVariant(stage)||{}).src||{}; const u=src.type==='pob'?src.url:src.type==='char'?`https://poe.ninja/ko/poe2/profile/${encodeURIComponent(src.acc)}/character/${encodeURIComponent(src.name)}`:s.b.url;
-    $('#gSub').innerHTML=`링크 빌드 · 구간 ${S.length}개 · 이 구간: ${src.type==='char'?`캐릭터 ${esc(src.acc)} / ${esc(src.name)} (매일 갱신)`:'PoB (고정)'} · <a href="${esc(u)}" target="_blank" rel="noopener">poe.ninja에서 보기 ↗</a>`; }
+    $('#gSub').innerHTML=`링크 빌드 · 구간 ${S.length}개 · 이 구간: ${src.type==='char'?`캐릭터 ${esc(src.acc)} / ${esc(src.name)} (${esc(fmtT(Date.parse((rawVariant(stage)||{}).fetched)))} 모습으로 고정 · 바뀌면 알림)`:'PoB (고정)'} · <a href="${esc(u)}" target="_blank" rel="noopener">poe.ninja에서 보기 ↗</a>`; }
   else $('#gSub').innerHTML=`${esc(s.b.author)} · 즐겨찾기 ${Number(s.b.fav).toLocaleString()} · ${esc(s.kind)} 가이드 · ${new Date(s.b.updated).toLocaleDateString('ko-KR')} 업데이트 · <a href="${esc(s.b.url||'https://mobalytics.gg/poe-2/infiltrator-builds')}" target="_blank" rel="noopener">mobalytics에서 보기 ↗</a>`;
   const prevSkills=new Set(prev?prev.gems.map(g=>g.slug):[]), prevSup=new Set(prev?prev.gems.flatMap(g=>g.sup.map(u=>g.slug+'|'+u[0])):[]);
   $('#skills').innerHTML=v.gems.map(g=>{
@@ -2170,7 +2170,7 @@ function lSave(raw){ keepBuild(raw); if(tok()) syncSoon({['build-'+raw.id+'.json
 async function lAdd(url,title,addTo){
   const src=lParse(url); if(!src) throw new Error('poe.ninja PoB 링크나 캐릭터 링크만 받을 수 있어요');
   lkMsg(src.type==='pob'?'PoB 링크 받는 중…':'poe.ninja에서 캐릭터 받는 중…');
-  const o=await lFetch(src), IX=lIconIdx(), x=lVariant(src,o,IX); x.v.title=lTitle(x,src,title);
+  const o=await lFetch(src), IX=lIconIdx(), x=lVariant(src,o,IX); x.v.title=lTitle(x,src,title); x.v.lvl=x.lvl;
   let raw=addTo&&RAW&&RAW.link?structuredClone(RAW):null;
   if(raw){ raw.builds[0].variants.push(x.v); raw.builds[0].variants.sort((a,b)=>(stageNum(a.title)||0)-(stageNum(b.title)||0)); }
   else { const asc=x.ascName||'Infiltrator', cls=x.cls||ASC.cls[asc]||'', main=lMain(x.v,x.main);
@@ -2198,28 +2198,36 @@ function lDiff(a,b){ const L=[]; const gm=v=>new Map(v.gems.map(g=>[g.slug,new S
   const aa=a.tree.ascendancyTree.nodes.join(','), ab=b.tree.ascendancyTree.nodes.join(','); if(aa!==ab) L.push('전직 노드 바뀜');
   return L; }
 // 캐릭터 구간 다시 받기 (collectBuild가 링크 빌드면 이걸 씀)
-async function collectLink(raw0){ await ascLoad(); const raw=structuredClone(raw0), done=[], fail=[], IX=lIconIdx(), ch=[];
+// 캐릭터 구간은 넣었을 때 모습으로 고정. 다시 받아서 다르면 v.pending에 새 모습을 두고 알림만 → 사용자가 '반영' 또는 '무시'
+// 무시한 모습은 지문(v.pendSig)으로 기억해서 같은 변화로 다시 알리지 않음. 그 뒤 또 바뀌면 다시 알림
+const lSig=v=>{ const t=JSON.stringify([v.gems.map(g=>[g.slug,g.sup.map(u=>u[0]).sort()]).sort(),v.eq,v.tree.mainTree.nodes.slice().sort(),v.tree.ascendancyTree.nodes.slice().sort()]); let h=5381; for(let i=0;i<t.length;i++) h=(h*33^t.charCodeAt(i))>>>0; return h.toString(36); };
+async function collectLink(raw0){ await ascLoad(); const raw=structuredClone(raw0), done=[], fail=[], IX=lIconIdx(); let nw=0;
   for(const v of raw.builds[0].variants){ if(!v.src||v.src.type!=='char') continue;
-    try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); const d=lDiff(v,x.v); if(d.length) ch.push({v:v.title,list:d});
-      const keep={id:v.id,title:v.title,src:v.src}; Object.assign(v,x.v,keep); v.lvl=x.lvl; done.push(v.title); }
+    try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); const d=lDiff(v,x.v); v.checked=new Date().toISOString(); done.push(v.title);
+      if(!d.length){ delete v.pending; delete v.pendSig; continue; }
+      const sig=lSig(x.v); if(sig===v.pendSig) continue; // 이미 알린(또는 무시한) 같은 변화
+      const p=x.v; p.lvl=x.lvl; v.pending={at:v.checked,lvl:x.lvl,list:d,v:p}; v.pendSig=sig; nw++; }
     catch(e){ fail.push(v.title+'('+e.message+')'); } }
-  if(ch.length){ raw.changes=[{at:new Date().toISOString(),items:ch},...(raw.changes||[])].slice(0,5); raw.chSeen=false; }
   raw.meta=await lMeta(raw); raw.builds[0].fetched=new Date().toISOString();
   const need=new Set(); JSON.stringify(raw.builds).replace(/"(~[^"]+)"/g,(_,p)=>{need.add(p);return '';}); for(const p of need){ const d=IX.data[p]||(raw0.icons||{})[p]; if(d) raw.icons[p]=d; }
-  lSave(raw); return {raw,done:done.length?['캐릭터 '+done.length+'개']:['PoB(고정)'],fail}; }
-function renderLinkChg(){ const el=$('#lkChg'); if(!el) return; const c=RAW&&RAW.link&&RAW.changes&&RAW.changes[0];
-  if(!c||RAW.chSeen){ el.innerHTML=''; return; }
-  el.innerHTML=`<b>따라가는 캐릭터가 바뀌었어요</b> · ${esc(fmtT(Date.parse(c.at)))}${c.items.map(x=>`<div style="margin-top:6px"><b>${esc(x.v)}</b><ul>${x.list.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join('')}${x.list.length>12?`<li>외 ${x.list.length-12}개</li>`:''}</ul></div>`).join('')}<button class="ghost" id="lkSeen">확인했어요</button>`; }
+  lSave(raw); return {raw,done:done.length?[`캐릭터 ${done.length}개 확인`+(nw?` — 바뀐 게 ${nw}개 있어요`:' — 바뀐 것 없음')]:['PoB(고정)'],fail}; }
+function renderLinkChg(){ const el=$('#lkChg'); if(!el) return; const V=RAW&&RAW.link?RAW.builds[0].variants.map((v,i)=>[v,i]).filter(([v])=>v.pending):[];
+  if(!V.length){ el.innerHTML=''; return; }
+  el.innerHTML=`<b>따라가는 캐릭터가 바뀌었어요</b> — 지금 구간은 넣었을 때 모습 그대로예요. 반영할지 골라 주세요.${V.map(([v,i])=>`<div style="margin-top:8px"><b>${esc(v.title)}</b> · ${esc(fmtT(Date.parse(v.pending.at)))} 확인${v.pending.lvl&&v.pending.lvl!==v.lvl?` · 레벨 ${v.lvl||'?'} → ${v.pending.lvl}`:''}<ul>${v.pending.list.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join('')}${v.pending.list.length>12?`<li>외 ${v.pending.list.length-12}개</li>`:''}</ul><button class="ghost" data-lkapply="${i}">반영하기</button> <button class="ghost" data-lkskip="${i}">무시 (지금 그대로)</button></div>`).join('')}`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-lkapply],[data-lkskip]'); if(!b||!RAW||!RAW.link) return;
+  const v=RAW.builds[0].variants[+(b.dataset.lkapply??b.dataset.lkskip)]; if(!v||!v.pending) return;
+  if(b.dataset.lkapply!=null){ const keep={id:v.id,title:v.title,src:v.src,checked:v.checked}; const p=v.pending; Object.keys(v).forEach(k=>delete v[k]); Object.assign(v,p.v,keep,{lvl:p.lvl,fetched:p.at}); msg(`${v.title}: 바뀐 모습으로 반영했어요 ✓`); }
+  else { delete v.pending; msg(`${v.title}: 지금 모습 그대로 둬요 (같은 변화는 다시 안 알려요)`); }
+  lSave(RAW); applyRaw(RAW); });
 document.addEventListener('click',async e=>{ const f=e.target.closest&&e.target.closest('.followBtn'); if(!f||collecting) return; collecting=true; f.disabled=true;
   try{ const r=await lAdd(lCharUrl(f.dataset.fa,f.dataset.fn),'',false); msg(`따라가기 시작 ✓ ${r.builds[0].name} — 내 빌드(★)에 넣었어요`); show('guide'); }catch(err){ msg('받지 못했어요: '+err.message); } finally{ collecting=false; f.disabled=false; } });
-document.addEventListener('click',e=>{ if(e.target.id!=='lkSeen'||!RAW||!RAW.link) return; RAW.chSeen=true; lSave(RAW); renderLinkChg(); });
 const lkMsg=(t,err)=>{ const m=$('#lkMsg'); if(!m) return; m.textContent=t||''; m.className='lkmsg'+(err?' err':''); };
 // 빌드 선택 창: 링크 추가 · 지금 링크 빌드 관리 · 상위권 고르기
 function renderLinkBox(){ if(!$('#lkBox')||!TR) return; const app=canCollect(), isL=!!(RAW&&RAW.link);
   $('#lkGo').disabled=!app; $('#lkTopGo').hidden=!app; $('#lkAddWrap').hidden=!isL; if(!isL) $('#lkAddTo').checked=false;
   if(!app&&!$('#lkMsg').textContent) lkMsg('링크 받기는 폰 앱에서만 돼요. 앱에서 추가하면 Gist로 PC에도 보여요.');
   $('#lkManage').innerHTML=isL?`<div class="lkm"><div class="lkrow"><b style="color:var(--gold)">지금 링크 빌드</b><input id="lkName" type="text" value="${esc(RAW.builds[0].name)}" aria-label="빌드 이름"><button class="ghost" id="lkRen">이름 저장</button></div>
-    ${RAW.builds[0].variants.map((v,i)=>`<div class="s"><span><b>${i+1}. ${esc(v.title)}</b><br><small>${v.src&&v.src.type==='char'?`캐릭터 · ${esc(v.src.acc)} / ${esc(v.src.name)} · 매일 갱신`:'PoB · 고정'} · ${esc(fmtT(Date.parse(v.fetched||RAW.builds[0].fetched)))}</small></span><button class="ghost" data-lkup="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="ghost" data-lkdel="${i}">구간 빼기</button></div>`).join('')}
+    ${RAW.builds[0].variants.map((v,i)=>`<div class="s"><span><b>${i+1}. ${esc(v.title)}</b><br><small>${v.src&&v.src.type==='char'?`캐릭터 · ${esc(v.src.acc)} / ${esc(v.src.name)} · 넣었을 때 고정, 매일 바뀜 확인${v.pending?' · <b style="color:var(--gold)">바뀐 것 있음</b>':''}`:'PoB · 고정'} · ${esc(fmtT(Date.parse(v.fetched||RAW.builds[0].fetched)))} 기준</small></span><button class="ghost" data-lkup="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="ghost" data-lkdel="${i}">구간 빼기</button></div>`).join('')}
     <div class="lkrow">${app?'<button class="ghost" id="lkRef">↻ 지금 다시 받기</button>':''}<button class="ghost" id="lkDelB">이 링크 빌드 지우기</button></div></div>`:'';
   // 상위권: 시즌 집계의 전직·주 스킬 목록
   const S=CAT&&CAT.season; const cl=S?S.dims['class'].filter(r=>r[1]>0).map(r=>r[0]):[RAW.ascNinja]; const sk=S?S.dims.skills.filter(r=>r[1]>0).slice(0,80).map(r=>r[0]):[RAW.skill[1]];
