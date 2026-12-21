@@ -69,7 +69,11 @@ for nid, n in N.items():
     for j, o in enumerate(n.get('out', [])):
         if o not in out_nodes: continue
         eo = (n.get('edgeOrbits') or [])[j] if j < len(n.get('edgeOrbits') or []) else 0
-        edges.append([nid, o, eo])  # eo: 0 직선, ±k 반지름 R[k] 곡선(부호=방향)
+        m = N[o]
+        if not eo and n['group'] == m['group'] and n['orbit'] == m['orbit'] and n['orbit'] > 0:
+            edges.append([nid, o, 0, n['group']])  # 같은 그룹·같은 궤도: 그룹 중심을 도는 곡선 (게임과 같은 모양)
+        else:
+            edges.append([nid, o, eo])  # eo: 0 직선, ±k 반지름 R[k] 곡선(부호=방향)
 starts = {c['name']: c.get('startingNode') for c in T['classes']}
 json.dump({'nodes': out_nodes, 'edges': edges, 'groups': {k: [round(g['x']), round(g['y'])] for k, g in G.items()},
            'radii': R, 'starts': starts},

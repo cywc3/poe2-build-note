@@ -1377,7 +1377,9 @@ async function loadTree(){
   try{ const d=await (await fetch('tree.json')).json(); TV.data=d; const ids=Object.keys(d.nodes); TV.ids=ids; const n=ids.length;
     TV.X=new Float32Array(n); TV.Y=new Float32Array(n); TV.Tt=new Uint8Array(n); TV.idx=new Map();
     ids.forEach((id,i)=>{const v=d.nodes[id]; TV.X[i]=v[0]; TV.Y[i]=v[1]; TV.Tt[i]=v[2]; TV.idx.set(id,i);});
-    TV.arcs=d.edges.map(([a,b,eo])=>{ const i=TV.idx.get(a), j=TV.idx.get(b); const e={i,j,a,b,arc:null}; if(eo){ const r=d.radii[Math.abs(eo)]; const x1=TV.X[i],y1=TV.Y[i],x2=TV.X[j],y2=TV.Y[j]; const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)/2; if(r>L){ const h=Math.sqrt(r*r-L*L), sg=eo>0?1:-1; const nx=-dy/(2*L),ny=dx/(2*L); const cx=mx+sg*h*nx, cy=my+sg*h*ny; let a1=Math.atan2(y1-cy,x1-cx), a2=Math.atan2(y2-cy,x2-cx); let dl=a2-a1; while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI; e.arc=[cx,cy,r,a1,a1+dl]; } } return e; });
+    TV.arcs=d.edges.map(([a,b,eo,gr])=>{ const i=TV.idx.get(a), j=TV.idx.get(b); const e={i,j,a,b,arc:null};
+      if(gr!=null&&d.groups[gr]){ const [cx,cy]=d.groups[gr], x1=TV.X[i],y1=TV.Y[i],x2=TV.X[j],y2=TV.Y[j]; const r=(Math.hypot(x1-cx,y1-cy)+Math.hypot(x2-cx,y2-cy))/2; let a1=Math.atan2(y1-cy,x1-cx), a2=Math.atan2(y2-cy,x2-cx), dl=a2-a1; while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI; e.arc=[cx,cy,r,a1,a1+dl]; return e; }
+      if(eo){ const r=d.radii[Math.abs(eo)]; const x1=TV.X[i],y1=TV.Y[i],x2=TV.X[j],y2=TV.Y[j]; const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)/2; if(r>L){ const h=Math.sqrt(r*r-L*L), sg=eo>0?1:-1; const nx=-dy/(2*L),ny=dx/(2*L); const cx=mx+sg*h*nx, cy=my+sg*h*ny; let a1=Math.atan2(y1-cy,x1-cx), a2=Math.atan2(y2-cy,x2-cx); let dl=a2-a1; while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI; e.arc=[cx,cy,r,a1,a1+dl]; } } return e; });
     $('#tload').hidden=true;
   }catch(err){ $('#tload').textContent='트리를 불러오지 못했어요'; throw err; }
 }
