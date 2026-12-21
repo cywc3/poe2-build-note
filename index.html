@@ -170,6 +170,7 @@ main{padding-block:20px 60px}
     .supw.on span{color:var(--ink)}
     .tr{display:block;font-size:10.5px;color:var(--mute);font-weight:500;line-height:1.3;margin-top:1px}
     .nm .tr{display:inline;margin:0;font-size:11.5px}
+    .tr.ng{color:#9bbcf0;border:1px solid rgba(95,143,208,.6);border-radius:8px;padding:0 6px}
     .upg{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
     .upg h3{font-family:"Noto Sans KR",sans-serif;font-size:14.5px;color:var(--gold);margin-bottom:4px}
     .upg .hint{margin-bottom:8px}
@@ -876,7 +877,10 @@ const sn=u=>u[2]||gname(u[0]);
 let D=null, ICON={}, stage=0, owned={}, store=null, saveT=null;
 
 
-const ic=p=>p&&ICON[p]?ICON[p]:'';
+const NINJA_ICON='https://assets.poe.ninja/poe2/skills/';
+let GICON={f:{},k:{}};
+const ic=p=>p&&ICON[p]?ICON[p]:p&&p.startsWith(NINJA_ICON)?p:'';
+const gIcon=en=>{ const f=GICON.f[en]||GICON.f[String(en).replace(/^(.*) (I|II|III|IV|V)$/,'$1 I')]; return f?NINJA_ICON+f:''; };
 // 최소 젬 레벨(티어): gem_tiers.json (poe2db). 보조 젬 = 미가공 보조 젬 레벨, 스킬 젬 = 미가공 스킬 젬 레벨
 let TIER=null; const TL={};
 function tierOf(en,sup){ if(!TIER) return null; const k=String(en).toLowerCase();
@@ -884,7 +888,8 @@ function tierOf(en,sup){ if(!TIER) return null; const k=String(en).toLowerCase()
   if(sup) return TL.support.has(k)?['보조젬',TL.support.get(k)]:null;
   if(TL.skill.has(k)) return ['스킬젬',TL.skill.get(k)]; if(TL.spirit.has(k)) return ['정신젬',TL.spirit.get(k)];
   if(TL.granted.has(k)) return [TL.granted.get(k)==='weapon'?'무기 스킬':'전직 스킬',null]; return null; }
-function tierTag(en,sup,cls){ const t=tierOf(en,sup); if(!t) return ''; return `<small class="tr">${t[1]==null?esc(t[0]):'최소 '+t[0]+' '+t[1]}</small>`; }
+function gKind(en){ const k=GICON.k[en]||GICON.k[String(en).replace(/'/g,'')]; if(!k) return null; return k==='a'?'전직 스킬':k==='w'?'무기 스킬':k.startsWith('u:')?'아이템 스킬 ('+(TR?TR.tx.unique(k.slice(2)):k.slice(2))+')':'젬 아님'; }
+function tierTag(en,sup,cls){ const t=tierOf(en,sup); if(!t){ const g=sup?null:gKind(en); return g?`<small class="tr ng">${esc(g)}</small>`:''; } return `<small class="tr">${t[1]==null?esc(t[0]):'최소 '+t[0]+' '+t[1]}</small>`; }
 // 스킬 젬 레벨 올리는 순서: 가이드에 따로 없어서 가이드 메모의 역할(주 피해 → 얼리기·노출 → 표식·저주 → 버프·이동) 기준으로 정함
 const UPG={
   'lvl 1-5':['freezing-trap','ethereal-knives','viper-strike','frost-bomb','shroud'],
@@ -1196,7 +1201,7 @@ function trGemSt(M,en){ if(!M) return 'no'; en=trEn(en); if(M.ex.has(norm(en))) 
 const TR_GRANTED=en=>{ const t=tierOf(en,false); return t&&t[1]==null&&t[0]==='무기 스킬'; };
 // 젬이 아니라 전직 노드·아이템·키스톤으로 생기는 스킬 (미가공 젬으로 못 만듦)
 const TR_GIVEN=new Set(["Cadigan's Masterwork","Maligaro's Extraction","Remnants of Kalguur","Leylines","Dagger Stab"].map(n=>n.toLowerCase().replace(/[^a-z]/g,'')));
-const trGiven=(n,i)=>TR_GIVEN.has(String(n).toLowerCase().replace(/[^a-z]/g,''))||/BlankGem/.test(i||'')||(tierOf(n,false)||[])[0]==='전직 스킬';
+const trGiven=(n,i)=>!!(GICON.k[n]&&!tierOf(n,false))||TR_GIVEN.has(String(n).toLowerCase().replace(/[^a-z]/g,''))||/BlankGem/.test(i||'')||(tierOf(n,false)||[])[0]==='전직 스킬';
 function trBuild(){
   const A=trDoc(), Bp=TRD().b, M=trMine(); if(!A&&!Bp) return null;
   const V=A?trVar(A):null, asc=trAscNames(A), steps=[];
@@ -2010,8 +2015,9 @@ function keepBuild(raw){ if(lsSet(bKey(raw.id),raw)) return;
   lsSet(bKey(raw.id),raw); }
 async function siteRaw(){ return fixLegacy(await (await fetch('data.json?'+Date.now(),{cache:'no-store'})).json()); }
 
+function lFillIcons(raw){ if(!raw||!raw.link) return; raw.builds.forEach(b=>b.variants.forEach(v=>v.gems.forEach(g=>{ if(!ic(g.i)&&!ic(g.si)) g.i=gIcon(g.n); g.sup.forEach(u=>{ if(!ic(u[1])) u[1]=gIcon(u[2]||gname(u[0])); }); }))); }
 function applyRaw(raw){
-  RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
+  lFillIcons(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
   $('#pickName').textContent=`${D.myClass} · ${D.skillKo}`;
   renderGuide(); renderMeta(); whenBar(); renderLinkChg(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
@@ -2139,7 +2145,7 @@ function lVariant(src,o,IX){
   const list=isP?o.skills.map(s=>({n:s.g[0],sup:s.g.slice(1)})):o.skills.map(s=>({n:s.n,sup:s.sup||[]}));
   const seen=new Set(), gems=[];
   list.forEach(x=>{ const sl=lSlug(x.n); if(!sl) return; if(seen.has(sl)&&!x.sup.length) return; seen.add(sl); const ic=IX.g.get(sl)||[];
-    gems.push({slug:sl,n:x.n,i:ic[0]||'',si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||'',u])}); });
+    gems.push({slug:sl,n:x.n,i:ic[0]||gIcon(x.n),si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||gIcon(u),u])}); });
   const eq={}; const put=(k,it)=>{ if(Array.isArray(k)){ eq[k[0]]=eq[k[0]]||{set1:null,set2:null}; eq[k[0]][k[1]]=it; } else eq[k]=it; };
   let fl=0, jw=0;
   (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.m||[])]};
@@ -2358,7 +2364,8 @@ $('#tokSave').onclick=async()=>{ const v=$('#tokIn').value.trim(); if(!v){ $('#t
   catch(e){ $('#tokMsg').textContent='확인 실패: '+e.message; } };
 
 async function boot(){
-  const [dict,tiers]=await Promise.all([(await fetch('dict.json')).json(),fetch('gem_tiers.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
+  const [dict,tiers,gicon]=await Promise.all([(await fetch('dict.json')).json(),fetch('gem_tiers.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('gem_icons.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
+  if(gicon) GICON=gicon;
   TIER=tiers; foldInit();
   TR=POE2TR.make(dict); DICTJ=dict;
   CAT=lsGet('poe2.cat',null); CH=lsGet('poe2app.char',null);
