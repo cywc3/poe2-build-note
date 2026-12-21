@@ -713,6 +713,19 @@ details.on>.onote{margin-top:8px}
 .tri .tx small{display:block;color:var(--mute);font-size:12.5px;line-height:1.5}
 .tri .st{flex:none}
 .trnote{font-size:13px;color:var(--mute);margin:6px 0}
+.tsum{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.02)}
+.tsh{font-weight:700;color:var(--gold);margin-bottom:4px}
+.tsg{font-size:12.5px;color:var(--mute);margin:8px 0 2px;border-top:1px dashed var(--line);padding-top:6px}
+.tsg:first-of-type{border-top:0;padding-top:0}
+.tsr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13.5px;padding:3px 0}
+.tsr>b{min-width:5.5em}
+.tsr .tsn{font-weight:700;color:var(--ink)}
+.tsr em{font-style:normal;color:#ffb35c;font-weight:700}
+.tsr em.ok{color:#7fd49a}
+.tsr small{flex-basis:100%;color:var(--mute);font-size:12px;padding-left:5.5em}
+.tsr.rc span{flex:1}
+.tsr.rc small{display:inline;padding-left:0;flex-basis:auto}
+.tsnote{display:block;color:var(--mute);font-size:12px;margin-top:4px}
 .eseg{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
 .eseg button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;min-height:40px;color:var(--mute)}
 .eseg button[aria-pressed=true]{background:var(--gold);color:#1a1209;font-weight:700}
@@ -1295,9 +1308,9 @@ function trBuild(){
     steps.push({t:'다음 빌드 완성',why:'갈아탄 뒤 맵을 돌면서 채우는 것들이에요.',L}); }
   // 4단계: 최종 목표 (PoB)
   if(Bp){ const L=[]; const skillIn=new Set([...aSkSet]); const supIn=new Set([...aSupSet]);
-    const bMainSet=new Set(); Bp.skills.forEach(s=>{ const m=s.g[0]; if(!TR_GRANTED(m)&&!skillIn.has(norm(m))&&!bMainSet.has(norm(m))){ bMainSet.add(norm(m)); const gv=trGiven(m); L.push(it('4g:'+norm(m),{grp:gv?'전직·아이템으로 생기는 스킬':'스킬 젬',ko:trGem(m),st:trGemSt(M,m),sub:s.g.length>1?'보조: '+s.g.slice(1).map(x=>trGem(x)).join(', '):''})); } });
+    const bMainSet=new Set(); Bp.skills.forEach(s=>{ const m=s.g[0]; if(!TR_GRANTED(m)&&!skillIn.has(norm(m))&&!bMainSet.has(norm(m))){ bMainSet.add(norm(m)); const gv=trGiven(m); L.push(it('4g:'+norm(m),{grp:gv?'전직·아이템으로 생기는 스킬':'스킬 젬',en:m,ko:trGem(m),st:trGemSt(M,m),sub:s.g.length>1?'보조: '+s.g.slice(1).map(x=>trGem(x)).join(', '):''})); } });
     const bs=new Map(); Bp.skills.forEach(s=>s.g.slice(1).forEach(u=>{ if(!supIn.has(norm(u))&&!bs.has(norm(u))) bs.set(norm(u),{n:u,on:s.g[0]}); }));
-    [...bs.values()].forEach(u=>L.push(it('4s:'+norm(u.n),{grp:'보조 젬',ko:trGem(u.n),st:trGemSt(M,u.n),sub:`${trGem(u.on)}에${tierOf(u.n,true)?` · 최소 보조젬 ${tierOf(u.n,true)[1]}`:''}`})));
+    [...bs.values()].forEach(u=>L.push(it('4s:'+norm(u.n),{grp:'보조 젬',en:u.n,ko:trGem(u.n),st:trGemSt(M,u.n),sub:`${trGem(u.on)}에${tierOf(u.n,true)?` · 최소 보조젬 ${tierOf(u.n,true)[1]}`:''}`})));
     const aU=new Set(aUniq.concat(aWeap.filter(w=>w.u)).map(u=>norm(u.n)));
     Bp.items.filter(x=>x.r==='unique'&&!aU.has(norm(x.n))).forEach(x=>L.push(it('4u:'+norm(x.n),{grp:'고유 아이템',ko:TR.tx.unique(x.n)||x.n,st:M&&M.hasItem(x.n,true)?'ok':'no',sub:(x.slot==='Jewel'?'주얼':SLOT_PB[x.slot]||x.slot)+' · '+TR.tx.base(x.b)})));
     Bp.items.filter(x=>x.r==='rare'&&/^Weapon/.test(x.slot)).forEach(x=>L.push(it('4w:'+norm(x.b),{grp:'무기 베이스',ko:'레어 '+TR.tx.base(x.b),st:M&&M.hasItem(x.b,false)?'ok':'no',sub:SLOT_PB[x.slot]||x.slot})));
@@ -1308,6 +1321,38 @@ function trBuild(){
     steps.push({t:'최종 목표'+(Bp.level?` (레벨 ${Bp.level} PoB)`:''),why:'다음 빌드에 없는 것만 모았어요. 비싼 고유 아이템은 맨 마지막에.',L}); }
   return {A,V,Bp,steps}; }
 const SLOT_PB={'Weapon 1':'무기','Weapon 2':'보조 무기','Helmet':'투구','Body Armour':'갑옷','Gloves':'장갑','Boots':'신발','Amulet':'목걸이','Ring 1':'반지','Ring 2':'반지','Belt':'허리띠','Charm 1':'호신부','Charm 2':'호신부','Charm 3':'호신부','Flask 1':'생명력 플라스크','Flask 2':'마나 플라스크'};
+// 빌드 전환 요약: 필요한 젬 개수(미가공 젬 등급별) + 핵심 고유 아이템
+function trSummary(R){ const P=tPS(), all=R.steps.flatMap(s=>s.L), isHave=i=>i.st==='ok'||!!P.done[i.k];
+  const pick=(pre,grp)=>all.filter(i=>i.k.startsWith(pre)&&i.grp===grp);
+  const cnt=(L,sup)=>{ const need=L.filter(i=>!isHave(i)), tiers={}; need.forEach(i=>{ const t=tierOf(i.en||i.ko,sup); const lv=t?t[1]:'?'; tiers[lv]=(tiers[lv]||0)+1; });
+    return {n:L.length,have:L.length-need.length,need:need.length,low:need.filter(i=>i.st==='tier').length,tiers}; };
+  const nSk=cnt(pick('1g:','스킬 젬'),false), nSu=cnt(pick('1s:','보조 젬'),true), fSk=cnt(pick('4g:','스킬 젬'),false), fSu=cnt(pick('4s:','보조 젬'),true);
+  const rec=all.filter(i=>i.k.startsWith('2r:')).length;
+  const tierTxt=(t,kind)=>{ const ks=Object.keys(t).sort((a,b)=>(+a||99)-(+b||99)); return ks.length?`<small>새로 만들 미가공 ${kind}: ${ks.map(k=>`${k==='?'?'등급 모름':k+'레벨'} ${t[k]}개`).join(' · ')}</small>`:''; };
+  const line=(lab,c,kind)=>`<div class="tsr"><b>${lab}</b><span class="tsn">${c.n}개</span><span>가진 것 ${c.have} · <em>새로 필요 ${c.need}</em>${c.low?` (낮은 단계만 있음 ${c.low})`:''}</span>${tierTxt(c.tiers,kind)}</div>`;
+  let h=`<div class="tsum"><div class="tsh">필요한 젬 개수</div>`;
+  if(R.V) h+=`<div class="tsg">다음 빌드</div>${line('스킬 젬',nSk,'스킬 젬')}${line('보조 젬',nSu,'보조 젬')}`;
+  if(R.V&&CH) h+=`<div class="tsr rc"><b>전환 때 재활용</b><span>지금 끼운 보조 젬 중 다음 빌드에 없는 <em>${rec}개</em>를 두건 쓴 자에게 되돌리면 → 새로 구할 미가공 보조 젬 약 <em>${Math.max(0,nSu.need-rec)}개</em> <small>(되돌린 젬의 등급이 맞을 때)</small></span></div>`;
+  if(R.Bp) h+=`<div class="tsg">최종 목표까지 더 (다음 빌드에 없는 것)</div>${line('스킬 젬',fSk,'스킬 젬')}${line('보조 젬',fSu,'보조 젬')}<div class="tsr"><b>합계</b><span>스킬 젬 ${nSk.n+fSk.n}개 · 보조 젬 ${nSu.n+fSu.n}개 · 새로 필요 ${nSk.need+fSk.need+nSu.need+fSu.need}개</span></div>`;
+  h+=`</div>`;
+  // 핵심 고유 아이템: 스킬을 주는 것(그 스킬을 씀) > 무기 > 다음·최종 둘 다 > 강한 고정 옵션
+  const V=R.V, Bp=R.Bp, U=new Map();
+  const eqOf=e=>!e?[]:('set1' in e||'set2' in e)?[e.set1,e.set2].filter(Boolean):[e];
+  const add=(n,slot,from,mods)=>{ const k=norm(n); const u=U.get(k)||{n,slot,from:new Set(),mods:[]}; u.from.add(from); u.mods=u.mods.concat(mods||[]); U.set(k,u); };
+  if(V) Object.entries(V.eq).forEach(([sl,e])=>eqOf(e).forEach(x=>{ if(x&&x.u) add(x.n,/mainHand|offHand/.test(sl)?'무기':SLOTS[sl]||sl,'다음',x.m); }));
+  if(Bp) Bp.items.filter(x=>x.r==='unique').forEach(x=>add(x.n,/^Weapon/.test(x.slot)?'무기':x.slot==='Jewel'?'주얼':SLOT_PB[x.slot]||x.slot,'최종',[...(x.im||[]),...(x.m||[])]));
+  const used=new Set([...(V?V.gems.map(g=>g.n):[]),...(Bp?Bp.skills.map(x=>x.g[0]):[])].map(norm));
+  const grants=new Map(Object.entries(GICON.k||{}).filter(([,v])=>v.startsWith('u:')).map(([sk,v])=>[norm(v.slice(2)),sk]));
+  const KEYS=[/Inevitable/i,/All Mage's Legacies/i,/to Level of all/i,/Impale \d+ times/i,/Chain an additional/i,/additional Projectile/i,/Allocates/i,/Possessed by/i];
+  const rows=[...U.values()].map(u=>{ const why=[]; let sc=0; const sk=grants.get(norm(u.n));
+    if(sk&&used.has(norm(sk))){ why.push(`${trGem(sk)} 스킬을 줘요`); sc+=5; }
+    if(u.slot==='무기'){ why.push('무기'); sc+=3; }
+    if(u.from.size>1){ why.push('다음·최종 빌드 둘 다 씀'); sc+=1; }
+    const km=KEYS.map(r=>u.mods.find(m=>r.test(m))).filter(Boolean).slice(0,2); if(km.length){ km.forEach(m=>why.push(TR.tx.mod(m))); sc+=2; }
+    const have=CH&&trMine()&&trMine().hasItem(u.n,true);
+    return {u,why,sc,have}; }).filter(r=>r.sc>=2).sort((a,b)=>b.sc-a.sc).slice(0,4);
+  if(rows.length) h+=`<div class="tsum"><div class="tsh">꼭 챙길 고유 아이템</div>${rows.map(r=>`<div class="tsr"><b>${esc(TR.tx.unique(r.u.n)||r.u.n)}</b><span class="tsn">${esc(r.u.slot)}</span><span>${r.have?'<em class="ok">가지고 있어요 ✓</em> · ':''}${esc(r.why.join(' · '))}</span></div>`).join('')}<small class="tsnote">빌드에서 스킬을 주거나 무기이거나 다음·최종 빌드 둘 다 쓰는 것을 골랐어요. 값은 거래소에서 확인.</small></div>`;
+  return h; }
 function renderTrans(){ if(!$('#trCard')||!TR) return; const P=tPS(), data=TRD(), A=trDoc(), Bp=data.b, app=canCollect();
   const vs=A?trVars(A):[], V=A?trVar(A):null;
   $('#trSrc').innerHTML=`<div class="row"><b>다음 빌드</b>${A?`<a href="${esc(data.a.url||'')}" target="_blank" rel="noopener">${esc(A.name)}</a><span class="src">${esc(A.author||'')} · ${esc(ago(data.a.fetched))} 받음</span>${vs.length>1?`<select id="trVar" aria-label="기준 변형">${vs.map(v=>`<option value="${esc(v.id)}" ${v===V?'selected':''}>${esc(v.title)}</option>`).join('')}</select>`:''}`:'<span class="src">아직 없어요</span>'}</div>
@@ -1320,7 +1365,7 @@ function renderTrans(){ if(!$('#trCard')||!TR) return; const P=tPS(), data=TRD()
   R.steps.some((s,si)=>s.L.some(i=>{ if(!isOk(i)){ next={si,i}; return true; } return false; }));
   if(CH) $('#trNext').innerHTML=next?`다음 할 일 · <b>${next.si+1}단계 ${esc(R.steps[next.si].t)}</b> — ${esc(next.i.grp)}: ${esc(next.i.ko)}`:'<b>모든 단계 준비 완료!</b>';
   const ST={ok:'<span class="st ok">✓</span>',tier:'<span class="st tier">단계</span>',no:'<span class="st miss">없음</span>',man:''};
-  $('#trSteps').innerHTML=R.steps.map((s,si)=>{ const d=s.L.filter(isOk).length, full=d===s.L.length; let g='';
+  $('#trSteps').innerHTML=trSummary(R)+R.steps.map((s,si)=>{ const d=s.L.filter(isOk).length, full=d===s.L.length; let g='';
     const open=P.open&&P.open[si]!=null?P.open[si]:(next?next.si===si:si===0);
     return `<details class="trstep ${full?'done':''}" data-si="${si}" ${open?'open':''}><summary><span class="no">${full?'✓':si+1}</span>${si+1}단계 · ${esc(s.t)}<span class="ep">${d} / ${s.L.length}</span></summary><p class="why">${esc(s.why)}</p>${s.L.map(i=>{ const head=i.grp!==g?`<div class="trgrp">${esc(i.grp)}</div>`:''; g=i.grp; const auto=i.st==='ok', on=auto||!!P.done[i.k];
       return `${head}<label class="tri ${on?'ok':''} ${next&&next.i===i?'next':''}"><input type="checkbox" data-tk="${esc(i.k)}" ${on?'checked':''} ${auto?'disabled title="내 캐릭터에 있어요"':''}>${trIc(i.ic)}<span class="tx"><b>${esc(i.ko)}</b>${i.sub?`<small>${typeof i.sub==='string'&&i.sub.startsWith('<')?i.sub:esc(i.sub)}</small>`:''}</span>${on&&!auto?'<span class="st ok">체크</span>':ST[i.st]||''}</label>`; }).join('')}</details>`; }).join(''); }
