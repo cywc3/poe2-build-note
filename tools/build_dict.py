@@ -39,6 +39,9 @@ MANUAL = [
  [r'^Adds (\d+) to (\d+) Physical Damage$', '물리 피해 $1~$2 추가'],
  [r'^Leeches ([\d.]+)% of Physical Damage as Life$', '물리 피해의 $1%를 생명력으로 흡수'],
  [r'^Recover (\d+) Life when Used$', '사용 시 생명력 $1 회복'],
+ # poe2db 한국어판 고유 아이템 페이지 표기 (거래소 목록에 없는 문장)
+ [r'^Projectile Attacks Chain an additional time$', '투사체 공격 시 1회 추가 연쇄'],
+ [r'^Hits with this Weapon Impale (\d+) times$', '이 무기로 명중 시 꿰뚫기 $1회 유발'],
 ]
 out = {'gems': ko['gems'], 'gs': ko['grantedSkills'], 'bases': ko['bases'], 'uniques': ko['uniques'], 'nodes': ko['nodes'],
        'asc': {**ko['ascendancies'], **ko['classes']}, 'pats': pats, 'manual': MANUAL}

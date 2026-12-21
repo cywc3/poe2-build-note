@@ -24,6 +24,22 @@
       return { re: new RegExp('^' + rx + '$', 'i'), order, ko };
     });
     const manual = DICT.manual.map(([r, k]) => [new RegExp(r), k]);
+    // 공식 거래소 스탯 목록(영어·한국어 같은 id 짝, 앱이 받아 둠 → DICT.trade). poe.ninja 사전(pats)·수동 표에 없을 때만 씀
+    const NUM = '([+-]?\\d+(?:\\.\\d+)?)';
+    const trade = (DICT.trade || []).map(([en, ko]) => {
+      const e = en.replace(/\s*\((Local|Global)\)$/, ''), k = ko.replace(/\s*\((특정|일반)\)$/, '');
+      const rx = reEsc(e).replace(/\\\+#|#/g, NUM);
+      return { re: new RegExp('^' + rx + '$', 'i'), ko: k, n: (e.match(/#/g) || []).length };
+    }).sort((a, b) => b.re.source.length - a.re.source.length);
+    const fillKo = (k, vals) => { let i = 0; return k.replace(/[+-]?#/g, m => { let v = vals[i++] ?? '?'; if (m[0] === '+') return /^-/.test(v) ? v : '+' + v.replace(/^\+/, ''); return v; }); };
+    const tradeOne = line => { for (const p of trade) { const m = line.match(p.re); if (m) return fillKo(p.ko, m.slice(1)); } return null; };
+    const tradeMod = line => {
+      let r = tradeOne(line); if (r) return r;
+      const b = line.match(/^Bonded: (.+)$/); if (b) { const x = tmod(b[1]); return '결속됨: ' + x; }
+      if (/\breduced\b/.test(line)) { r = tradeOne(line.replace(/\breduced\b/, 'increased')); if (r) return r.replace(/증가/, '감소'); }
+      if (/\d/.test(line)) for (const m of line.matchAll(/\b([A-Za-z]{3,})s\b/g)) { const sg = line.slice(0, m.index) + m[1] + line.slice(m.index + m[0].length); if ((r = tradeOne(sg))) return r; }
+      return null;
+    };
     const gemLow = new Map(Object.entries(DICT.gems).map(([k, v]) => [k.toLowerCase(), v]));
     const miss = new Set();
     const tmod = line => {
@@ -34,16 +50,20 @@
         return p.ko.replace(/\{(\d+)(?::([^}]*))?\}/g, (_, n, f) => { let v = vals[n] ?? '?'; if ((f || '').includes('+d') && !/^[+-]/.test(v)) v = '+' + v; return v; });
       }
       for (const [r, k] of manual) if (r.test(line)) return line.replace(r, k);
+      const t = tradeMod(line); if (t) return t;
       miss.add(line); return line;
     };
     const tg = n => { const r = DICT.gems[n] || DICT.gs[n]; if (!r) miss.add('젬:' + n); return r || n; };
     const gemAlpha = new Map(Object.entries(DICT.gems).map(([k, v]) => [k.toLowerCase().replace(/[^a-z0-9]/g, ''), v]));
     const tsup = slug => { const n = gname(slug); const r = DICT.gems[n] || gemLow.get(n.toLowerCase()) || gemAlpha.get(String(slug).toLowerCase().replace(/[^a-z0-9]/g, '')); if (!r) miss.add('보조:' + slug); return r || n; };
     const tnode = n => { const r = DICT.nodes[n]; if (!r) miss.add('노드:' + n); return r || n; };
+    // 마법 아이템 이름(접두어 + 베이스 + 접미어) → 한글판 베이스 이름
+    let baseKeys = null;
+    const magicBase = n => { if (!n) return null; baseKeys = baseKeys || Object.keys(DICT.bases).sort((a, b) => b.length - a.length); const k = baseKeys.find(b => b.length > 3 && (' ' + n + ' ').includes(' ' + b + ' ')); return k ? DICT.bases[k] : null; };
     const titem = it => {
       if (!it) return it;
       const n = it.n; it.en = n;
-      it.n = (it.u ? DICT.uniques[n] : null) || DICT.bases[n] || DICT.uniques[n] || (miss.add('아이템:' + n), n);
+      it.n = (it.u ? DICT.uniques[n] : null) || DICT.bases[n] || DICT.uniques[n] || magicBase(n) || (miss.add('아이템:' + n), n);
       it.m = it.m.map(m => (m.startsWith('!') ? '!' : '') + tmod(m.replace(/^!/, '')));
       return it;
     };
@@ -88,6 +108,7 @@
     const tx = {
       gem: n => DICT.gems[n] || DICT.gs[n] || gemLow.get(String(n).toLowerCase()) || n,
       mod: tmod,
+      item: n => DICT.uniques[n] || DICT.bases[n] || magicBase(n) || n,
       base: n => DICT.bases[n] || n,
       unique: n => DICT.uniques[n] || null,
       node: n => DICT.nodes[n] || n,

@@ -2086,6 +2086,16 @@ async function scrape(url,file,args,timeout,prog){
   return new Promise((res,rej)=>{ const id='j'+Date.now()+Math.random().toString(36).slice(2); SCR[id]={res:x=>res(JSON.parse(x)),rej,prog}; APP.scrape(id,url,'const ARGS='+JSON.stringify(args)+';\n'+src,timeout); });
 }
 const canCollect=()=>!!(APP&&APP.scrape);
+// 장비 옵션 한글 변환 보충: 공식 거래소 스탯 목록(영어 pathofexile.com + 한국어 poe.kakaogames.com, 같은 스탯 id끼리 짝) → localStorage poe2.tstats + Gist trade-stats.json
+const TS_DROP=/^(Area|Monsters|Players|Map |Rare Monsters|Your Maps|Map Boss|Unique Monsters|Magic Monsters|Breaches|Rogue Exiles|Strongbox|Shrines|Essences|Expeditions|Irradiated|Waystones|Pinnacle|Natural|Precursor)/i;
+function trApplyStats(o){ if(!DICTJ) return; TR=POE2TR.make(o&&o.p?{...DICTJ,trade:o.p}:DICTJ); if(RAW) applyRaw(RAW); }
+let tsBusy=false;
+async function tradeStatsCollect(force){ if(!canCollect()||tsBusy) return; const cur=lsGet('poe2.tstats',null); if(!force&&cur&&Date.now()-Date.parse(cur.fetched)<14*864e5) return;
+  tsBusy=true; try{ const en=await scrape('https://www.pathofexile.com/api/trade2/data/stats','collect/stats.js',{},60000), ko=await scrape('https://poe.kakaogames.com/api/trade2/data/stats','collect/stats.js',{},60000);
+    const p=[], seen=new Set(); for(const id in en.m){ const k=ko.m[id]; if(!k) continue; en.m[id].forEach((t,i)=>{ if(!k[i]||seen.has(t)||TS_DROP.test(t)||/ in (your )?Maps?\b/i.test(t)||t===k[i]) return; seen.add(t); p.push([t,k[i]]); }); }
+    if(p.length<500) throw new Error('짝이 너무 적어요 ('+p.length+')');
+    const o={fetched:new Date().toISOString(),p}; lsSet('poe2.tstats',o); if(tok()) syncSoon({'trade-stats.json':o}); trApplyStats(o); }
+  catch(e){ console.warn('거래소 스탯 목록',e); } finally{ tsBusy=false; } }
 
 async function collectCatalog(){
   msg('mobalytics에서 빌드 목록 받는 중…');
@@ -2161,7 +2171,7 @@ function lVariant(src,o,IX){
     gems.push({slug:sl,n:x.n,i:ic[0]||gIcon(x.n),si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||gIcon(u),u])}); });
   const eq={}; const put=(k,it)=>{ if(Array.isArray(k)){ eq[k[0]]=eq[k[0]]||{set1:null,set2:null}; eq[k[0]][k[1]]=it; } else eq[k]=it; };
   let fl=0, jw=0;
-  (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.m||[])]};
+  (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])]};
     let k=isP?L_EQ_PB[x.slot]:L_EQ_CH[x.slot];
     if(!isP&&/^Flask/.test(x.slot||'')){ const i=x.x||0; k=i<2?'flask'+(i+1):'charm'+(i-1); }
     if(!k&&/jewel/i.test(x.slot||'')) k='jewel'+(++jw);
@@ -2174,7 +2184,7 @@ function lVariant(src,o,IX){
   const tree={mainTree:{nodes:main,pri:pri(main)},ascendancyTree:{nodes:asc,pri:pri(asc)}};
   if(!isP&&o.tree){ if((o.tree.s1||[]).length) tree.set1Tree={nodes:o.tree.s1.map(Number),pri:pri(o.tree.s1.map(Number))}; if((o.tree.s2||[]).length) tree.set2Tree={nodes:o.tree.s2.map(Number),pri:pri(o.tree.s2.map(Number))}; if((o.tree.s3||[]).length) tree.set3Tree={nodes:o.tree.s3.map(Number),pri:pri(o.tree.s3.map(Number))}; }
   const lvl=isP?o.level:o.level, ascName=isP?o.asc:o.cls;
-  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,fetched:new Date().toISOString()}}; }
+  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,fetched:new Date().toISOString()}}; }
 // 주 스킬: PoB는 PoB가 정한 주 스킬, 캐릭터는 보조 젬이 가장 많은 스킬(전직·아이템 스킬 빼고)
 const L_UTIL=/^(Shroud|Blasphemy|Despair|Grim Bargain|Ravenous Swarm|Eclipse|Ghost Dance|Wind Dancer|Scrap Collector|Herald of .*|Withering Presence|Purity of .*|Archmage|Elemental Conflux|Trinity|Cast on .*|Charge Regulation|Blink|Escape Shot|Dash)$/;
 // 주 스킬 = 보조 젬이 가장 많은 공격·주문 스킬 (유틸·정신·이동 스킬 제외). PoB가 정한 주 스킬은 같은 개수일 때만 우선
@@ -2225,7 +2235,10 @@ function lDiff(a,b){ const L=[]; const gm=v=>new Map(v.gems.map(g=>[g.slug,new S
 // 무시한 모습은 지문(v.pendSig)으로 기억해서 같은 변화로 다시 알리지 않음. 그 뒤 또 바뀌면 다시 알림
 const lSig=v=>{ const t=JSON.stringify([v.gems.map(g=>[g.slug,g.sup.map(u=>u[0]).sort()]).sort(),v.eq,v.tree.mainTree.nodes.slice().sort(),v.tree.ascendancyTree.nodes.slice().sort()]); let h=5381; for(let i=0;i<t.length;i++) h=(h*33^t.charCodeAt(i))>>>0; return h.toString(36); };
 async function collectLink(raw0){ await ascLoad(); const raw=structuredClone(raw0), done=[], fail=[], IX=lIconIdx(); let nw=0;
-  for(const v of raw.builds[0].variants){ if(!v.src||v.src.type!=='char') continue;
+  for(const v of raw.builds[0].variants){
+    // 예전에 넣은 PoB 구간: 장비 고정 옵션(implicit)이 빠져 있어서 한 번만 다시 받아 장비만 채움 (PoB 내용은 안 바뀜)
+    if(v.src&&v.src.type==='pob'&&!v.impl){ try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); v.eq=x.v.eq; v.impl=1; done.push(v.title); }catch(e){ fail.push(v.title+'('+e.message+')'); } continue; }
+    if(!v.src||v.src.type!=='char') continue;
     try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); const d=lDiff(v,x.v); v.checked=new Date().toISOString(); done.push(v.title);
       if(!d.length){ delete v.pending; delete v.pendSig; continue; }
       const sig=lSig(x.v); if(sig===v.pendSig) continue; // 이미 알린(또는 무시한) 같은 변화
@@ -2353,6 +2366,7 @@ async function syncPull(){
   const st=await fileJson(F['state.json']);
   if(st&&st.updated>(PS.updated||0)){ Object.assign(PS,st.ps,{updated:st.updated}); lsSet('poe2.my',PS); Object.assign(ME,st.me||{}); lsSet('poe2app.me',ME); Object.assign(TS,st.trade||{}); lsSet('poe2app.trade',TS); changed=true; }
   const tj=await fileJson(F['trans.json']); if(tj&&(tj.updated||0)>((lsGet('poe2.trans',null)||{}).updated||0)){ lsSet('poe2.trans',tj.cleared?{}:tj); changed=true; }
+  { const ts=await fileJson(F['trade-stats.json']); const cur=lsGet('poe2.tstats',null); if(ts&&ts.p&&(!cur||Date.parse(ts.fetched)>Date.parse(cur.fetched||0))){ lsSet('poe2.tstats',ts); trApplyStats(ts); } }
   const ag=await fileJson(F['atlas-guide.json']); if(ag&&ag.fetched&&(!lsGet('poe2.atlasGuide',null)||Date.parse(ag.fetched)>Date.parse(lsGet('poe2.atlasGuide',{}).fetched||0))){ lsSet('poe2.atlasGuide',ag); AT.guide=ag; }
   const c=await fileJson(F['catalog.json']); if(c&&(!CAT||Date.parse(c.fetched)>Date.parse(CAT.fetched))){ CAT=c; lsSet('poe2.cat',CAT); }
   const ch=await fileJson(F['char.json']); if(ch&&(!CH||Date.parse(ch.fetched)>Date.parse(CH.fetched))){ CH=ch; lsSet('poe2app.char',ch); changed=true; }
@@ -2362,7 +2376,7 @@ async function syncPull(){
   return true;
 }
 // 처음 켤 때: 이 기기에 있는 걸 전부 올림
-async function syncPushAll(){ const files={'state.json':stateObj()}; if(CAT) files['catalog.json']=CAT; if(CH) files['char.json']=CH; { const ag=lsGet('poe2.atlasGuide',null); if(ag) files['atlas-guide.json']=ag; const tj=lsGet('poe2.trans',null); if(tj&&tj.updated) files['trans.json']=tj; }
+async function syncPushAll(){ const files={'state.json':stateObj()}; if(CAT) files['catalog.json']=CAT; if(CH) files['char.json']=CH; { const ag=lsGet('poe2.atlasGuide',null); if(ag) files['atlas-guide.json']=ag; const ts=lsGet('poe2.tstats',null); if(ts&&ts.p) files['trade-stats.json']=ts; const tj=lsGet('poe2.trans',null); if(tj&&tj.updated) files['trans.json']=tj; }
   for(const id of new Set([PS.cur,...PS.fav])){ const r=id===BID?RAW:localBuild(id); if(r&&id!==LEGACY||r&&localBuild(id)) files['build-'+id+'.json']=r; }
   syncSoon(files); await new Promise(r=>setTimeout(r,2600)); await flushSync(); }
 async function syncNow(fromMe){ if(!tok()){ (fromMe?meMsg:msg)('⚙에서 GitHub 토큰을 넣으면 폰과 PC가 같은 데이터를 봐요.'); return; }
@@ -2390,7 +2404,8 @@ async function boot(){
   const [dict,tiers,gicon]=await Promise.all([(await fetch('dict.json')).json(),fetch('gem_tiers.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('gem_icons.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
   if(gicon) GICON=gicon;
   TIER=tiers; foldInit();
-  TR=POE2TR.make(dict); DICTJ=dict;
+  DICTJ=dict; { const ts=lsGet('poe2.tstats',null); TR=POE2TR.make(ts&&ts.p?{...dict,trade:ts.p}:dict); }
+  if(canCollect()) setTimeout(()=>tradeStatsCollect(false),8000);
   CAT=lsGet('poe2.cat',null); CH=lsGet('poe2app.char',null);
   let raw=localBuild(PS.cur); if(!raw){ raw=await siteRaw(); if(PS.cur!==LEGACY){ PS.cur=LEGACY; } }
   else if(PS.cur===LEGACY){ const site=await siteRaw().catch(()=>null); if(site&&newest(site)>newest(raw)) raw=site; }
