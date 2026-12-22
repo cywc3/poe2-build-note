@@ -853,6 +853,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .pk .bo{margin:0}
 .pk .bo small{white-space:normal}
 .pk .bo[aria-pressed=true]{border-color:var(--gold)}
+.pkDocs{margin:2px 0 8px 14px}
+.pkDocs>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 2px;min-height:32px}
+.pkDocs .pkd{margin-top:5px}
+.pkDocs .pkd .bo b{font-size:14px;font-weight:600}
 .pk .star{border:1px solid var(--line);background:none;border-radius:12px;width:48px;cursor:pointer;font-size:20px;color:var(--mute)}
 .pk .star[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 .pk .has{font-size:11px;color:var(--green)}
@@ -2121,7 +2125,7 @@ function lFixMain(raw){ if(!raw||!raw.link||raw.mainFixed) return; raw.mainFixed
 function applyRaw(raw){
   lFillIcons(raw); lFixMain(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
-  $('#pickName').textContent=`${D.myClass} · ${D.skillKo}`;
+  $('#pickName').textContent=`${D.myClass} · ${D.skillKo}`+(String(raw.id).startsWith('g~')&&raw.builds[0]?` (${raw.builds[0].author||'가이드'})`:'');
   renderGuide(); renderMeta(); whenBar(); renderLinkChg(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
   $('#gAuto').checked=!!PS.autoSync; impMsg();
 }
@@ -2154,7 +2158,7 @@ function groups(){
   }
   const out=[...G.values()];
   // 이미 쓰던 빌드(내 빌드·지금 빌드)는 묶음 이름이 바뀌어도 원래 id로 보이게: 받아 둔 가이드 주소가 같은 묶음에 원래 id를 붙임
-  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(!id||out.some(g=>g.id===id)) continue;
+  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(!id||String(id).startsWith('g~')||String(id).startsWith('link-')||out.some(g=>g.id===id)) continue;
     const r=id===BID?RAW:localBuild(id); if(!r) continue; const urls=new Set(r.builds.map(b=>b.url));
     const g=out.find(x=>x.asc===r.asc&&x.docs.some(d=>urls.has(d.url))&&!(PS.fav.includes(x.id)||x.id===PS.cur)); if(g) g.id=id; }
   return out.sort((a,b)=>b.share-a.share||b.fav-a.fav);
@@ -2162,7 +2166,11 @@ function groups(){
 // 받아 둔 빌드가 지금 목록 기준의 가이드와 다르면(목록·고르는 규칙이 바뀜) 다시 받기
 function pickChanged(raw){ if(raw&&raw.builds&&raw.builds.some(b=>!('quests' in b))) return true; // 퀘스트 보상을 받기 전 형식
   const g=raw&&groupById(raw.id); if(!g) return false; const want=g.pick.map(([d])=>d.url).sort().join('|'), have=[...new Set(raw.builds.map(b=>b.url))].sort().join('|'); return want!==have; }
+const docSlug=u=>String(u||'').replace(/[?#].*$/,'').replace(/\/+$/,'').split('/').pop();
+const docId=d=>'g~'+docSlug(d.url);
 const groupById=id=>{ const G=groups(); let g=G.find(x=>x.id===id); if(g) return g;
+  // 가이드 하나만 따로 고른 빌드 (묶음 안의 다른 가이드를 보고 싶을 때)
+  if(String(id).startsWith('g~')){ for(const x of G){ const d=x.docs.find(d=>docId(d)===id); if(d) return {...x,id,docs:[d],pick:[[d,'both']],one:d}; } return null; }
   // 주 스킬 판단이 바뀌어 묶음 이름이 달라졌으면, 받아 둔 가이드 주소로 같은 묶음을 찾음 (빌드 id·장착 기록은 그대로)
   const r=id===BID?RAW:localBuild(id); if(!r) return null; const urls=new Set(r.builds.map(b=>b.url));
   return G.find(x=>x.asc===r.asc&&x.docs.some(d=>urls.has(d.url)))||null; };
@@ -2381,6 +2389,11 @@ $('#lkBox').addEventListener('click',async e=>{ const b=e.target.closest('button
 let pkFilter=null;
 const CLS_ORDER=['warrior','ranger','huntress','witch','sorceress','mercenary','monk','druid','duelist','shadow'];
 const VER_KO={expert:'전문가 검증',creator:'크리에이터'};
+// 묶음 안의 가이드를 하나씩 따로 고르기 (기본은 묶음 = 좋아요 1위 스타터 + 엔드게임)
+function pkDocs(g){ if(!g.docs||g.docs.length<2||!g.docs[0].url) return '';
+  const open=g.docs.some(d=>docId(d)===BID||PS.fav.includes(docId(d)));
+  return `<details class="pkDocs" ${open?'open':''}><summary>가이드 하나만 골라 보기 (${g.docs.length}개)</summary>${g.docs.map(d=>{ const id=docId(d), cur=id===BID, fav=PS.fav.includes(id), has=!!localBuild(id)||cur;
+    return `<div class="pk pkd"><button class="bo" data-pick="${esc(id)}" aria-pressed="${cur}"><span><b>${esc(String(d.name).replace(/^\[[\d.]+[^\]]*\]\s*/,''))}</b>${has?' <span class="has">받아 둠</span>':''}<small>${esc(d.author||'')}${d.fav?' · ♥'+Number(d.fav).toLocaleString():''}${(()=>{ const t=(d.types||[]).map(t=>t==='starter'?'스타터':t==='end-game'?'엔드게임':'').filter(Boolean); return t.length?' · '+t.join('·'):''; })()}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>`; }).join('')}</details>`; }
 function renderPicker(){
   const q=$('#pkQ').value.trim().toLowerCase(), G=groups();
   // 직업 버튼: 목록에 있는 직업만
@@ -2393,7 +2406,7 @@ function renderPicker(){
   const ko=g=>({asc:TR.tx.cls(g.ascNinja),sk:TR.tx.gem(g.skill[1])});
   let list=G.map(g=>({g,...ko(g)}));
   // 목록이 없을 때도 지금 빌드·예시 빌드·내 빌드는 보이게
-  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(id&&!list.some(x=>x.g.id===id)){ const r=id===BID?RAW:localBuild(id); if(r) list.push({g:{id,cls:r.cls,ascNinja:r.ascNinja,skill:r.skill,docs:r.builds.map(b=>({name:b.name,fav:b.fav,author:b.author})),fav:Math.max(0,...r.builds.map(b=>b.fav||0)),share:0},asc:TR.tx.cls(r.ascNinja||r.ascName),sk:TR.tx.gem(r.skill[1])}); } }
+  for(const id of new Set([PS.cur,LEGACY,...PS.fav])){ if(id&&!list.some(x=>x.g.id===id)){ const r=id===BID?RAW:localBuild(id); if(r) list.push({g:{id,one:String(id).startsWith('g~'),cls:r.cls,ascNinja:r.ascNinja,skill:r.skill,docs:r.builds.map(b=>({name:b.name,fav:b.fav,author:b.author})),fav:Math.max(0,...r.builds.map(b=>b.fav||0)),share:0},asc:TR.tx.cls(r.ascNinja||r.ascName),sk:TR.tx.gem(r.skill[1])}); } }
   let ranked=false;
   if(q) list=list.filter(x=>(x.asc+' '+x.sk+' '+x.g.ascNinja+' '+x.g.skill[1]+' '+x.g.docs.map(d=>d.name+' '+(d.author||'')).join(' ')).toLowerCase().includes(q));
   else if(pkFilter==='mine') list=list.filter(x=>PS.fav.includes(x.g.id)||x.g.id===PS.cur);
@@ -2404,7 +2417,7 @@ function renderPicker(){
     const head=!ranked&&x.asc!==last?`<div class="pkAsc">${esc(x.asc)}${g.share?` · 시즌 ${g.share}%`:''}</div>`:''; last=x.asc;
     const top=g.docs[0]||{};
     const docs=g.docs.slice(0,3).map((d,j)=>`${esc(String(d.name).replace(/^\[[\d.]+[^\]]*\]\s*/,''))}${d.author?' · '+esc(d.author):''}${d.fav?' ♥'+Number(d.fav).toLocaleString():''}${j===0&&d.ver&&VER_KO[d.ver]?`<span class="vb">${VER_KO[d.ver]}</span>`:''}`).join('<br>');
-    return head+`<div class="pk"><button class="bo" data-pick="${esc(g.id)}" aria-pressed="${cur}"><span>${ranked?`<span class="rk">${i+1}</span>`:''}<b>${esc(x.asc)} · ${esc(x.sk)}</b>${ranked&&g.share?` <small style="display:inline;color:var(--mute)">시즌 ${g.share}%</small>`:''}${has?' <span class="has">받아 둠</span>':''}<small>${docs}${g.docs.length>3?` 외 ${g.docs.length-3}개`:''}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>`; }).join('')||'<p class="empty">맞는 빌드가 없어요</p>';
+    return head+`<div class="pk"><button class="bo" data-pick="${esc(g.id)}" aria-pressed="${cur}"><span>${ranked?`<span class="rk">${i+1}</span>`:''}<b>${esc(x.asc)} · ${esc(x.sk)}</b>${ranked&&g.share?` <small style="display:inline;color:var(--mute)">시즌 ${g.share}%</small>`:''}${has?' <span class="has">받아 둠</span>':''}<small>${docs}${g.docs.length>3?` 외 ${g.docs.length-3}개`:''}</small></span><span>${cur?'✓':''}</span></button><button class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="내 빌드">${fav?'★':'☆'}</button></div>${pkDocs(g)}`; }).join('')||'<p class="empty">맞는 빌드가 없어요</p>';
 }
 $('#pickBtn').onclick=()=>{ $('#pkQ').value=''; renderPicker(); try{ renderLinkBox(); }catch(e){ console.error(e); } $('#pickDlg').showModal(); };
 $('#pickClose').onclick=$('#pickX').onclick=()=>$('#pickDlg').close();
