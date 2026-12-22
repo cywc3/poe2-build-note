@@ -82,7 +82,7 @@
           v.title = TITLES[v.title] || v.title.replace(/^lvl\s*/i, '레벨 ');
           if (v.desc && NOTES[v.desc]) v.desc = NOTES[v.desc];
           for (const x of Object.values(v.eq)) {
-            if ('set1' in x || 'set2' in x) { titem(x.set1); titem(x.set2); } else titem(x);
+            if ('set1' in x || 'set2' in x || 'set3' in x) { titem(x.set1); titem(x.set2); titem(x.set3); } else titem(x);
           }
           for (const g of v.gems) { g.en = g.n; g.n = tg(g.n); g.sup = g.sup.map(s => [s[0], s[1], s[2] ? tg(s[2]) : tsup(s[0])]); } // 링크 빌드는 s[2]에 영어 이름
           for (const t of Object.values(v.tree)) if (t && !Array.isArray(t) && t.pri) t.pri = t.pri.map(p => [p[0], tnode(p[1]), p[2], p[3]]);

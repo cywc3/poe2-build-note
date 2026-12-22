@@ -1276,7 +1276,7 @@ function trBuild(){
   const aSkAll=V?V.gems.filter(g=>!TR_GRANTED(g.n)):[], aSk=aSkAll.filter(g=>!trGiven(g.n,g.i)), aGr=aSkAll.filter(g=>trGiven(g.n,g.i)), aSupMap=new Map();
   if(V) V.gems.forEach(g=>g.sup.forEach(u=>{ const n=trSup(u); if(!aSupMap.has(norm(n))) aSupMap.set(norm(n),{n,i:u[1],on:[]}); aSupMap.get(norm(n)).on.push(g.n); }));
   const aSkSet=new Set(aSkAll.map(g=>norm(g.n))), aSupSet=new Set(aSupMap.keys());
-  const eqOf=e=>!e?[]:('set1' in e||'set2' in e)?[e.set1,e.set2].filter(Boolean):[e];
+  const eqOf=e=>!e?[]:('set1' in e||'set2' in e||'set3' in e)?[e.set1,e.set2,e.set3].filter(Boolean):[e];
   const aWeap=V?[...eqOf(V.eq.mainHand),...eqOf(V.eq.offHand)]:[];
   const aUniq=V?Object.entries(V.eq).filter(([s])=>!/mainHand|offHand/.test(s)).flatMap(([,e])=>eqOf(e)).filter(e=>e.u):[];
   // 1단계: 지금 빌드로 플레이하면서 준비
@@ -1341,7 +1341,7 @@ function trSummary(R){ const P=tPS(), all=R.steps.flatMap(s=>s.L), isHave=i=>i.s
   h+=`</div>`;
   // 핵심 고유 아이템: 스킬을 주는 것(그 스킬을 씀) > 무기 > 다음·최종 둘 다 > 강한 고정 옵션
   const V=R.V, Bp=R.Bp, U=new Map();
-  const eqOf=e=>!e?[]:('set1' in e||'set2' in e)?[e.set1,e.set2].filter(Boolean):[e];
+  const eqOf=e=>!e?[]:('set1' in e||'set2' in e||'set3' in e)?[e.set1,e.set2,e.set3].filter(Boolean):[e];
   const add=(n,slot,from,mods)=>{ const k=norm(n); const u=U.get(k)||{n,slot,from:new Set(),mods:[]}; u.from.add(from); u.mods=u.mods.concat(mods||[]); U.set(k,u); };
   if(V) Object.entries(V.eq).forEach(([sl,e])=>eqOf(e).forEach(x=>{ if(x&&x.u) add(x.n,/mainHand|offHand/.test(sl)?'무기':SLOTS[sl]||sl,'다음',x.m); }));
   if(Bp) Bp.items.filter(x=>x.r==='unique').forEach(x=>add(x.n,/^Weapon/.test(x.slot)?'무기':x.slot==='Jewel'?'주얼':SLOT_PB[x.slot]||x.slot,'최종',[...(x.im||[]),...(x.m||[])]));
@@ -1382,7 +1382,7 @@ $('#trCard').addEventListener('click',async e=>{ const b=e.target.closest('butto
     if(!/^https:\/\/mobalytics\.gg\/poe-2\/(builds|profile\/[^/]+\/builds)\//.test(u)){ meMsg('mobalytics.gg/poe-2/builds/… 주소만 받을 수 있어요.'); return; }
     b.disabled=true; b.textContent='받는 중…'; try{ const r=await scrape(u,'collect/mobalytics.js',{url:u,known:[]},120000); if(!r.builds||!r.builds[0]) throw new Error('가이드를 못 읽었어요');
       const d=TRD(); d.a={url:u,fetched:new Date().toISOString(),builds:r.builds,icons:r.icons||{}}; const bd=d.a.builds[0]; bd.variants=bd.variants.filter(v=>!/^act\s*\d/i.test(v.title)); bd.variants.forEach(v=>{ delete v.notes; delete v.desc; }); delete bd.rich;
-      const use=new Set(); bd.variants.forEach(v=>{ v.gems.forEach(g=>{ use.add(g.i); g.sup.forEach(u=>use.add(u[1])); }); Object.values(v.eq).forEach(e=>{ if(!e) return; [e,e.set1,e.set2].forEach(x=>x&&x.i&&use.add(x.i)); }); (((v.tree||{}).ascendancyTree||{}).pri||[]).forEach(p=>use.add(p[3])); });
+      const use=new Set(); bd.variants.forEach(v=>{ v.gems.forEach(g=>{ use.add(g.i); g.sup.forEach(u=>use.add(u[1])); }); Object.values(v.eq).forEach(e=>{ if(!e) return; [e,e.set1,e.set2,e.set3].forEach(x=>x&&x.i&&use.add(x.i)); }); (((v.tree||{}).ascendancyTree||{}).pri||[]).forEach(p=>use.add(p[3])); });
       d.a.icons=Object.fromEntries(Object.entries(d.a.icons).filter(([k])=>use.has(k))); d.updated=Date.now(); lsSet('poe2.trans',d); if(tok()) syncSoon({'trans.json':d}); meMsg('다음 빌드를 받았어요 ✓'); }
     catch(err){ meMsg('다음 빌드를 못 받았어요: '+err.message); } renderTrans(); return; }
   if(b.id==='trBGo'){ const u=($('#trBUrl').value.trim()||(data.b&&data.b.url)||''); const m=u.match(/^https:\/\/poe\.ninja\/poe2\/pob\/(?:raw\/)?([A-Za-z0-9_-]+)/);
