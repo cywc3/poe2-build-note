@@ -1691,18 +1691,23 @@ function tOpts(x){
     if(!st.fixed&&seen[st.id]&&seen[st.id].v!=null){ seen[st.id].v+=st.v; return; } /* 같은 스탯 두 줄(PoB가 나눠 적은 혼합 옵션)은 게임처럼 합침 */
     const o={k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),id:st.id,alt:st.alt,opt:st.opt,v:st.fixed?null:st.v,def:(st.aff||String(m)[0]==='!'||(r.ak||[]).includes(i))?1:0};
     seen[st.id]=o; L.push(o); });
+  /* 창백한 군주의 요구인데 목표에 Greater 친화력이 없으면(0~1개라 없는 판도 있음) 골라서 조건에 넣을 수 있게 */
+  if(r.u&&r.n==="Pale Sovereign's Demand"&&!(r.m||[]).some(m=>/^!?Grants Greater \w+ Affinity$/.test(m))) L.push({k:'gaff',label:'Greater 친화력',gaff:1,def:0});
   return L;
 }
+const T_GREATER=Object.keys(T_AFF).filter(k=>/^Greater /.test(k)).map(k=>k.slice(8)).sort();
+const tGaff=x=>{ const s=(TS.sel||{})[tSelKey(x)]; return (s&&s.gaffv)||''; };
 const tSelKey=x=>stageKey()+'|'+x.key;
 /* 조건마다 목표 수치 대비 몇 %부터 찾을지(-50~+30, 기본 -10) */
 function tPct(x,o){ const s=(TS.pct||{})[tSelKey(x)]; return s&&o.k in s?+s[o.k]:-10; }
 const tMin=(x,o,f)=>Math.floor(Math.abs(o.v)*(1+tPct(x,o)/100)*f);
-function tSel(x,o){ if(o.nf) return false; const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
+function tSel(x,o){ if(o.nf) return false; if(o.gaff) return !!tGaff(x); const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
 /* 검색 조건. mult = 수치 배율(목표 시세 0.9, 디브 제한은 단계마다 낮춤), 위로는 제한 없음 */
 function tQuery(x,mult){
   const r=x.r, opts=tOpts(x).filter(o=>tSel(x,o)), A=[], OR=[], EQ={};
   opts.forEach(o=>{
     if(o.eq){ EQ[o.eq]={min:tMin(x,o,mult)}; return; }
+    if(o.gaff){ const g=tGaff(x); if(g==='any') OR.push(T_GREATER.map(n=>({id:'explicit.'+T_AFF['Greater '+n][0]+'|'+T_AFF['Greater '+n][1]}))); else if(T_AFF['Greater '+g]) A.push({id:'explicit.'+T_AFF['Greater '+g][0]+'|'+T_AFF['Greater '+g][1]}); return; }
     const f={id:o.id}; if(o.opt!=null) f.value={option:o.opt}; else if(o.v!=null&&o.v>0) f.value={min:tMin(x,o,mult)};
     if(o.alt&&o.alt.length) OR.push([f,...o.alt.map(id=>({id,...(f.value?{value:f.value}:{})}))]); else A.push(f); });
   const q={query:{status:{option:TS.status},stats:[],filters:{}},sort:{price:'asc'}};
@@ -1766,7 +1771,7 @@ function renderTradeCards(){
     const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })};
     const Q=bud?tBudgetSteps(x):[{label:'정한 수치 이상',...tQuery(x,1)}];
     const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:1):1;
-    const flt=opts.length?`<ul class="tflt">${opts.map(o=>{ const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
+    const flt=opts.length?`<ul class="tflt">${opts.map(o=>{ if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
       return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''} ${o.nf?'disabled':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${o.nf?' (거래소 목록에 없어 검색 불가)':''}${on&&v!=null?` <em>(${nf(v)} 이상)</em>`:''}</span></label>${on&&num?`<div class="tpc"><input type="range" min="-50" max="30" step="5" value="${pc}" data-pc="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="목표 대비 %"><b>${pc>0?'+':''}${pc}%</b></div>`:''}</li>`; }).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
     const list=r?(r.items.length?r.items.map(o=>tItemHtml(o,tn)).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
@@ -1784,7 +1789,8 @@ function renderTradeCards(){
 $('#tGrid').addEventListener('input',e=>{ const c=e.target.closest('[data-pc]'); if(!c) return; const b=c.nextElementSibling; if(b) b.textContent=(+c.value>0?'+':'')+c.value+'%';
   const li=c.closest('li'), em=li&&li.querySelector('em'), x=stageItems().find(y=>y.key===c.dataset.pc), o=x&&tOpts(x).find(z=>z.k===c.dataset.ok);
   if(em&&o) em.textContent=`(${nf(Math.floor(Math.abs(o.v)*(1+c.value/100)))} 이상)`; });
-$('#tGrid').addEventListener('change',e=>{ const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
+$('#tGrid').addEventListener('change',e=>{ const ga=e.target.closest('[data-gaff]'); if(ga){ const x=stageItems().find(y=>y.key===ga.dataset.gaff); if(!x) return; TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].gaffv=ga.value; tSave(); renderTradeCards(); return; }
+  const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
   const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
   TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
 $('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
