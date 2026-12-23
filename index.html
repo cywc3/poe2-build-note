@@ -241,6 +241,11 @@ main{padding-block:20px 60px}
     <div class="notes" id="notes"></div>
   </section>
 </div>
+<section class="card" id="statCard" style="margin-top:20px">
+  <h2>캐릭터 능력치</h2>
+  <p class="hint">내 캐릭터와 목표의 수치를 나란히 봐요. 값은 Path of Building 계산(poe.ninja가 만든 PoB 코드·PoB 링크) 기준이라 게임 화면과 조금 다를 수 있어요. DPS는 PoB에 정해 둔 주 스킬 기준.</p>
+  <div id="stats"></div>
+</section>
 <section class="card" id="questCard" style="margin-top:20px" hidden>
   <h2>퀘스트 보상 체크리스트</h2>
   <p class="hint">놓치면 안 되는 영구 보상이에요. <b style="color:var(--ink)">저항·정신력·생명력 같은 스탯 보상은 내 캐릭터(poe.ninja)로 자동 체크</b>돼요(poe.ninja '퀘스트 보상'과 같은 방식). 무기 세트 패시브 포인트 퀘스트는 캐릭터 정보로 알 수 없어서 직접 체크해요. 체크는 동기화를 켜면 PC와 같이 써요.</p>
@@ -304,6 +309,12 @@ main{padding-block:20px 60px}
 .tmode button:disabled{opacity:.4;cursor:default}
 .tmst{font-size:12.5px;color:var(--mute);margin-left:auto}
 .tlg i.ring{background:transparent!important;border:2px solid #d4a752}
+.tasc{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.tasch{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px;color:var(--mute)}
+.tasch b{color:var(--gold);font-size:15px}
+#tascSvg{width:100%;max-height:420px;display:block;margin:6px 0;background:rgba(0,0,0,.18);border-radius:10px;touch-action:manipulation}
+.tasct{font-size:13px;color:var(--mute);min-height:2.5em}
+.tasct b{color:var(--ink)} .tasct small{color:var(--gold)} .tasct div{color:#9db6e0;margin-top:2px}
 </style>
 <section class="card tmap">
   <h2>패시브 트리 지도</h2>
@@ -314,6 +325,7 @@ main{padding-block:20px 60px}
     <div class="tctl"><button id="tzi" aria-label="확대">+</button><button id="tzo" aria-label="축소">−</button><button id="tfit" class="txt" aria-label="찍은 노드에 맞추기">맞춤</button><button id="tnext" class="txt" aria-label="다음에 찍을 노드로" hidden>다음</button></div>
     <div class="tip" id="tip" hidden></div></div>
   <div class="tlg" id="tlg"></div>
+  <div class="tasc" id="tasc" hidden><div class="tasch" id="tascH"></div><svg id="tascSvg" role="img" aria-label="전직 노드 지도"></svg><div class="tasct" id="tascTip">노드를 누르면 이름과 효과가 나와요.</div></div>
   </div></div>
 </section>
 </main>
@@ -853,6 +865,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .pk .bo{margin:0}
 .pk .bo small{white-space:normal}
 .pk .bo[aria-pressed=true]{border-color:var(--gold)}
+.eqn{font-size:12.5px;line-height:1.5;margin:2px 0 4px;color:var(--ink)}
+.eqn b{color:#e8d6a8;font-weight:600}
+.eqn small{color:var(--mute)} .eqn small.up{color:#7fd49a} .eqn small.dn{color:#ff8a73}
+.eqk{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:5px;color:var(--gold)}
+.eqk.me{color:#9bbcf0}
+.sttab{width:100%;border-collapse:collapse;font-size:14px}
+.sttab th,.sttab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.sttab th:first-child,.sttab td:first-child{text-align:left;color:var(--mute)}
+.sttab thead th{color:var(--gold);font-size:13px;vertical-align:bottom}
+.sttab thead small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.sttab tr.stg th{text-align:left;color:var(--gold);font-size:12.5px;padding-top:10px}
+.sttab td.up{color:#7fd49a} .sttab td.dn{color:#ff8a73}
 .pkDocs{margin:2px 0 8px 14px}
 .pkDocs>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 2px;min-height:32px}
 .pkDocs .pkd{margin-top:5px}
@@ -969,7 +993,7 @@ function renderStages(){
 }
 
 function guideTreeOf(i){ const s=stages()[i], t=s.v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const ms=new Set(main.nodes);
-  return {main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], s3:(t.set3Tree&&t.set3Tree.nodes)||[], pri:main.pri.filter(p=>ms.has(p[0])).map(p=>p[0]), label:s.kind+' '+s.v.title}; }
+  return {main:main.nodes, s1:(t.set1Tree&&t.set1Tree.nodes)||[], s2:(t.set2Tree&&t.set2Tree.nodes)||[], s3:(t.set3Tree&&t.set3Tree.nodes)||[], asc:(t.ascendancyTree&&t.ascendancyTree.nodes)||[], pri:main.pri.filter(p=>ms.has(p[0])).map(p=>p[0]), label:s.kind+' '+s.v.title}; }
 const mapHome=()=>$('#tmapBody').parentElement.id==='meMapSlot'?'me':'guide';
 function moveMap(where){ const slot=$(where==='me'?'#meMapSlot':'#mapSlotGuide'); if(slot&&$('#tmapBody').parentElement!==slot) slot.appendChild($('#tmapBody'));
   if(!D) return; treeSet(guideTreeOf(where==='me'?meStageIdx():stage),CH?CH.tree:null); }
@@ -992,9 +1016,9 @@ function renderGuide(){
   const r=v.req||{}; $('#req').innerHTML=`젬 요구 능력치 — 힘 <b>${r.str??'-'}</b> · 민첩 <b>${r.dex??'-'}</b> · 지능 <b>${r.int??'-'}</b>`;
   // gear
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
-  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1]); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2]); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3]); } else items.push([SLOTS[k]||k,x]); });
-  $('#gear').innerHTML=items.map(([sl,x])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div><ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
-  $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests();
+  const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x||'set3' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1,k+'.set1']); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2,k+'.set2']); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3,k+'.set3']); } else items.push([SLOTS[k]||k,x,k]); });
+  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
+  $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderStats(); }catch(e){ console.error(e); }
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
   const prevPri=new Set(prev&&prev.tree&&prev.tree.mainTree?prev.tree.mainTree.pri.map(p=>p[0]):[]);
@@ -1446,8 +1470,36 @@ const TV={data:null,loading:null,guide:null,mine:null,mode:(()=>{ try{ return lo
 const tc=$('#tc'), tctx=tc.getContext('2d');
 // 지도: TV.guide(가이드 구간 노드) · TV.mine(내 캐릭터 노드) · TV.mode('guide'|'mine'|'cmp')
 const S2=a=>({main:new Set((a.main||[]).map(String)),s1:new Set((a.s1||[]).map(String)),s2:new Set((a.s2||[]).map(String)),s3:new Set((a.s3||[]).map(String))});
-function treeSet(guide,mine,mode){ if(guide){ TV.guide=S2(guide); TV.guide.pri=(guide.pri||[]).map(String); TV.guideLabel=guide.label||''; } if(mine!==undefined) TV.mine=mine?S2(mine):null;
-  if(mode) TV.mode=mode; treeCalc(); TV.sel=null; $('#tip').hidden=true;
+/* ---------- 전직 노드 지도 (asc_tree.json, tools/build_asc_tree.py) ---------- */
+let ASCT=null, ASCT_L=null;
+const ascKey=(T,n)=>{ const w=nk(String(n||'').replace(/Witch Hunter/i,'Witchhunter')); return Object.keys(T.asc).find(k=>nk(k)===w)||null; };
+function renderAscMap(){ const box=$('#tasc'); if(!box) return;
+  if(!ASCT){ if(!ASCT_L) ASCT_L=fetch('asc_tree.json').then(r=>r.json()).then(j=>{ ASCT=j; renderAscMap(); }).catch(()=>{}); return; }
+  const an=(RAW&&(RAW.ascName||RAW.ascNinja||RAW.asc))||(CH&&CH.cls)||'', key=ascKey(ASCT,an)||(CH?ascKey(ASCT,CH.cls):null); if(!key){ box.hidden=true; return; }
+  const A=ASCT.asc[key], R=ASCT.radii, MODE=tmode(); box.hidden=false;
+  const gl=(TV.gAsc||[]).filter(id=>A.n[id]), g=new Set(gl), mineSame=CH&&ascKey(ASCT,CH.cls)===key, m=new Set(mineSame&&TV.mine?[...TV.mine.main].filter(id=>A.n[id]):[]);
+  const showG=MODE!=='mine', showM=MODE!=='guide';
+  const st=id=>{ const a=showG&&g.has(id), b=showM&&m.has(id); return a&&b?'b':a?'g':b?'m':''; };
+  // 가이드 순서 번호: 아직 안 찍은 가이드 노드 (시작 노드 제외)
+  const order=new Map(); let k=0; gl.forEach(id=>{ if(A.n[id][2]===4) return; if(showM&&m.has(id)&&MODE==='cmp') return; order.set(id,++k); });
+  const xs=Object.values(A.n).map(n=>n[0]), ys=Object.values(A.n).map(n=>n[1]), pad=120, x0=Math.min(...xs)-pad, y0=Math.min(...ys)-pad, w=Math.max(...xs)+pad-x0, h=Math.max(...ys)+pad-y0;
+  const col={b:'#7fb069',g:'#d4a752',m:'#5f8fd0'};
+  const edges=A.e.map(([a,b,eo,gr])=>{ const p=A.n[a], q=A.n[b]; if(!p||!q) return ''; const sa=st(a), sb=st(b), on=sa&&sb?(sa===sb?sa:'b'):''; let d;
+    if(gr!=null&&A.g[gr]){ const [cx,cy]=A.g[gr], r=(Math.hypot(p[0]-cx,p[1]-cy)+Math.hypot(q[0]-cx,q[1]-cy))/2; let dl=Math.atan2(q[1]-cy,q[0]-cx)-Math.atan2(p[1]-cy,p[0]-cx); while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI; d=`M${p[0]} ${p[1]}A${r} ${r} 0 0 ${dl>0?1:0} ${q[0]} ${q[1]}`; }
+    else { d=`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`; const r=eo?R[Math.abs(eo)]:0, dx=q[0]-p[0], dy=q[1]-p[1], L=Math.hypot(dx,dy)/2;
+      if(r&&r>L){ const hh=Math.sqrt(r*r-L*L), sg=eo>0?1:-1, cx=(p[0]+q[0])/2+sg*hh*(-dy/(2*L)), cy=(p[1]+q[1])/2+sg*hh*(dx/(2*L)); let dl=Math.atan2(q[1]-cy,q[0]-cx)-Math.atan2(p[1]-cy,p[0]-cx); while(dl>Math.PI) dl-=2*Math.PI; while(dl<-Math.PI) dl+=2*Math.PI; d=`M${p[0]} ${p[1]}A${r} ${r} 0 0 ${dl>0?1:0} ${q[0]} ${q[1]}`; } }
+    return `<path d="${d}" fill="none" stroke="${on?col[on]:'#3a2f26'}" stroke-width="${on?26:12}" stroke-linecap="round"/>`; }).join('');
+  const nodes=Object.entries(A.n).map(([id,n])=>{ const s=st(id), r=n[2]===1?62:n[2]===4?40:34, gOnly=s==='g'&&MODE==='cmp';
+    const fill=s==='b'?col.b:s==='m'?col.m:s==='g'&&!gOnly?col.g:'#241c16', stroke=s==='g'?col.g:s?'#1a140f':'#5a4a3a';
+    const o=order.get(id);
+    return `<g data-an="${id}" style="cursor:pointer"><circle cx="${n[0]}" cy="${n[1]}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${gOnly?14:8}"/>${o?`<circle cx="${n[0]+r*0.8}" cy="${n[1]-r*0.8}" r="34" fill="#e0453a"/><text x="${n[0]+r*0.8}" y="${n[1]-r*0.8+13}" font-size="38" font-weight="700" text-anchor="middle" fill="#fff">${o}</text>`:''}</g>`; }).join('');
+  const svg=$('#tascSvg'); svg.setAttribute('viewBox',`${x0} ${y0} ${w} ${h}`); svg.innerHTML=edges+nodes;
+  const both=[...g].filter(id=>m.has(id)).length, gOnlyN=[...g].filter(id=>!m.has(id)&&A.n[id][2]!==4).length, mOnly=[...m].filter(id=>!g.has(id)&&A.n[id][2]!==4).length;
+  $('#tascH').innerHTML=`<b>전직 노드 — ${esc(TR?TR.tx.cls(key):key)}</b><span>${g.size?`가이드 ${[...g].filter(id=>A.n[id][2]!==4).length}개`:''}${mineSame&&m.size?` · 내 캐릭터 ${[...m].filter(id=>A.n[id][2]!==4).length}개`:''}${MODE==='cmp'&&g.size&&mineSame?` · 같음 ${both} · <span style="color:#d4a752">더 찍을 것 ${gOnlyN}</span> · <span style="color:#5f8fd0">가이드에 없음 ${mOnly}</span>`:''}${CH&&!mineSame?' · 내 캐릭터는 다른 전직이에요':''}</span>`;
+  svg.onclick=e=>{ const t=e.target.closest('[data-an]'); if(!t) return; const n=A.n[t.dataset.an], s=st(t.dataset.an); $('#tascTip').innerHTML=`<b>${esc(n[3])}</b>${s==='b'?' <small>✓ 찍음 (가이드대로)</small>':s==='g'?` <small>가이드 ${order.get(t.dataset.an)?order.get(t.dataset.an)+'번째로 ':''}찍을 노드</small>`:s==='m'?' <small>내가 찍음 (가이드엔 없음)</small>':''}<div>${esc(n[4]).replace(/\n/g,'<br>')}</div>`; };
+}
+function treeSet(guide,mine,mode){ if(guide){ TV.guide=S2(guide); TV.guide.pri=(guide.pri||[]).map(String); TV.guideLabel=guide.label||''; TV.gAsc=(guide.asc||[]).map(String); } if(mine!==undefined) TV.mine=mine?S2(mine):null;
+  if(mode) TV.mode=mode; treeCalc(); TV.sel=null; $('#tip').hidden=true; try{ renderAscMap(); }catch(e){ console.error(e); }
   if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{treeFit();}); } else treeFit(); }
 const allOf=x=>x?new Set([...x.main,...x.s1,...x.s2,...x.s3]):new Set();
 const tmode=()=>TV.mine?TV.mode:'guide';
@@ -1465,7 +1517,7 @@ function treeCalc(){
   $('#tnext').hidden=!(TV.pri.length&&MODE!=='mine');
   treeDraw();
 }
-document.addEventListener('click',e=>{ const b=e.target.closest('#tmode [data-tm]'); if(!b||b.disabled) return; TV.mode=b.dataset.tm; try{localStorage.setItem('poe2app.tmode',TV.mode)}catch(_){} treeCalc(); treeFit(); });
+document.addEventListener('click',e=>{ const b=e.target.closest('#tmode [data-tm]'); if(!b||b.disabled) return; TV.mode=b.dataset.tm; try{localStorage.setItem('poe2app.tmode',TV.mode)}catch(_){} treeCalc(); treeFit(); try{ renderAscMap(); }catch(_){ } });
 async function loadTree(){
   try{ const d=await (await fetch('tree.json')).json(); TV.data=d; const ids=Object.keys(d.nodes); TV.ids=ids; const n=ids.length;
     TV.X=new Float32Array(n); TV.Y=new Float32Array(n); TV.Tt=new Uint8Array(n); TV.idx=new Map();
@@ -2122,8 +2174,62 @@ function lFixMain(raw){ if(!raw||!raw.link||raw.mainFixed) return; raw.mainFixed
   if(B0.name===`${TR.tx.cls(raw.ascName)} · ${TR.tx.gem(old)} (링크)`) B0.name=`${TR.tx.cls(raw.ascName)} · ${TR.tx.gem(n)} (링크)`;
   raw.skill=[lSlug(n),n]; raw.meta=null; lSave(raw);
   if(canCollect()) lMeta(raw).then(m=>{ if(!m) return; raw.meta=m; lSave(raw); if(RAW&&RAW.id===raw.id) applyRaw(raw); }); }
+/* ---------- 장비 수치 (무기 피해·DPS·방어도·회피·에너지 보호막) ----------
+   poe.ninja 캐릭터 장비는 게임이 계산한 속성(p)을 그대로 쓰고, 가이드·PoB 장비는 베이스 수치(bases.json, RePoE) + 특정 옵션으로 계산(퀄리티 모르면 20% 가정). */
+let BASES=null;
+const rng=s=>{ const m=String(s||'').match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/); return m?[+m[1],+m[2]]:null; };
+function itNums(it){ if(!it) return null;
+  const P=it.p||{}; const pk=Object.keys(P);
+  if(pk.length&&(P['Physical Damage']||P['Attacks per Second']||P['Armour']||P['Evasion Rating']||P['Energy Shield']||P['Elemental Damage'])){
+    if(P['Attacks per Second']){ const ph=rng(P['Physical Damage'])||[0,0]; let el=[0,0]; pk.filter(k=>/(Elemental|Fire|Cold|Lightning|Chaos) Damage/.test(k)).forEach(k=>String(P[k]).split(',').forEach(v=>{ const r=rng(v); if(r){ el[0]+=r[0]; el[1]+=r[1]; } }));
+      const aps=parseFloat(P['Attacks per Second'])||0, cr=parseFloat(P['Critical Hit Chance'])||0; return {w:1,ph,el,aps,cr,pd:(ph[0]+ph[1])/2*aps,ed:(el[0]+el[1])/2*aps,src:'game'}; }
+    return {w:0,ar:parseInt(P['Armour'])||0,ev:parseInt(P['Evasion Rating'])||0,es:parseInt(P['Energy Shield'])||0,src:'game'}; }
+  if(!BASES) return null; const bn=it.b||(it.u?BASES.u[it.n]:null)||it.n; const B=BASES.b[bn]; if(!B) return null;
+  const M=[...(it.m||[]),...(it.im||[]),...(it.rune||[])].map(m=>String(m).replace(/^!/,'')); const q=typeof it.ql==='number'?it.ql:20;
+  const sum=re=>M.reduce((a,m)=>{ const x=m.match(re); return x?a+parseFloat(x[1]):a; },0);
+  if(B[0]==='w'){ const inc=sum(/^(\d+)% increased Physical Damage$/), fl=M.map(m=>m.match(/^Adds (\d+) to (\d+) Physical Damage$/)).filter(Boolean);
+    const ph=[(B[1]+fl.reduce((a,x)=>a+ +x[1],0))*(1+(inc+q)/100),(B[2]+fl.reduce((a,x)=>a+ +x[2],0))*(1+(inc+q)/100)].map(Math.round);
+    const el=M.map(m=>m.match(/^Adds (\d+) to (\d+) (Fire|Cold|Lightning|Chaos) Damage$/)).filter(Boolean).reduce((a,x)=>[a[0]+ +x[1],a[1]+ +x[2]],[0,0]);
+    const aps=1000/B[3]*(1+sum(/^(\d+)% increased Attack Speed$/)/100), cr=(B[4]/100+sum(/^\+?([\d.]+)% to Critical Hit Chance$/))*(1+sum(/^(\d+)% increased Critical Hit Chance$/)/100);
+    return {w:1,ph,el,aps,cr,pd:(ph[0]+ph[1])/2*aps,ed:(el[0]+el[1])/2*aps,src:'calc',q}; }
+  const inc={ar:sum(/^(\d+)% increased Armour$/),ev:sum(/^(\d+)% increased Evasion Rating$/),es:sum(/^(\d+)% increased Energy Shield$/)};
+  M.forEach(m=>{ const x=m.match(/^(\d+)% increased (Armour and Evasion|Armour and Energy Shield|Evasion and Energy Shield|Armour, Evasion and Energy Shield)$/); if(!x) return; const v=+x[1];
+    if(/Armour/.test(x[2])) inc.ar+=v; if(/Evasion/.test(x[2])) inc.ev+=v; if(/Energy Shield/.test(x[2])) inc.es+=v; });
+  const fl={ar:sum(/^\+(\d+) to Armour$/),ev:sum(/^\+(\d+) to Evasion Rating$/),es:sum(/^\+(\d+) to maximum Energy Shield$/)};
+  const f=(b,k)=>b?Math.round((b+fl[k])*(1+(inc[k]+q)/100)):0;
+  return {w:0,ar:f(B[1],'ar'),ev:f(B[2],'ev'),es:f(B[3],'es'),bl:B[4]||0,src:'calc',q}; }
+const nf=n=>Math.round(n).toLocaleString();
+function numTxt(n){ if(!n) return ''; if(n.w) return `물리 ${nf(n.ph[0])}~${nf(n.ph[1])}${n.el[1]?` · 원소 ${nf(n.el[0])}~${nf(n.el[1])}`:''} · 초당 ${n.aps.toFixed(2)}회 · 치명타 ${n.cr.toFixed(1)}% · <b>물리 DPS ${nf(n.pd)}</b>${n.ed?` · 원소 DPS ${nf(n.ed)}`:''}`;
+  const a=[]; if(n.ar) a.push('방어도 '+nf(n.ar)); if(n.ev) a.push('회피 '+nf(n.ev)); if(n.es) a.push('에너지 보호막 '+nf(n.es)); return a.length?'<b>'+a.join(' · ')+'</b>':''; }
+// 가이드(raw) 장비에 수치를 미리 붙여 둠 (번역 전 영어 옵션으로 계산)
+function rawNums(raw){ if(!raw||!raw.builds) return; raw.builds.forEach(b=>(b.variants||[]).forEach(v=>Object.values(v.eq||{}).forEach(e=>{ if(!e) return; [e.set1,e.set2,e.set3].concat('set1' in e||'set2' in e||'set3' in e?[]:[e]).forEach(x=>{ if(x&&typeof x==='object') x.num=itNums(x)||undefined; }); }))); }
+// 내 캐릭터의 같은 칸 장비
+function myEq(key){ if(!CH||!CH.items) return null; const it=CH.items.find(i=>slotKey(i)===key); return it?{it,num:itNums(it)}:null; }
+
+function eqNumHtml(x,key){ const t=numTxt(x.num), me=myEq(key), mt=me&&numTxt(me.num);
+  if(!t&&!mt) return ''; let h='<div class="eqn">';
+  if(t) h+=`<div><span class="eqk">목표</span>${t}${x.num&&x.num.src==='calc'?'<small> (계산값)</small>':''}</div>`;
+  if(me) h+=`<div><span class="eqk me">내 것</span>${mt||'수치 없음'}${x.num&&me.num&&x.num.w&&me.num.w?` <small class="${me.num.pd>=x.num.pd?'up':'dn'}">물리 DPS ${me.num.pd>=x.num.pd?'+':''}${nf(me.num.pd-x.num.pd)}</small>`:''}</div>`;
+  return h+'</div>'; }
+/* ---------- 캐릭터 능력치 (내 캐릭터 vs 목표) ---------- */
+const ST_ROWS=[['공격','DPS (주 스킬)',p=>p.CombinedDPS||p.TotalDPS||p.FullDPS,'n'],['공격','평균 피해',p=>p.AverageDamage,'n'],['공격','공격·시전 속도',p=>p.Speed,'s'],['공격','치명타 확률',p=>p.CritChance,'%'],['공격','치명타 피해 배율',p=>p.CritMultiplier,'x'],['공격','명중 확률',p=>p.HitChance,'%'],
+ ['방어','생명력',p=>p.Life,'n',c=>c.life],['방어','에너지 보호막',p=>p.EnergyShield,'n',c=>c.es],['방어','마나',p=>p.Mana,'n',c=>c.mana],['방어','정신력',p=>p.Spirit,'n',c=>c.spirit],['방어','방어도',p=>p.Armour,'n',c=>c.armour],['방어','회피',p=>p.Evasion,'n',c=>c.eva],['방어','튕겨내기 확률',p=>p.DeflectChance,'%'],['방어','막기 확률',p=>p.EffectiveBlockChance,'%'],
+ ['방어','실질 생명력 (EHP)',p=>p.TotalEHP,'n',c=>c.ehp],['방어','최대 피격 (물리)',p=>p.PhysicalMaximumHitTaken,'n'],['방어','최대 피격 (카오스)',p=>p.ChaosMaximumHitTaken,'n'],
+ ['저항','화염 저항',p=>p.FireResist,'%',c=>c.res&&c.res[0]],['저항','냉기 저항',p=>p.ColdResist,'%',c=>c.res&&c.res[1]],['저항','번개 저항',p=>p.LightningResist,'%',c=>c.res&&c.res[2]],['저항','카오스 저항',p=>p.ChaosResist,'%',c=>c.res&&c.res[3]],
+ ['기타','이동 속도',p=>p.EffectiveMovementSpeedMod!=null?Math.round((p.EffectiveMovementSpeedMod-1)*100):null,'+%',c=>c.ms!=null?c.ms-100:null],['기타','힘',p=>p.Str,'n',c=>c.str],['기타','민첩',p=>p.Dex,'n',c=>c.dex],['기타','지능',p=>p.Int,'n',c=>c.int]];
+const stFmt=(v,f)=>v==null||!isFinite(v)?'—':f==='%'?(Math.round(v*10)/10)+'%':f==='+%'?(v>=0?'+':'')+v+'%':f==='x'?'×'+(+v).toFixed(2):f==='s'?(+v).toFixed(2)+'/초':nf(v);
+function statTarget(){ const S=stages(); const v=S[stage]&&S[stage].v; if(v&&v.ps&&Object.keys(v.ps).length) return {ps:v.ps,label:S[stage].kind+' '+(v.title||'')};
+  try{ const T=TRD(); if(T&&T.b&&T.b.ps) return {ps:T.b.ps,label:'빌드 전환 최종 목표 (PoB)'}; }catch(_){ } return null; }
+function renderStats(){ const box=$('#stats'); if(!box) return; const tg=statTarget(), mp=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, mc=CH&&CH.stats||null;
+  if(!tg&&!mp&&!mc){ box.innerHTML='<p class="empty">내 캐릭터를 불러오거나, 링크 빌드(PoB·poe.ninja 캐릭터)를 고르면 능력치가 나와요. mobalytics 가이드에는 능력치가 없어요.</p>'; return; }
+  let grp=''; const rows=ST_ROWS.map(([g,lab,f,fm,cf])=>{ const a=mp?f(mp):(mc&&cf?cf(mc):null), b=tg?f(tg.ps):null; if(a==null&&b==null) return '';
+    const d=a!=null&&b!=null&&isFinite(a)&&isFinite(b)?a-b:null, head=g!==grp?`<tr class="stg"><th colspan="4">${g}</th></tr>`:''; grp=g;
+    const good=d==null?'':d>=0?'up':'dn';
+    return head+`<tr><td>${lab}</td><td>${stFmt(a,fm)}</td><td>${stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
+  box.innerHTML=`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?'<p class="hint">DPS·치명타 같은 공격 수치는 내 캐릭터를 다시 받으면 나와요.</p>':''}`; }
+
 function applyRaw(raw){
-  lFillIcons(raw); lFixMain(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
+  lFillIcons(raw); lFixMain(raw); rawNums(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
   $('#pickName').textContent=`${D.myClass} · ${D.skillKo}`+(String(raw.id).startsWith('g~')&&raw.builds[0]?` (${raw.builds[0].author||'가이드'})`:'');
   renderGuide(); renderMeta(); whenBar(); renderLinkChg(); if($('#v-trade').style.display==='block') renderTrade(); if($('#v-me').style.display==='block') renderMe(); if($('#v-end').style.display==='block'){ renderEnd(); if(!$('#endAtlas').hidden&&AT.data) renderAtlas(); }
@@ -2258,7 +2364,7 @@ function lVariant(src,o,IX){
     gems.push({slug:sl,n:x.n,i:ic[0]||gIcon(x.n),si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||gIcon(u),u])}); });
   const eq={}; const put=(k,it)=>{ if(Array.isArray(k)){ eq[k[0]]=eq[k[0]]||{set1:null,set2:null}; eq[k[0]][k[1]]=it; } else eq[k]=it; };
   let fl=0, jw=0;
-  (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])]};
+  (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,b:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])],...(x.ql?{ql:x.ql}:{}),...(x.p&&Object.keys(x.p).length?{p:x.p}:{})};
     let k=isP?L_EQ_PB[x.slot]:L_EQ_CH[x.slot];
     if(!isP&&/^Flask/.test(x.slot||'')){ const i=x.x||0; k=i<2?'flask'+(i+1):'charm'+(i-1); }
     if(!k&&/jewel/i.test(x.slot||'')) k='jewel'+(++jw);
@@ -2271,7 +2377,7 @@ function lVariant(src,o,IX){
   const tree={mainTree:{nodes:main,pri:pri(main)},ascendancyTree:{nodes:asc,pri:pri(asc)}};
   if(!isP&&o.tree){ if((o.tree.s1||[]).length) tree.set1Tree={nodes:o.tree.s1.map(Number),pri:pri(o.tree.s1.map(Number))}; if((o.tree.s2||[]).length) tree.set2Tree={nodes:o.tree.s2.map(Number),pri:pri(o.tree.s2.map(Number))}; if((o.tree.s3||[]).length) tree.set3Tree={nodes:o.tree.s3.map(Number),pri:pri(o.tree.s3.map(Number))}; }
   const lvl=isP?o.level:o.level, ascName=isP?o.asc:o.cls;
-  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,fetched:new Date().toISOString()}}; }
+  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,ps:o.ps||null,fetched:new Date().toISOString()}}; }
 // 주 스킬: PoB는 PoB가 정한 주 스킬, 캐릭터는 보조 젬이 가장 많은 스킬(전직·아이템 스킬 빼고)
 const L_UTIL=/^(Shroud|Blasphemy|Despair|Grim Bargain|Ravenous Swarm|Eclipse|Ghost Dance|Wind Dancer|Scrap Collector|Herald of .*|Withering Presence|Purity of .*|Archmage|Elemental Conflux|Trinity|Cast on .*|Charge Regulation|Blink|Escape Shot|Dash)$/;
 // 주 스킬 = 보조 젬이 가장 많은 공격·주문 스킬 (유틸·정신·이동 스킬 제외). PoB가 정한 주 스킬은 같은 개수일 때만 우선
@@ -2492,6 +2598,7 @@ $('#tokSave').onclick=async()=>{ const v=$('#tokIn').value.trim(); if(!v){ $('#t
   catch(e){ $('#tokMsg').textContent='확인 실패: '+e.message; } };
 
 async function boot(){
+  fetch('bases.json').then(r=>r.ok?r.json():null).then(b=>{ if(b){ BASES=b; if(RAW) applyRaw(RAW); } }).catch(()=>{});
   const [dict,tiers,gicon]=await Promise.all([(await fetch('dict.json')).json(),fetch('gem_tiers.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('gem_icons.json').then(r=>r.ok?r.json():null).catch(()=>null)]);
   if(gicon) GICON=gicon;
   TIER=tiers; foldInit();

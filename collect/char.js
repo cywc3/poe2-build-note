@@ -55,9 +55,19 @@ const item = x => {
     slot: d.inventoryId, x: d.x, n: d.name || '', b: d.baseType || d.typeLine, t: d.typeLine, r: d.rarity || '',
     im: (d.implicitMods || []).map(clean), m: [...(d.explicitMods || []), ...(d.fracturedMods || []), ...(d.craftedMods || []), ...(d.desecratedMods || [])].map(clean),
     rune: (d.runeMods || []).map(clean), ench: (d.enchantMods || []).map(clean), cor: !!d.corrupted,
+    // 아이템 속성(물리 피해·초당 공격 횟수·치명타·방어도·회피·에너지 보호막·퀄리티 등): 이름 → 값 문자열
+    p: Object.fromEntries((d.properties || []).filter(p => p.values && p.values.length).map(p => [clean(p.name), p.values.map(v => v[0]).join(', ')])),
   };
 };
 const ascTaken = (m.passiveCounts || {}).ascendancy || 0;
+// poe.ninja가 만든 PoB 코드 안의 계산 능력치(PlayerStat): DPS·치명타·회피 확률 등 poe.ninja 화면에 없는 것까지
+let ps = {};
+try {
+  const code = String(m.pathOfBuildingExport || '').trim();
+  if (code) { const bin = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const xml = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+    for (const x of xml.matchAll(/<PlayerStat stat="([^"]+)" value="([^"]+)"/g)) { const v = parseFloat(x[2]); if (isFinite(v)) ps[x[1]] = Math.round(v * 100) / 100; } }
+} catch (e) { ps = {}; }
 return {
   fetched: NOW, refreshed, acc, name: m.name, league: m.league, leagueUrl: me.leagueUrl, level: m.level, cls: m.class,
   updated: m.updatedUtc, checked: m.lastCheckedUtc, chars,
@@ -69,6 +79,7 @@ return {
     resOver: [D.fireResistanceOverCap, D.coldResistanceOverCap, D.lightningResistanceOverCap, D.chaosResistanceOverCap],
     resPen: 60, // poe.ninja 는 엔드게임 기준(원소 저항 -60%)으로 계산함
   },
+  ps,
   skills,
   items: [...(m.items || []), ...(m.flasks || [])].map(item),
   tree: { main: m.passiveSelection || [], s1: m.passiveSelectionSet1 || [], s2: m.passiveSelectionSet2 || [], s3: m.passiveSelectionSet3 || [], attr: m.passiveSkillOverrides || {} },

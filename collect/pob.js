@@ -1,7 +1,7 @@
 // 폰 앱의 숨은 브라우저가 poe.ninja 페이지 안에서 실행하는 PoB(Path of Building) 링크 수집 스크립트 (async 함수 본문).
 // poe.ninja 'Path of Building link' 페이지(/poe2/pob/<id>)가 받는 원본 코드(/poe2/pob/raw/<id>)를 풀어서 젬·장비·패시브만 추림.
 // ARGS = { id: 'PoB 링크 id', url: '원래 주소' }
-// 돌려주는 값: { url, id, level, cls, asc, main: '주 스킬', fetched, skills: [{ g: ['젬 영어 이름', …], on }], items: [{ slot, r, n, b, im: [고정 옵션], m: [옵션] }], nodes: [패시브 번호…] }
+// 돌려주는 값: { url, id, level, cls, asc, main: '주 스킬', fetched, skills: [{ g: ['젬 영어 이름', …], on }], items: [{ slot, r, n, b, ql: 퀄리티, im: [고정 옵션], m: [옵션] }], nodes: [패시브 번호…], ps: { PoB 계산 능력치 } }
 // 한글 변환은 웹(tr.js)이 함.
 const id = String(ARGS.id || '').trim();
 if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('PoB 링크 id가 이상해요: ' + id);
@@ -34,10 +34,13 @@ const items = [...(set ? set.querySelectorAll('Slot') : [])].filter(s => s.getAt
   const rar = (L[0] || '').replace(/^Rarity:\s*/i, '').toLowerCase();
   // 레어·고유는 2줄째 이름 + 3줄째 베이스, 일반·마법은 2줄째가 베이스
   const two = rar === 'rare' || rar === 'unique';
-  return { slot: s.getAttribute('name'), r: rar, n: two ? L[1] : '', b: two ? L[2] : L[1], ...mods(L) };
+  const q = (L.find(x => /^Quality:\s*\d+/i.test(x)) || '').replace(/\D+/g, '');
+  return { slot: s.getAttribute('name'), r: rar, n: two ? L[1] : '', b: two ? L[2] : L[1], ql: q ? +q : 0, ...mods(L) };
 }).filter(x => x.b || x.n);
 // 보석 홈의 주얼 (트리 홈)
 doc.querySelectorAll('Spec Sockets Socket').forEach(s => { const L = raw.get(s.getAttribute('itemId')); if (!L) return; const rar = (L[0] || '').replace(/^Rarity:\s*/i, '').toLowerCase(); items.push({ slot: 'Jewel', r: rar, n: rar === 'unique' || rar === 'rare' ? L[1] : '', b: rar === 'unique' || rar === 'rare' ? L[2] : L[1], ...mods(L) }); });
+// PoB가 계산해 둔 능력치 (DPS·생명력·저항 등)
+const ps = {}; doc.querySelectorAll('Build > PlayerStat').forEach(x => { const v = parseFloat(x.getAttribute('value')); if (isFinite(v)) ps[x.getAttribute('stat')] = Math.round(v * 100) / 100; });
 const spec = doc.querySelector('Spec');
 const nodes = String(spec && spec.getAttribute('nodes') || '').split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
-return { url: ARGS.url || ('https://poe.ninja/poe2/pob/' + id), id, level: +B.getAttribute('level') || 0, cls: B.getAttribute('className') || '', asc: B.getAttribute('ascendClassName') || '', main, fetched: new Date().toISOString(), skills, items, nodes };
+return { url: ARGS.url || ('https://poe.ninja/poe2/pob/' + id), id, level: +B.getAttribute('level') || 0, cls: B.getAttribute('className') || '', asc: B.getAttribute('ascendClassName') || '', main, fetched: new Date().toISOString(), skills, items, nodes, ps };
