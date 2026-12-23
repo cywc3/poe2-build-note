@@ -2377,7 +2377,7 @@ function lVariant(src,o,IX){
   const tree={mainTree:{nodes:main,pri:pri(main)},ascendancyTree:{nodes:asc,pri:pri(asc)}};
   if(!isP&&o.tree){ if((o.tree.s1||[]).length) tree.set1Tree={nodes:o.tree.s1.map(Number),pri:pri(o.tree.s1.map(Number))}; if((o.tree.s2||[]).length) tree.set2Tree={nodes:o.tree.s2.map(Number),pri:pri(o.tree.s2.map(Number))}; if((o.tree.s3||[]).length) tree.set3Tree={nodes:o.tree.s3.map(Number),pri:pri(o.tree.s3.map(Number))}; }
   const lvl=isP?o.level:o.level, ascName=isP?o.asc:o.cls;
-  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,ps:o.ps||null,fetched:new Date().toISOString()}}; }
+  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,dv:2,ps:o.ps||null,fetched:new Date().toISOString()}}; }
 // 주 스킬: PoB는 PoB가 정한 주 스킬, 캐릭터는 보조 젬이 가장 많은 스킬(전직·아이템 스킬 빼고)
 const L_UTIL=/^(Shroud|Blasphemy|Despair|Grim Bargain|Ravenous Swarm|Eclipse|Ghost Dance|Wind Dancer|Scrap Collector|Herald of .*|Withering Presence|Purity of .*|Archmage|Elemental Conflux|Trinity|Cast on .*|Charge Regulation|Blink|Escape Shot|Dash)$/;
 // 주 스킬 = 보조 젬이 가장 많은 공격·주문 스킬 (유틸·정신·이동 스킬 제외). PoB가 정한 주 스킬은 같은 개수일 때만 우선
@@ -2430,16 +2430,18 @@ const lSig=v=>{ const t=JSON.stringify([v.gems.map(g=>[g.slug,g.sup.map(u=>u[0])
 async function collectLink(raw0){ await ascLoad(); const raw=structuredClone(raw0), done=[], fail=[], IX=lIconIdx(); let nw=0;
   for(const v of raw.builds[0].variants){
     // 예전에 넣은 PoB 구간: 장비 고정 옵션(implicit)이 빠져 있어서 한 번만 다시 받아 장비만 채움 (PoB 내용은 안 바뀜)
-    if(v.src&&v.src.type==='pob'&&!v.impl){ try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); v.eq=x.v.eq; v.impl=1; done.push(v.title); }catch(e){ fail.push(v.title+'('+e.message+')'); } continue; }
+    // 예전에 넣은 PoB 구간: 고정 옵션·베이스·퀄리티·능력치(ps)가 빠져 있어서 한 번만 다시 받아 채움 (PoB 내용은 안 바뀜, dv = 데이터 판)
+    if(v.src&&v.src.type==='pob'&&(v.dv||0)<2){ try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); v.eq=x.v.eq; v.impl=1; v.ps=x.v.ps; v.dv=2; done.push(v.title); }catch(e){ fail.push(v.title+'('+e.message+')'); } continue; }
     if(!v.src||v.src.type!=='char') continue;
     try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); const d=lDiff(v,x.v); v.checked=new Date().toISOString(); done.push(v.title);
+      if((v.dv||0)<2){ v.ps=v.ps||x.v.ps; if(!d.length) v.eq=x.v.eq; v.dv=2; } // 예전 캐릭터 구간: 능력치·장비 속성만 채움 (모습은 그대로)
       if(!d.length){ delete v.pending; delete v.pendSig; continue; }
       const sig=lSig(x.v); if(sig===v.pendSig) continue; // 이미 알린(또는 무시한) 같은 변화
       const p=x.v; p.lvl=x.lvl; v.pending={at:v.checked,lvl:x.lvl,list:d,v:p}; v.pendSig=sig; nw++; }
     catch(e){ fail.push(v.title+'('+e.message+')'); } }
   raw.meta=await lMeta(raw); raw.builds[0].fetched=new Date().toISOString();
   const need=new Set(); JSON.stringify(raw.builds).replace(/"(~[^"]+)"/g,(_,p)=>{need.add(p);return '';}); for(const p of need){ const d=IX.data[p]||(raw0.icons||{})[p]; if(d) raw.icons[p]=d; }
-  lSave(raw); return {raw,done:done.length?[`캐릭터 ${done.length}개 확인`+(nw?` — 바뀐 게 ${nw}개 있어요`:' — 바뀐 것 없음')]:['PoB(고정)'],fail}; }
+  lSave(raw); return {raw,done:done.length?[`구간 ${done.length}개 확인`+(nw?` — 바뀐 게 ${nw}개 있어요`:' — 바뀐 것 없음')]:['PoB(고정)'],fail}; }
 function renderLinkChg(){ const el=$('#lkChg'); if(!el) return; const V=RAW&&RAW.link?RAW.builds[0].variants.map((v,i)=>[v,i]).filter(([v])=>v.pending):[];
   if(!V.length){ el.innerHTML=''; return; }
   el.innerHTML=`<b>따라가는 캐릭터가 바뀌었어요</b> — 지금 구간은 넣었을 때 모습 그대로예요. 반영할지 골라 주세요.${V.map(([v,i])=>`<div style="margin-top:8px"><b>${esc(v.title)}</b> · ${esc(fmtT(Date.parse(v.pending.at)))} 확인${v.pending.lvl&&v.pending.lvl!==v.lvl?` · 레벨 ${v.lvl||'?'} → ${v.pending.lvl}`:''}<ul>${v.pending.list.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join('')}${v.pending.list.length>12?`<li>외 ${v.pending.list.length-12}개</li>`:''}</ul><button class="ghost" data-lkapply="${i}">반영하기</button> <button class="ghost" data-lkskip="${i}">무시 (지금 그대로)</button></div>`).join('')}`; }
