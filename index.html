@@ -434,6 +434,10 @@ main{padding-block:20px 60px}
 .tlv b{color:var(--ink);font-weight:600}
 .tflt{margin:0;padding-left:1.1em;font-size:12.5px;color:var(--mute);line-height:1.45}
 .tflt{list-style:none;padding:0}
+.tsw{display:flex;gap:8px;align-items:center;font-size:13.5px;min-height:32px;cursor:pointer}
+.tsw input{width:18px;height:18px;accent-color:var(--gold)}
+.tsw small{color:var(--mute)}
+.tswb{font-style:normal;font-size:11.5px;border:1px solid var(--gold);border-radius:6px;padding:0 5px;color:var(--gold)}
 .tres{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
 .tresh{font-size:12.5px;color:var(--mute)}
 .tresr{display:grid;grid-template-columns:8.5em 4.5em auto;gap:4px 8px;align-items:center;font-size:13.5px}
@@ -1716,13 +1720,24 @@ function tResOf(mods){ const o={fire:0,cold:0,light:0,chaos:0,any:false}, K={Fir
     else if(x=m.match(/^\+?(\d+)% to (Fire|Cold|Lightning|Chaos) and (Fire|Cold|Lightning|Chaos) Resistances$/)){ o[K[x[2]]]+=+x[1]; o[K[x[3]]]+=+x[1]; o.any=true; } });
   return o; }
 /* 필요 수치 = 지금 그 칸 내 장비의 저항 − 넘친 저항(+ 모자란 저항). 내 캐릭터가 없으면 목표 장비 저항 */
-function tResNeed(x){ const tgt=tResOf(x.r.m), my=myEq(x.key), P=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, cr=CH&&CH.stats&&CH.stats.res;
-  return T_RES.map(([k,ko,en],i)=>{ let need, note;
-    const cur=P&&P[en+'Resist']!=null?+P[en+'Resist']:(cr&&cr[i]!=null?+cr[i]:null), cap=P&&P[en+'ResistMax']?+P[en+'ResistMax']:75, over=P&&P[en+'ResistOverCap']!=null?+P[en+'ResistOverCap']:null;
-    if(my&&cur!=null){ const mine=tResOf([...(my.it.im||[]),...(my.it.m||[])])[k];
-      /* PoB의 ○○ResistOverCap = 최대치를 넘친 양. 넘친 만큼은 이 칸에서 덜 받아도 됨. 모자란 저항은 메모만(한 칸에 다 몰면 너무 빡빡해짐) */
-      const spare=over!=null?Math.max(0,over):0, lack=k==='chaos'?0:Math.max(0,cap-cur);
-      need=Math.max(0,mine-spare); note=`지금 이 칸 +${mine}% · 내 저항 ${cur}%${lack?` (전체로 ${lack}% 모자람 — 올리려면 수치를 높이세요)`:''}${spare?` · ${spare}% 넘침`:''}`; }
+/* 바꿀 장비(여러 칸)를 체크하면 그 칸들의 저항을 한데 모아 계산: 필요한 합 = 바꿀 칸들 내 장비 저항 합 − 넘친 저항, 칸마다 나눔(목표 장비 저항 비율 → 없으면 지금 장비 비율 → 없으면 똑같이) */
+const tSwap=()=>{ const s=(TS.swap||{})[stageKey()]; return s?Object.keys(s).filter(k=>s[k]):[]; };
+function tResCtx(){ const P=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, cr=CH&&CH.stats&&CH.stats.res;
+  return T_RES.map(([k,ko,en],i)=>{ const cur=P&&P[en+'Resist']!=null?+P[en+'Resist']:(cr&&cr[i]!=null?+cr[i]:null), cap=P&&P[en+'ResistMax']?+P[en+'ResistMax']:75, over=P&&P[en+'ResistOverCap']!=null?+P[en+'ResistOverCap']:null;
+    return {k,ko,cur,cap,spare:over!=null?Math.max(0,over):0,lack:k==='chaos'||cur==null?0:Math.max(0,cap-cur)}; }); }
+function tResNeed(x){ const tgt=tResOf(x.r.m), my=myEq(x.key), C=tResCtx();
+  const sw=tSwap(), pooled=sw.length>1&&sw.includes(x.key);
+  const mineOf=key=>{ const e=myEq(key); return e?tResOf([...(e.it.im||[]),...(e.it.m||[])]):null; };
+  const items=pooled?stageItems().filter(y=>sw.includes(y.key)&&tResSlot(y.key)):null;
+  return C.map((c,i)=>{ const {k,ko,cur}=c; let need, note;
+    if(pooled&&cur!=null){ const tot=items.reduce((a,y)=>{ const m=mineOf(y.key); return a+(m?m[k]:0); },0), req=Math.max(0,tot-c.spare);
+      let w=items.map(y=>tResOf(y.r.m)[k]); if(!w.some(v=>v>0)) w=items.map(y=>{ const m=mineOf(y.key); return m?m[k]:0; }); if(!w.some(v=>v>0)) w=items.map(()=>1);
+      const W=w.reduce((a,b)=>a+b,0), me=w[items.findIndex(y=>y.key===x.key)]||0;
+      need=req&&me?Math.ceil(req*me/W):0;
+      note=`바꿀 장비 ${items.length}칸이 함께 ${req}% 필요(지금 합 +${tot}%${c.spare?`, ${c.spare}% 넘침`:''}) → 이 칸 몫 ${need}%${c.lack?` · 전체로 ${c.lack}% 모자람`:''}`; }
+    else if(my&&cur!=null){ const mine=mineOf(x.key)[k];
+      /* PoB의 ○○ResistOverCap = 최대치를 넘친 양. 넘친 만큼은 덜 받아도 됨. 모자란 저항은 메모만 */
+      need=Math.max(0,mine-c.spare); note=`지금 이 칸 +${mine}% · 내 저항 ${cur}%${c.lack?` (전체로 ${c.lack}% 모자람 — 올리려면 수치를 높이세요)`:''}${c.spare?` · ${c.spare}% 넘침`:''}`; }
     else { need=tgt[k]; note=CH?'이 칸 내 장비를 못 찾아 목표 장비 기준':'내 캐릭터가 없어 목표 장비 기준'; }
     if(!need&&!tgt[k]&&k==='chaos') return null;
     return {k:'r_'+k,label:ko+' 저항',res:k,id:'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance',need,note,def:need>0?1:0}; }).filter(Boolean); }
@@ -1778,7 +1793,7 @@ function renderTrade(){
   $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 체크한 조건을 막대로 정한 수치에서 시작해 약 15%씩 더 낮춰 가며(기본이면 90% → 75% → 60% → 50%) 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
     :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건 아래 막대로 목표 대비 몇 %부터 찾을지 정해요(기본 -10%, -50%~+30%, 위로는 제한 없음). 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
   $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
-  const app=canCollect(); $('#tSearch').hidden=!app; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; $('#tLogin').hidden=!(APP&&APP.openLogin);
+  const app=canCollect(); $('#tSearch').hidden=!app; tBtnTxt(); $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
   renderTradeCards();
 }
@@ -1795,7 +1810,8 @@ function tItemHtml(o,tn){ const d=toDiv(o.price);
   return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${o.whisper?`<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span><button data-wh="${esc(o.whisper)}">귓속말 복사</button></div>`:''}</div>`; }
 function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;
   const a=[]; if(tn.ar) a.push(`방어도 <b>${nf(tn.ar)}</b>`); if(tn.ev) a.push(`회피 <b>${nf(tn.ev)}</b>`); if(tn.es) a.push(`에너지 보호막 <b>${nf(tn.es)}</b>`); return a.length?'목표 '+a.join(' · ')+(tn.src==='calc'?' <small>(계산값)</small>':''):''; }
-function renderTradeCards(){
+function tBtnTxt(){ const bud=TS.mode==='budget', n=tSwap().length; $('#tSearch').textContent=(bud?'예산 안에서 ':'')+(n?`바꿀 장비 ${n}칸 `+(bud?'찾기':'시세'):(bud?'전체 찾기':'목표 장비 전체 시세')); }
+function renderTradeCards(){ tBtnTxt();
   if(!TSTAT){ loadTStat().then(()=>renderTradeCards()); $('#tGrid').innerHTML='<p class="empty">불러오는 중…</p>'; return; }
   const items=stageItems(), res=tRes(), app=canCollect(), bud=TS.mode==='budget';
   if(!items.length){ $('#tGrid').innerHTML=`<p class="empty">이 구간에는 검색할 장비가 없어요.</p>`; $('#tSum').innerHTML=''; return; }
@@ -1805,7 +1821,7 @@ function renderTradeCards(){
     const Q=bud?tBudgetSteps(x):[{label:'정한 수치 이상',...tQuery(x,1)}];
     const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:1):1;
     const rs=opts.filter(o=>o.res);
-    const resHtml=rs.length?`<div class="tres"><div class="tresh">저항 — ${CH?'내 캐릭터 기준 (이 칸을 바꿔도 저항이 안 깨지게)':'내 캐릭터 없음, 목표 장비 기준'}</div>${rs.map(o=>{ const on=tSel(x,o); return `<div class="tresr"><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''}><span class="${on?'on':''}">${esc(o.label)}</span></label><input type="number" min="0" max="200" step="1" inputmode="numeric" value="${tResV(x,o)}" data-resv="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'':'disabled'} aria-label="${esc(o.label)} 최소"><span>% 이상</span><small>${esc(o.note)}</small></div>`; }).join('')}</div>`:'';
+    const resHtml=rs.length?`<div class="tres"><div class="tresh">저항 — ${!CH?'내 캐릭터 없음, 목표 장비 기준':tSwap().length>1&&tSwap().includes(x.key)?`바꿀 장비 ${tSwap().length}칸을 함께 바꿔도 저항이 안 깨지게 나눈 몫`:'내 캐릭터 기준 (이 칸을 바꿔도 저항이 안 깨지게)'}</div>${rs.map(o=>{ const on=tSel(x,o); return `<div class="tresr"><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''}><span class="${on?'on':''}">${esc(o.label)}</span></label><input type="number" min="0" max="200" step="1" inputmode="numeric" value="${tResV(x,o)}" data-resv="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'':'disabled'} aria-label="${esc(o.label)} 최소"><span>% 이상</span><small>${esc(o.note)}</small></div>`; }).join('')}</div>`:'';
     const flt0=opts.filter(o=>!o.res);
     const flt=flt0.length?`<ul class="tflt">${flt0.map(o=>{ if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
       return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''} ${o.nf?'disabled':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${o.nf?' (거래소 목록에 없어 검색 불가)':''}${on&&v!=null?` <em>(${nf(v)} 이상)</em>`:''}</span></label>${on&&num?`<div class="tpc"><input type="range" min="-50" max="30" step="5" value="${pc}" data-pc="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="목표 대비 %"><b>${pc>0?'+':''}${pc}%</b></div>`:''}</li>`; }).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
@@ -1813,8 +1829,9 @@ function renderTradeCards(){
     const list=r?(r.items.length?r.items.map(o=>tItemHtml(o,tn)).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
     const top=r&&r.items[0], topTxt=r?(top?(top.price?esc(top.price.amount)+' '+esc(CUR_SHORT[top.price.cur]||top.price.cur):'가격 없음'):'매물 없음'):'';
     const tt=tTargetNum(tn);
-    return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${topTxt?'최저 '+topTxt:''}</span></summary>
+    return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${tSwap().includes(x.key)?'<em class="tswb">바꿈</em> ':''}${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
+      ${tResSlot(x.key)?`<label class="tsw"><input type="checkbox" data-swap="${esc(x.key)}" ${tSwap().includes(x.key)?'checked':''}> 바꿀 장비 <small>(여러 칸 체크하면 저항을 함께 맞춰요)</small></label>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
       ${flt}${resHtml}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
@@ -1825,7 +1842,9 @@ function renderTradeCards(){
 $('#tGrid').addEventListener('input',e=>{ const c=e.target.closest('[data-pc]'); if(!c) return; const b=c.nextElementSibling; if(b) b.textContent=(+c.value>0?'+':'')+c.value+'%';
   const li=c.closest('li'), em=li&&li.querySelector('em'), x=stageItems().find(y=>y.key===c.dataset.pc), o=x&&tOpts(x).find(z=>z.k===c.dataset.ok);
   if(em&&o) em.textContent=`(${nf(Math.floor(Math.abs(o.v)*(1+c.value/100)))} 이상)`; });
-$('#tGrid').addEventListener('change',e=>{ const rv=e.target.closest('[data-resv]'); if(rv){ const x=stageItems().find(y=>y.key===rv.dataset.resv); if(!x) return; TS.resv=TS.resv||{}; const k=tSelKey(x); TS.resv[k]=TS.resv[k]||{}; TS.resv[k][rv.dataset.ok]=Math.max(0,+rv.value||0); tSave(); renderTradeCards(); return; }
+$('#tGrid').addEventListener('change',e=>{ const sw=e.target.closest('[data-swap]'); if(sw){ const sk=stageKey(); TS.swap=TS.swap||{}; TS.swap[sk]=TS.swap[sk]||{}; TS.swap[sk][sw.dataset.swap]=sw.checked?1:0;
+    /* 묶음이 바뀌면 저항 몫이 다시 계산되니, 손으로 고친 저항 수치는 지움 */ Object.keys(TS.resv||{}).forEach(k=>{ if(k.startsWith(sk+'|')) delete TS.resv[k]; }); tSave(); renderTradeCards(); return; }
+  const rv=e.target.closest('[data-resv]'); if(rv){ const x=stageItems().find(y=>y.key===rv.dataset.resv); if(!x) return; TS.resv=TS.resv||{}; const k=tSelKey(x); TS.resv[k]=TS.resv[k]||{}; TS.resv[k][rv.dataset.ok]=Math.max(0,+rv.value||0); tSave(); renderTradeCards(); return; }
   const ga=e.target.closest('[data-gaff]'); if(ga){ const x=stageItems().find(y=>y.key===ga.dataset.gaff); if(!x) return; TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].gaffv=ga.value; tSave(); renderTradeCards(); return; }
   const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
   const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
@@ -1843,6 +1862,7 @@ window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그
 async function tradeSearch(keys){
   if(!canCollect()||tBusy) return; await loadTStat();
   const sk=stageKey(), mode=TS.mode, bud=mode==='budget';
+  if(!keys&&tSwap().length) keys=tSwap();
   const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,1)]).map(s=>s.q)}));
   if(!jobs.length) return;
   tBusy=true; $('#tSearch').disabled=true; let n=0;
