@@ -231,11 +231,13 @@ main{padding-block:20px 60px}
   :root[data-theme=light] .it ul{color:#2f5592}
   .it li.must{color:var(--gold);font-weight:700}
   .it li.must::before{content:"★ "}
+  .it li.auto{color:#e8d6a8}
+  .it li.auto::before{content:"☆ ";color:var(--gold)}
   .notes{white-space:pre-wrap;font-size:14px;color:var(--mute);margin-top:12px}
   </style>
   <section class="card">
     <h2>장비</h2>
-    <p class="hint">★ 표시는 가이드가 꼭 필요하다고 찍은 옵션이에요.</p>
+    <p class="hint">★ 표시는 가이드가 꼭 필요하다고 찍은 옵션, ☆는 앱이 빌드(방어 종류·치명타·원소 등)에 맞춰 중요하다고 고른 옵션이에요(장비마다 최대 3줄).</p>
     <div class="doll" id="gear"></div>
     <div class="rgx" id="regex"></div>
     <div class="notes" id="notes"></div>
@@ -1019,7 +1021,8 @@ function renderGuide(){
   // gear
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x||'set3' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1,k+'.set1']); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2,k+'.set2']); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3,k+'.set3']); } else items.push([SLOTS[k]||k,x,k]); });
-  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map(m=>`<li class="${m[0]==='!'?'must':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
+  Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).forEach((k,n)=>{ const x=v.eq[k]; if(x) items.push(['주얼 '+(n+1),x,k]); });
+  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>`<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
   $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderStats(); }catch(e){ console.error(e); }
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
@@ -2204,7 +2207,26 @@ const nf=n=>Math.round(n).toLocaleString();
 function numTxt(n){ if(!n) return ''; if(n.w) return `물리 ${nf(n.ph[0])}~${nf(n.ph[1])}${n.el[1]?` · 원소 ${nf(n.el[0])}~${nf(n.el[1])}`:''} · 초당 ${n.aps.toFixed(2)}회 · 치명타 ${n.cr.toFixed(1)}% · <b>물리 DPS ${nf(n.pd)}</b>${n.ed?` · 원소 DPS ${nf(n.ed)}`:''}`;
   const a=[]; if(n.ar) a.push('방어도 '+nf(n.ar)); if(n.ev) a.push('회피 '+nf(n.ev)); if(n.es) a.push('에너지 보호막 '+nf(n.es)); return a.length?'<b>'+a.join(' · ')+'</b>':''; }
 // 가이드(raw) 장비에 수치를 미리 붙여 둠 (번역 전 영어 옵션으로 계산)
-function rawNums(raw){ if(!raw||!raw.builds) return; raw.builds.forEach(b=>(b.variants||[]).forEach(v=>Object.values(v.eq||{}).forEach(e=>{ if(!e) return; [e.set1,e.set2,e.set3].concat('set1' in e||'set2' in e||'set3' in e?[]:[e]).forEach(x=>{ if(x&&typeof x==='object') x.num=itNums(x)||undefined; }); }))); }
+function rawNums(raw){ if(!raw||!raw.builds) return; raw.builds.forEach(b=>(b.variants||[]).forEach(v=>{ const L=[];
+  Object.entries(v.eq||{}).forEach(([k,e])=>{ if(!e) return; if('set1' in e||'set2' in e||'set3' in e) ['set1','set2','set3'].forEach(t=>{ if(e[t]&&typeof e[t]==='object') L.push([k,e[t]]); }); else if(typeof e==='object') L.push([k,e]); });
+  L.forEach(([,x])=>{ x.num=itNums(x)||undefined; });
+  const P=eqProfile(v,L); L.forEach(([k,x])=>{ const a=autoKeys(x,k,P); if(a.length) x.ak=a; else delete x.ak; }); })); }
+/* 가이드가 ★를 안 찍었어도 빌드에 맞춰 중요한 옵션을 골라 ☆ 표시 (영어 옵션 기준, 번역 뒤에도 순서가 같아서 번호로 표시)
+   빌드 성향: 방어 = 장비 방어도·회피·ES 합에서 30% 넘는 것, 치명타 = PoB 치명타 25%↑ 또는 치명타 옵션 3줄↑, 원소 = 원소 피해 추가 옵션, 주문 = 주문 피해 옵션 2줄↑ */
+function eqProfile(v,L){ const S={ar:0,ev:0,es:0}; L.forEach(([,x])=>{ const n=x.num; if(n&&!n.w){ S.ar+=n.ar||0; S.ev+=n.ev||0; S.es+=n.es||0; } });
+  const T=S.ar+S.ev+S.es||1, all=L.flatMap(([,x])=>x.m||[]).map(m=>String(m).replace(/^!/,''));
+  const cnt=re=>all.filter(m=>re.test(m)).length;
+  return {ar:S.ar/T>0.3,ev:S.ev/T>0.3,es:S.es/T>0.3,crit:(v.ps&&v.ps.CritChance>=25)||cnt(/Critical (Hit Chance|Damage Bonus)/)>=3,ele:cnt(/^Adds \d+ to \d+ (Fire|Cold|Lightning) Damage/)>=1,spell:cnt(/Spell Damage|Cast Speed/)>=2,phys:cnt(/Physical Damage/)>=2}; }
+function autoKeys(x,k,P){ if(x.u) return []; const M=(x.m||[]).map(m=>String(m).replace(/^!/,'')), isW=x.num&&x.num.w, R=[];
+  if(isW) R.push(/^\d+% increased Physical Damage$/,/^Adds \d+ to \d+ Physical Damage$/,/^\d+% increased Attack Speed$/,/to Critical Hit Chance$/,/to Level of all .*Skills/);
+  R.push(/to maximum Life$/,/to Level of all .*Skills/,/to Spirit$/);
+  if(k==='boots') R.push(/increased Movement Speed/);
+  if(P.es) R.push(/maximum Energy Shield|increased Energy Shield|Energy Shield$/); if(P.ev) R.push(/Evasion Rating|increased Evasion/); if(P.ar) R.push(/to Armour$|increased Armour/);
+  if(P.crit) R.push(/Critical (Hit Chance|Damage Bonus)/); if(P.ele) R.push(/^Adds \d+ to \d+ (Fire|Cold|Lightning) Damage|Elemental Damage/); if(P.phys&&!isW) R.push(/increased (Global )?Physical Damage|Adds \d+ to \d+ Physical Damage to Attacks/);
+  if(P.spell) R.push(/Spell Damage|Cast Speed/); if(!P.spell&&!isW) R.push(/increased Attack (Speed|Damage)/);
+  R.push(/to (Fire|Cold|Lightning|Chaos|all Elemental) Resistances?$/);
+  const out=[]; for(const re of R){ M.forEach((m,i)=>{ if(out.length<3&&!out.includes(i)&&!/^!/.test(String(x.m[i]))&&re.test(m)&&!/Break Armour|^Bonded:/.test(m)) out.push(i); }); if(out.length>=3) break; }
+  return out.sort((a,b)=>a-b); }
 // 내 캐릭터의 같은 칸 장비
 function myEq(key){ if(!CH||!CH.items) return null; const it=CH.items.find(i=>slotKey(i)===key); return it?{it,num:itNums(it)}:null; }
 
@@ -2386,7 +2408,7 @@ function lVariant(src,o,IX){
     gems.push({slug:sl,n:x.n,i:ic[0]||gIcon(x.n),si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||gIcon(u),u])}); });
   const eq={}; const put=(k,it)=>{ if(Array.isArray(k)){ eq[k[0]]=eq[k[0]]||{set1:null,set2:null}; eq[k[0]][k[1]]=it; } else eq[k]=it; };
   let fl=0, jw=0;
-  (o.items||[]).forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,b:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])],...(x.ql?{ql:x.ql}:{}),...(x.p&&Object.keys(x.p).length?{p:x.p}:{})};
+  [...(o.items||[]),...(o.jewels||[])].forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,b:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])],...(x.ql?{ql:x.ql}:{}),...(x.p&&Object.keys(x.p).length?{p:x.p}:{})};
     let k=isP?L_EQ_PB[x.slot]:L_EQ_CH[x.slot];
     if(!isP&&/^Flask/.test(x.slot||'')){ const i=x.x||0; k=i<2?'flask'+(i+1):'charm'+(i-1); }
     if(!k&&/jewel/i.test(x.slot||'')) k='jewel'+(++jw);

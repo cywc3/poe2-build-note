@@ -88,6 +88,8 @@ return {
   skd: (m.skills || []).flatMap(s => (s.dps || []).map(d => ({ n: d.name, dps: Math.round(d.dps || 0), dot: Math.round(d.dotDps || 0) }))).filter(d => d.n && (d.dps || d.dot)),
   skills,
   items: [...(m.items || []), ...(m.flasks || [])].map(item),
+  // 패시브 트리 주얼 (칸 이름 PassiveJewels 등)
+  jewels: (m.jewels || []).map(x => ({ ...item(x), slot: 'Jewel' })),
   tree: { main: m.passiveSelection || [], s1: m.passiveSelectionSet1 || [], s2: m.passiveSelectionSet2 || [], s3: m.passiveSelectionSet3 || [], attr: m.passiveSkillOverrides || {} },
   points: { passives: (m.passiveCounts || {}).passives || 0, asc: ascTaken },
 };
