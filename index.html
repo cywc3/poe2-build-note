@@ -434,6 +434,14 @@ main{padding-block:20px 60px}
 .tlv b{color:var(--ink);font-weight:600}
 .tflt{margin:0;padding-left:1.1em;font-size:12.5px;color:var(--mute);line-height:1.45}
 .tflt{list-style:none;padding:0}
+.tres{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
+.tresh{font-size:12.5px;color:var(--mute)}
+.tresr{display:grid;grid-template-columns:8.5em 4.5em auto;gap:4px 8px;align-items:center;font-size:13.5px}
+.tresr label{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}
+.tresr input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+.tresr span{opacity:.6}.tresr span.on{opacity:1;color:#e8d6a8}
+.tresr input[type=number]{font:14px inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:32px;width:100%}
+.tresr small{grid-column:1/-1;color:var(--mute);font-size:11.5px;margin:-2px 0 4px 26px}
 .tflt li{margin:2px 0}
 .tflt label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;min-height:30px}
 .tflt input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--gold)}
@@ -1685,16 +1693,40 @@ function tOpts(x){
   const n=r.num;
   if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:1}); }); }
   if(n&&n.w){ if(n.pd>0) L.push({k:'pdps',label:'물리 DPS',v:Math.round(n.pd),eq:'pdps',def:0}); if(n.ed>0) L.push({k:'edps',label:'원소 DPS',v:Math.round(n.ed),eq:'edps',def:0}); }
-  (r.m||[]).forEach((m,i)=>{ const st=tStat(m,cls,isImp(i)); if(!st) return;
+  const resSlot=tResSlot(x.key);
+  (r.m||[]).forEach((m,i)=>{ if(resSlot&&tResOf([m]).any) return; /* 방어구·장신구 저항은 아래 '저항' 칸에서 내 캐릭터 기준으로 */
+    const st=tStat(m,cls,isImp(i)); if(!st) return;
     if(st.nf){ L.push({k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),nf:1,def:0}); return; }
     if(st.fixed&&r.u&&!st.aff) return; /* 고유 아이템의 고정 문장은 늘 있어서 뺌 (친화력은 무작위라 넣음) */
     if(!st.fixed&&seen[st.id]&&seen[st.id].v!=null){ seen[st.id].v+=st.v; return; } /* 같은 스탯 두 줄(PoB가 나눠 적은 혼합 옵션)은 게임처럼 합침 */
     const o={k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),id:st.id,alt:st.alt,opt:st.opt,v:st.fixed?null:st.v,def:(st.aff||String(m)[0]==='!'||(r.ak||[]).includes(i))?1:0};
     seen[st.id]=o; L.push(o); });
   /* 창백한 군주의 요구인데 목표에 Greater 친화력이 없으면(0~1개라 없는 판도 있음) 골라서 조건에 넣을 수 있게 */
+  if(resSlot) tResNeed(x).forEach(o=>L.push(o));
   if(r.u&&r.n==="Pale Sovereign's Demand"&&!(r.m||[]).some(m=>/^!?Grants Greater \w+ Affinity$/.test(m))) L.push({k:'gaff',label:'Greater 친화력',gaff:1,def:0});
   return L;
 }
+/* ---- 저항: 방어구·장신구 칸은 목표 장비 저항 대신 '내 캐릭터가 이 칸을 바꿔도 저항이 안 깨지는 수치'로 찾음 ---- */
+const T_RES=[['fire','화염','Fire'],['cold','냉기','Cold'],['light','번개','Lightning'],['chaos','카오스','Chaos']];
+const tResSlot=k=>/^(helmet|body|gloves|boots|amulet|leftRing|rightRing|extraRing|belt)/.test(k);
+function tResOf(mods){ const o={fire:0,cold:0,light:0,chaos:0,any:false}, K={Fire:'fire',Cold:'cold',Lightning:'light',Chaos:'chaos'};
+  (mods||[]).forEach(m0=>{ const m=String(m0).replace(/^!/,''); let x;
+    if(x=m.match(/^\+?(\d+)% to (Fire|Cold|Lightning|Chaos) Resistance$/)){ o[K[x[2]]]+=+x[1]; o.any=true; }
+    else if(x=m.match(/^\+?(\d+)% to all Elemental Resistances$/)){ o.fire+=+x[1]; o.cold+=+x[1]; o.light+=+x[1]; o.any=true; }
+    else if(x=m.match(/^\+?(\d+)% to (Fire|Cold|Lightning|Chaos) and (Fire|Cold|Lightning|Chaos) Resistances$/)){ o[K[x[2]]]+=+x[1]; o[K[x[3]]]+=+x[1]; o.any=true; } });
+  return o; }
+/* 필요 수치 = 지금 그 칸 내 장비의 저항 − 넘친 저항(+ 모자란 저항). 내 캐릭터가 없으면 목표 장비 저항 */
+function tResNeed(x){ const tgt=tResOf(x.r.m), my=myEq(x.key), P=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, cr=CH&&CH.stats&&CH.stats.res;
+  return T_RES.map(([k,ko,en],i)=>{ let need, note;
+    const cur=P&&P[en+'Resist']!=null?+P[en+'Resist']:(cr&&cr[i]!=null?+cr[i]:null), cap=P&&P[en+'ResistMax']?+P[en+'ResistMax']:75, over=P&&P[en+'ResistOverCap']!=null?+P[en+'ResistOverCap']:null;
+    if(my&&cur!=null){ const mine=tResOf([...(my.it.im||[]),...(my.it.m||[])])[k];
+      /* PoB의 ○○ResistOverCap = 최대치를 넘친 양. 넘친 만큼은 이 칸에서 덜 받아도 됨. 모자란 저항은 메모만(한 칸에 다 몰면 너무 빡빡해짐) */
+      const spare=over!=null?Math.max(0,over):0, lack=k==='chaos'?0:Math.max(0,cap-cur);
+      need=Math.max(0,mine-spare); note=`지금 이 칸 +${mine}% · 내 저항 ${cur}%${lack?` (전체로 ${lack}% 모자람 — 올리려면 수치를 높이세요)`:''}${spare?` · ${spare}% 넘침`:''}`; }
+    else { need=tgt[k]; note=CH?'이 칸 내 장비를 못 찾아 목표 장비 기준':'내 캐릭터가 없어 목표 장비 기준'; }
+    if(!need&&!tgt[k]&&k==='chaos') return null;
+    return {k:'r_'+k,label:ko+' 저항',res:k,id:'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance',need,note,def:need>0?1:0}; }).filter(Boolean); }
+const tResV=(x,o)=>{ const s=(TS.resv||{})[tSelKey(x)]; return s&&o.k in s?+s[o.k]:o.need; };
 const T_GREATER=Object.keys(T_AFF).filter(k=>/^Greater /.test(k)).map(k=>k.slice(8)).sort();
 const tGaff=x=>{ const s=(TS.sel||{})[tSelKey(x)]; return (s&&s.gaffv)||''; };
 const tSelKey=x=>stageKey()+'|'+x.key;
@@ -1706,6 +1738,7 @@ function tSel(x,o){ if(o.nf) return false; if(o.gaff) return !!tGaff(x); const s
 function tQuery(x,mult){
   const r=x.r, opts=tOpts(x).filter(o=>tSel(x,o)), A=[], OR=[], EQ={};
   opts.forEach(o=>{
+    if(o.res){ const v=tResV(x,o); if(v>0) A.push({id:o.id,value:{min:v}}); return; }
     if(o.eq){ EQ[o.eq]={min:tMin(x,o,mult)}; return; }
     if(o.gaff){ const g=tGaff(x); if(g==='any') OR.push(T_GREATER.map(n=>({id:'explicit.'+T_AFF['Greater '+n][0]+'|'+T_AFF['Greater '+n][1]}))); else if(T_AFF['Greater '+g]) A.push({id:'explicit.'+T_AFF['Greater '+g][0]+'|'+T_AFF['Greater '+g][1]}); return; }
     const f={id:o.id}; if(o.opt!=null) f.value={option:o.opt}; else if(o.v!=null&&o.v>0) f.value={min:tMin(x,o,mult)};
@@ -1771,7 +1804,10 @@ function renderTradeCards(){
     const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })};
     const Q=bud?tBudgetSteps(x):[{label:'정한 수치 이상',...tQuery(x,1)}];
     const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:1):1;
-    const flt=opts.length?`<ul class="tflt">${opts.map(o=>{ if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
+    const rs=opts.filter(o=>o.res);
+    const resHtml=rs.length?`<div class="tres"><div class="tresh">저항 — ${CH?'내 캐릭터 기준 (이 칸을 바꿔도 저항이 안 깨지게)':'내 캐릭터 없음, 목표 장비 기준'}</div>${rs.map(o=>{ const on=tSel(x,o); return `<div class="tresr"><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''}><span class="${on?'on':''}">${esc(o.label)}</span></label><input type="number" min="0" max="200" step="1" inputmode="numeric" value="${tResV(x,o)}" data-resv="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'':'disabled'} aria-label="${esc(o.label)} 최소"><span>% 이상</span><small>${esc(o.note)}</small></div>`; }).join('')}</div>`:'';
+    const flt0=opts.filter(o=>!o.res);
+    const flt=flt0.length?`<ul class="tflt">${flt0.map(o=>{ if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
       return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''} ${o.nf?'disabled':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${o.nf?' (거래소 목록에 없어 검색 불가)':''}${on&&v!=null?` <em>(${nf(v)} 이상)</em>`:''}</span></label>${on&&num?`<div class="tpc"><input type="range" min="-50" max="30" step="5" value="${pc}" data-pc="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="목표 대비 %"><b>${pc>0?'+':''}${pc}%</b></div>`:''}</li>`; }).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
     const list=r?(r.items.length?r.items.map(o=>tItemHtml(o,tn)).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
@@ -1780,7 +1816,7 @@ function renderTradeCards(){
     return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
-      ${flt}
+      ${flt}${resHtml}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></details>`; }).join('');
   const n=Object.keys(res).length;
@@ -1789,7 +1825,8 @@ function renderTradeCards(){
 $('#tGrid').addEventListener('input',e=>{ const c=e.target.closest('[data-pc]'); if(!c) return; const b=c.nextElementSibling; if(b) b.textContent=(+c.value>0?'+':'')+c.value+'%';
   const li=c.closest('li'), em=li&&li.querySelector('em'), x=stageItems().find(y=>y.key===c.dataset.pc), o=x&&tOpts(x).find(z=>z.k===c.dataset.ok);
   if(em&&o) em.textContent=`(${nf(Math.floor(Math.abs(o.v)*(1+c.value/100)))} 이상)`; });
-$('#tGrid').addEventListener('change',e=>{ const ga=e.target.closest('[data-gaff]'); if(ga){ const x=stageItems().find(y=>y.key===ga.dataset.gaff); if(!x) return; TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].gaffv=ga.value; tSave(); renderTradeCards(); return; }
+$('#tGrid').addEventListener('change',e=>{ const rv=e.target.closest('[data-resv]'); if(rv){ const x=stageItems().find(y=>y.key===rv.dataset.resv); if(!x) return; TS.resv=TS.resv||{}; const k=tSelKey(x); TS.resv[k]=TS.resv[k]||{}; TS.resv[k][rv.dataset.ok]=Math.max(0,+rv.value||0); tSave(); renderTradeCards(); return; }
+  const ga=e.target.closest('[data-gaff]'); if(ga){ const x=stageItems().find(y=>y.key===ga.dataset.gaff); if(!x) return; TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].gaffv=ga.value; tSave(); renderTradeCards(); return; }
   const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
   const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
   TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
