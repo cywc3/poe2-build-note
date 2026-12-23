@@ -441,6 +441,10 @@ main{padding-block:20px 60px}
 .tflt span.on{opacity:1;color:#e8d6a8}
 .tflt em{font-style:normal;color:var(--mute)}
 .tnum{font-size:12.5px;color:var(--mute)}
+.tst{font-size:13px;font-weight:700}
+.tst.run{color:var(--gold);animation:tblink 1s ease-in-out infinite}
+.tst.ok{color:#7fd08a}
+@keyframes tblink{50%{opacity:.4}}
 .tnum b{color:var(--ink)}
 .tnum.tgt{color:var(--gold)}
 .tnum .up{color:#7fd08a}.tnum .dn{color:#ff8a73}
@@ -1630,7 +1634,7 @@ const CUR_SHORT={exalted:'엑잘',divine:'디바인',chaos:'카오스',regal:'�
 const TS=(()=>{ try{ return JSON.parse(localStorage.getItem('poe2app.trade')||'null')||{}; }catch(_){ return {}; } })();
 TS.status=TS.status||'securable'; TS.per=TS.per||5; TS.mode=TS.mode||'price'; TS.budget=TS.budget||1; TS.rate=TS.rate||0; TS.res2=TS.res2||{}; delete TS.res;
 const tSave=()=>{ try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } stateChanged(); };
-let tBusy=false, tAuto={}, TSTAT=null;
+let tBusy=false, tAuto={}, TSTAT=null; const tPend=new Set(), tDone=new Set(); /* 칸별 검색 상태: 갱신 중 / 갱신 완료 */
 function loadTStat(){ if(TSTAT) return Promise.resolve(TSTAT); return fetch('trade_stats.json').then(r=>r.ok?r.json():{}).then(j=>(TSTAT=j)).catch(()=>(TSTAT={})); }
 function stageKey(){ const s=stages()[stage]; return s.b.slug+'|'+s.v.id; }
 function rawStage(){ const S=stages()[stage]; const b=RAW.builds.find(x=>x.slug===S.b.slug); return b&&b.variants.find(v=>v.id===S.v.id); }
@@ -1762,7 +1766,7 @@ function renderTradeCards(){
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'수치 90%부터 낮춰 가며':'체크한 조건을 수치 90% 이상으로')} · 체크한 것만 검색해요</div>
       ${flt}
-      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}">이 칸만 검색</button>`:''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
+      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
@@ -1785,6 +1789,7 @@ async function tradeSearch(keys){
   const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,0.9)]).map(s=>s.q)}));
   if(!jobs.length) return;
   tBusy=true; $('#tSearch').disabled=true; let n=0;
+  jobs.forEach(j=>{ tPend.add(j.key); tDone.delete(j.key); }); renderTradeCards();
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
   const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[])]:[];
   try{
@@ -1793,14 +1798,14 @@ async function tradeSearch(keys){
       if(p.rate&&(!TS.rate||TS.rateAuto!==false)){ TS.rate=Math.round(p.rate); TS.rateAuto=true; tSave(); if($('#tRate')) $('#tRate').value=TS.rate; }
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
       if(p.step!=null&&p.try) tMsg(`검색 중… (${n}/${jobs.length}) · 수치 낮춰 다시 찾는 중`);
-      if(p.key){ n++; ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
+      if(p.key){ n++; tPend.delete(p.key); tDone.add(p.key); ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
     });
     if(r&&r.league){ TS.league=r.league; tSave(); }
     tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:''));
   }catch(e){
     if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 검색해 주세요.',true);
     else tMsg('검색하지 못했어요: '+e.message,true);
-  }finally{ tBusy=false; $('#tSearch').disabled=false; }
+  }finally{ tBusy=false; $('#tSearch').disabled=false; tPend.clear(); renderTradeCards(); }
 }
 function tradeShown(){ renderTrade(); }
 
