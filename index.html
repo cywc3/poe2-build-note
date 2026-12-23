@@ -529,6 +529,7 @@ details.tc:not([open]){gap:0}
       <div class="trow">
         <button class="tbtn" id="tSearch">전체 검색</button>
         <button class="tbtn out" id="tLogin">카카오 거래소 로그인</button>
+        <button class="tbtn out" id="tReset" title="이 구간의 체크·막대·저항 수치·바꿀 장비·직접 입력한 저항·검색 결과를 처음 상태로">초기화</button>
       </div>
       <div id="tSum"></div>
       <div id="tMsg" role="status"></div>
@@ -1873,6 +1874,16 @@ $('#tGrid').addEventListener('click',e=>{
 });
 $('#tStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; stage=+b.dataset.ts; setStage(); renderGuide(); tradeShown(); });
 $('#tSearch').onclick=()=>tradeSearch();
+/* 초기화: 지금 구간의 거래소 설정(체크·막대·저항 수치·바꿀 장비·검색 결과)과 직접 입력한 내 장비 저항을 지움. 실수 방지로 두 번 눌러야 함 */
+let tResetArm=0;
+$('#tReset').onclick=()=>{ const b=$('#tReset');
+  if(tBusy) return;
+  if(Date.now()-tResetArm>4000){ tResetArm=Date.now(); b.textContent='한 번 더 누르면 초기화'; setTimeout(()=>{ if(Date.now()-tResetArm>=4000) b.textContent='초기화'; },4100); return; }
+  tResetArm=0; b.textContent='초기화';
+  const sk=stageKey(), pre=sk+'|';
+  ['sel','pct','resv'].forEach(n=>{ Object.keys(TS[n]||{}).forEach(k=>{ if(k.startsWith(pre)) delete TS[n][k]; }); });
+  if(TS.swap) delete TS.swap[sk]; if(TS.res2) delete TS.res2[sk]; delete TS.myres; TS.open={};
+  tPend.clear(); tDone.clear(); tSave(); tMsg('이 구간의 거래소 조건과 검색 결과를 처음 상태로 되돌렸어요.'); renderTradeCards(); };
 $('#tLogin').onclick=()=>{ if(APP&&APP.openLogin) APP.openLogin(TRADE); };
 window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그인 창을 닫았어요. 이제 "↻ 닌자 새로고침"을 눌러 보세요.'); return; } tMsg('로그인 창을 닫았어요. 이제 검색 버튼을 눌러 보세요.'); };
 async function tradeSearch(keys){
