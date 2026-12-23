@@ -41,6 +41,7 @@ const items = [...(set ? set.querySelectorAll('Slot') : [])].filter(s => s.getAt
 doc.querySelectorAll('Spec Sockets Socket').forEach(s => { const L = raw.get(s.getAttribute('itemId')); if (!L) return; const rar = (L[0] || '').replace(/^Rarity:\s*/i, '').toLowerCase(); items.push({ slot: 'Jewel', r: rar, n: rar === 'unique' || rar === 'rare' ? L[1] : '', b: rar === 'unique' || rar === 'rare' ? L[2] : L[1], ...mods(L) }); });
 // PoB가 계산해 둔 능력치 (DPS·생명력·저항 등)
 const ps = {}; doc.querySelectorAll('Build > PlayerStat').forEach(x => { const v = parseFloat(x.getAttribute('value')); if (isFinite(v)) ps[x.getAttribute('stat')] = Math.round(v * 100) / 100; });
+if (main) ps._main = main;
 const spec = doc.querySelector('Spec');
 const nodes = String(spec && spec.getAttribute('nodes') || '').split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
 return { url: ARGS.url || ('https://poe.ninja/poe2/pob/' + id), id, level: +B.getAttribute('level') || 0, cls: B.getAttribute('className') || '', asc: B.getAttribute('ascendClassName') || '', main, fetched: new Date().toISOString(), skills, items, nodes, ps };

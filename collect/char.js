@@ -66,7 +66,11 @@ try {
   const code = String(m.pathOfBuildingExport || '').trim();
   if (code) { const bin = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const xml = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
-    for (const x of xml.matchAll(/<PlayerStat stat="([^"]+)" value="([^"]+)"/g)) { const v = parseFloat(x[2]); if (isFinite(v)) ps[x[1]] = Math.round(v * 100) / 100; } }
+    for (const x of xml.matchAll(/<PlayerStat stat="([^"]+)" value="([^"]+)"/g)) { const v = parseFloat(x[2]); if (isFinite(v)) ps[x[1]] = Math.round(v * 100) / 100; }
+    // PoB 계산값이 어느 스킬 기준인지 (Skills mainSocketGroup → 그 묶음의 첫 젬)
+    try { const doc = new DOMParser().parseFromString(xml, 'text/xml'), S = doc.querySelector('Skills'), sel = S && S.querySelector('SkillSet[id="' + (S.getAttribute('activeSkillSet') || '1') + '"]') || S;
+      const grp = sel ? sel.querySelectorAll('Skill')[(+(doc.querySelector('Build') || { getAttribute: () => 1 }).getAttribute('mainSocketGroup') || 1) - 1] : null;
+      const g = grp && grp.querySelector('Gem'); if (g) ps._main = g.getAttribute('nameSpec') || ''; } catch (e) { } }
 } catch (e) { ps = {}; }
 return {
   fetched: NOW, refreshed, acc, name: m.name, league: m.league, leagueUrl: me.leagueUrl, level: m.level, cls: m.class,
@@ -80,6 +84,8 @@ return {
     resPen: 60, // poe.ninja 는 엔드게임 기준(원소 저항 -60%)으로 계산함
   },
   ps,
+  // poe.ninja가 스킬마다 계산한 DPS: [{ n: 스킬 영어 이름, dps, dot }]
+  skd: (m.skills || []).flatMap(s => (s.dps || []).map(d => ({ n: d.name, dps: Math.round(d.dps || 0), dot: Math.round(d.dotDps || 0) }))).filter(d => d.n && (d.dps || d.dot)),
   skills,
   items: [...(m.items || []), ...(m.flasks || [])].map(item),
   tree: { main: m.passiveSelection || [], s1: m.passiveSelectionSet1 || [], s2: m.passiveSelectionSet2 || [], s3: m.passiveSelectionSet3 || [], attr: m.passiveSkillOverrides || {} },
