@@ -43,6 +43,7 @@
     const gemLow = new Map(Object.entries(DICT.gems).map(([k, v]) => [k.toLowerCase(), v]));
     const miss = new Set();
     const tmod = line0 => {
+      { const af = String(line0).match(/^Grants (Lesser|Moderate|Greater) (\w+) Affinity$/); if (af) return af[1] + ' ' + af[2] + ' Affinity 부여'; } // 한국어 클라이언트도 친화력 이름은 영어 그대로 (카카오 거래소 표기)
       const line = String(line0).replace(/[\u2018\u2019]/g, "'").trim();
       if (line.includes('\n')) { const w = tradeOne(line.replace(/\n\s+/g, '\n')); return w || line.split('\n').map(tmod).join('\n'); }
       for (const p of pats) {
