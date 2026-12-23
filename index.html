@@ -425,6 +425,15 @@ main{padding-block:20px 60px}
 .thead{display:grid;gap:12px}
 .thead h1{font-size:clamp(24px,4vw,36px)}
 .tset{display:grid;gap:10px}
+.tmode{display:flex;gap:6px}
+.tmode button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px;min-height:44px;cursor:pointer;color:var(--mute);font-weight:700}
+.tmode button[aria-selected=true]{border-color:var(--gold);color:var(--gold);background:rgba(201,162,74,.08)}
+#tSum{font-size:14px}
+#tSum b{color:var(--gold)}
+.tlv{font-size:12.5px;color:var(--mute)}
+.tlv b{color:var(--ink);font-weight:600}
+.tflt{margin:0;padding-left:1.1em;font-size:12.5px;color:var(--mute);line-height:1.45}
+.tflt .k{color:#e8d6a8}
 .trow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .trow select,.trow input{font:16px "Noto Sans KR",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 .trow input{width:6.5em}
@@ -464,17 +473,23 @@ main{padding-block:20px 60px}
   <section class="thead">
     <div><h1 id="tTitle">거래소</h1><p class="hint" id="tSub" style="color:var(--mute);font-size:14px;margin:6px 0 0"></p></div>
     <div class="tstages" id="tStages" role="group" aria-label="레벨 구간"></div>
+    <div class="tmode" id="tMode" role="tablist" aria-label="거래소 보기">
+      <button role="tab" data-tm="price" aria-selected="true">목표 장비 시세</button>
+      <button role="tab" data-tm="budget" aria-selected="false">디브 제한</button>
+    </div>
     <div class="card tset">
-      <div class="trow" id="tRules"></div>
+      <p class="hint" id="tHow" style="margin:0;color:var(--mute);font-size:13.5px"></p>
+      <div class="trow" id="tBudRow"><label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">칸마다 최대<input id="tBud" type="number" min="0.1" step="0.5" inputmode="decimal" style="width:5.5em" aria-label="칸마다 최대 디바인">디바인</label></div>
       <div class="trow">
-        <button class="ghost" id="tAddRule">+ 가격 조건 추가</button>
+        <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">디바인 1 =<input id="tRate" type="number" min="1" step="1" inputmode="decimal" style="width:5.5em" aria-label="디바인 1개당 엑잘 개수">엑잘</label>
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">판매 상태<select id="tStatus"><option value="securable">즉시 구매</option><option value="online">온라인</option><option value="any">전체</option></select></label>
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">칸마다<select id="tPer"><option>3</option><option selected>5</option><option>10</option></select>개</label>
       </div>
       <div class="trow">
-        <button class="tbtn" id="tSearch">이 구간 장비 검색</button>
+        <button class="tbtn" id="tSearch">전체 검색</button>
         <button class="tbtn out" id="tLogin">카카오 거래소 로그인</button>
       </div>
+      <div id="tSum"></div>
       <div id="tMsg" role="status"></div>
     </div>
   </section>
@@ -1596,89 +1611,149 @@ const TRADE='https://poe.kakaogames.com/trade2';
 const CURS={exalted:'엑잘티드 오브',divine:'디바인 오브',chaos:'카오스 오브'};
 const CUR_SHORT={exalted:'엑잘',divine:'디바인',chaos:'카오스',regal:'리갈',alch:'연금술',annul:'소멸',vaal:'바알',mirror:'거울',aug:'확대',transmute:'변화'};
 const TS=(()=>{ try{ return JSON.parse(localStorage.getItem('poe2app.trade')||'null')||{}; }catch(_){ return {}; } })();
-TS.rules=TS.rules||[{cur:'exalted',max:5}]; TS.status=TS.status||'securable'; TS.per=TS.per||5; TS.res=TS.res||{};
+TS.status=TS.status||'securable'; TS.per=TS.per||5; TS.mode=TS.mode||'price'; TS.budget=TS.budget||1; TS.rate=TS.rate||0; TS.res2=TS.res2||{}; delete TS.res;
 const tSave=()=>{ try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } stateChanged(); };
-let tBusy=false, tAuto=false;
+let tBusy=false, tAuto={}, TSTAT=null;
+function loadTStat(){ if(TSTAT) return Promise.resolve(TSTAT); return fetch('trade_stats.json').then(r=>r.ok?r.json():{}).then(j=>(TSTAT=j)).catch(()=>(TSTAT={})); }
 function stageKey(){ const s=stages()[stage]; return s.b.slug+'|'+s.v.id; }
+function rawStage(){ const S=stages()[stage]; const b=RAW.builds.find(x=>x.slug===S.b.slug); return b&&b.variants.find(v=>v.id===S.v.id); }
+/* 이 구간의 장비 칸 (플라스크·호신부는 값이 싸서 빼고, 주얼은 넣음) */
 function stageItems(){
   const v=stages()[stage].v, raw=rawStage(); const out=[];
-  const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
+  const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt'];
   order.forEach(k=>{ const x=v.eq[k], r=raw&&raw.eq[k]; if(!x) return;
-    if('set1' in x||'set2' in x){ ['set1','set2','set3'].forEach(st=>{ if(x[st]) out.push({key:k+'.'+st,slot:SLOTS[k]+(st==='set1'?' (I 세트)':st==='set2'?' (II 세트)':' (III 세트)'),it:x[st],q:r&&r[st]&&r[st].q}); }); }
-    else out.push({key:k,slot:SLOTS[k]||k,it:x,q:r&&r.q}); });
-  return out;
+    if('set1' in x||'set2' in x||'set3' in x){ ['set1','set2','set3'].forEach(st=>{ if(x[st]) out.push({key:k+'.'+st,slot:SLOTS[k]+(st==='set1'?' (I 세트)':st==='set2'?' (II 세트)':' (III 세트)'),it:x[st],r:r&&r[st]}); }); }
+    else out.push({key:k,slot:SLOTS[k]||k,it:x,r}); });
+  Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).forEach((k,n)=>{ if(v.eq[k]) out.push({key:k,slot:'주얼 '+(n+1),it:v.eq[k],r:raw&&raw.eq[k]}); });
+  return out.filter(x=>x.r&&x.r.n);
 }
-function rawStage(){ const S=stages()[stage]; const b=RAW.builds.find(x=>x.slug===S.b.slug); return b&&b.variants.find(v=>v.id===S.v.id); }
-function koQuery(q){ const c=structuredClone(q); const qq=c.query=c.query||{};
-  if(qq.type&&DICTJ.bases[qq.type]) qq.type=DICTJ.bases[qq.type];
-  if(qq.name&&DICTJ.uniques[qq.name]) qq.name=DICTJ.uniques[qq.name];
-  if(qq.filters&&qq.filters.trade_filters) delete qq.filters.trade_filters;
-  return c; }
+/* 칸 → 거래소 장비 종류 (같은 문장이 종류마다 다른 스탯일 때 고르는 데 씀) */
+function tClasses(key,r){ const k=key.split('.')[0], b=BASES&&BASES.b&&BASES.b[(r.u&&BASES.u&&BASES.u[r.n])||r.b||r.n];
+  if(k==='mainHand'||(k==='offHand'&&b&&b[0]==='w')) return ['WEAPON'];
+  if(k==='offHand') return ['ARMOUR','Shield','Focus'];
+  return ({helmet:['ARMOUR','Helmet'],body:['ARMOUR','Body Armour'],gloves:['ARMOUR','Gloves'],boots:['ARMOUR','Boots'],belt:['Belt']})[k]||(/^jewel/.test(k)?['Jewel']:[]); }
+/* 영어 옵션 한 줄 → 거래소 스탯 {id, v(값), fixed} */
+function tStat(line,cls,imp){
+  const t=String(line).replace(/^!/,'').replace(/[’]/g,"'").trim(); if(/^Bonded:/.test(t)) return null;
+  const nums=(t.match(/[+-]?\d+(?:\.\d+)?/g)||[]).map(Number), key=t.replace(/[+-]?\d+(?:\.\d+)?/g,'#');
+  const rows=TSTAT[key]; if(!rows) return null;
+  const row=rows.find(x=>typeof x[0]==='string'&&cls.includes(x[0]))||rows.find(x=>x[0]==null)||rows[0];
+  const kinds=row[2]; if(!/[eid]/.test(kinds)) return null;
+  const typ=imp&&kinds.includes('i')?'implicit':kinds.includes('e')?'explicit':kinds.includes('i')?'implicit':'desecrated';
+  if(row.length>4||!nums.length) return {id:typ+'.'+row[1],fixed:true,t};
+  let v=(key.match(/#/g)||[]).length>=2&&/^Adds # to #/.test(key)?(nums[0]+nums[1])/2:nums[0];
+  if(row[3]===1) v=-v;
+  return {id:typ+'.'+row[1],v,t};
+}
+/* 목표 장비 → 거래소 검색 조건. mult = null(±10%) 또는 0.9·0.75…(최소값만, 낮춰서) / keyOnly = ★·☆ 옵션만 */
+function tQuery(x,mult,keyOnly){
+  const r=x.r, cls=tClasses(x.key,r), imn=r.imn, must=new Set(), A=[], C=[];
+  (r.m||[]).forEach((m,i)=>{ if(String(m)[0]==='!'||(r.ak||[]).includes(i)) must.add(i); });
+  const seen={};
+  (r.m||[]).forEach((m,i)=>{ const st=tStat(m,cls,imn!=null?i<imn:false); if(!st) return;
+    if(st.fixed&&r.u) return; /* 고유 아이템의 고정 문장은 늘 있어서 뺌 */
+    if(!st.fixed&&seen[st.id]&&seen[st.id].v!=null){ seen[st.id].v+=st.v; return; } /* 같은 스탯 두 줄(PoB가 나눠 적은 혼합 옵션)은 게임처럼 합침 */
+    const f={id:st.id,_t:st.t,_m:mult,v:st.fixed?null:st.v}; seen[st.id]=f;
+    (must.has(i)&&!(imn==null&&i===0&&/i/.test((TSTAT[String(m).replace(/^!/,'').replace(/[+-]?\d+(?:\.\d+)?/g,'#')]||[[0,0,'']])[0][2]))?A:C).push(f); });
+  [...A,...C].forEach(f=>{ const v=f.v; if(v){ const neg=v<0, av=Math.abs(v), mult=f._m;
+      if(mult==null){ let lo=Math.floor(av*0.9), hi=Math.ceil(av*1.1); if(neg) [lo,hi]=[-hi,-lo]; f.value={min:lo,max:hi}; }
+      else if(!neg){ f.value={min:Math.floor(av*mult)}; } }
+    delete f._m; delete f.v; });
+  if(keyOnly) C.length=0;
+  const q={query:{status:{option:TS.status},stats:[],filters:{}},sort:{price:'asc'}};
+  if(A.length) q.query.stats.push({type:'and',filters:A});
+  if(C.length) q.query.stats.push({type:'count',value:{min:Math.max(0,C.length-1)},filters:C});
+  const k=x.key.split('.')[0];
+  if(r.u){ q.query.name=DICTJ.uniques[r.n]||r.n; q.query.filters.type_filters={filters:{rarity:{option:'unique'}}}; }
+  else { q.query.filters.type_filters={filters:{rarity:{option:'nonunique'}}};
+    const cat={amulet:'accessory.amulet',leftRing:'accessory.ring',rightRing:'accessory.ring',extraRing:'accessory.ring',belt:'accessory.belt'}[k];
+    if(cat) q.query.filters.type_filters.filters.category={option:cat};
+    else if(r.b||r.n) q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; }
+  const show=[...A.map(f=>({...f,k:1})),...C.map(f=>({...f}))];
+  q.query.stats.forEach(g=>g.filters.forEach(f=>delete f._t));
+  return {q,show};
+}
+const tBudgetSteps=x=>[[0.9,false],[0.75,false],[0.6,false],[0.75,true],[0.5,true]].map(([m,k])=>({mult:m,keyOnly:k,label:`수치 ${Math.round(m*100)}%${k?' · ★☆ 옵션만':''}`,...tQuery(x,m,k)}));
 function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/search/poe2/${encodeURIComponent(lg)}/${encodeURIComponent(qid)}`;
-  const c=koQuery(q); const r=TS.rules[0]; c.query.status={option:TS.status}; c.query.filters=c.query.filters||{}; c.query.filters.trade_filters={filters:{price:{option:r.cur,max:+r.max}}};
-  return `${TRADE}/search/poe2${lg?'/'+encodeURIComponent(lg):''}?q=${encodeURIComponent(JSON.stringify(c))}`; }
+  return `${TRADE}/search/poe2${lg?'/'+encodeURIComponent(lg):''}?q=${encodeURIComponent(JSON.stringify(q))}`; }
 function tMsg(t,warn){ $('#tMsg').textContent=t||''; $('#tMsg').className=warn?'warn':''; }
 const ago=t=>{ if(!t) return ''; const m=Math.round((Date.now()-(typeof t==='number'?t:Date.parse(t)))/60000); return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'; };
-function renderRules(){
-  $('#tRules').innerHTML=TS.rules.map((r,i)=>`<span class="trow" style="gap:6px"><select data-r="${i}" data-f="cur">${Object.entries(CURS).map(([k,v])=>`<option value="${k}" ${r.cur===k?'selected':''}>${v}</option>`).join('')}</select><input data-r="${i}" data-f="max" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(r.max)}" aria-label="최대 가격"><span style="color:var(--mute);font-size:14px">이하</span>${TS.rules.length>1?`<button class="ghost" data-del="${i}" aria-label="조건 지우기">✕</button>`:''}</span>`).join('<span style="color:var(--mute);font-size:13px">또는</span>');
-  $('#tAddRule').hidden=TS.rules.length>=3; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
-}
-$('#tRules').addEventListener('change',e=>{ const el=e.target.closest('[data-r]'); if(!el) return; const r=TS.rules[+el.dataset.r]; r[el.dataset.f]=el.dataset.f==='max'?+el.value:el.value; tSave(); renderTradeCards(); });
-$('#tRules').addEventListener('click',e=>{ const d=e.target.closest('[data-del]'); if(!d) return; TS.rules.splice(+d.dataset.del,1); tSave(); renderRules(); });
-$('#tAddRule').onclick=()=>{ TS.rules.push({cur:TS.rules.some(r=>r.cur==='divine')?'chaos':'divine',max:1}); tSave(); renderRules(); };
+const tRes=()=>((TS.res2[stageKey()]||{})[TS.mode])||{};
+const toDiv=p=>{ if(!p) return null; if(p.cur==='divine') return +p.amount; if(p.cur==='exalted'&&TS.rate>0) return p.amount/TS.rate; return null; };
+const divTxt=n=>n==null?'':n>=10?Math.round(n)+'':n>=1?(Math.round(n*10)/10)+'':(Math.round(n*100)/100)+'';
+$('#tMode').addEventListener('click',e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; TS.mode=b.dataset.tm; tSave(); tradeShown(); });
 $('#tStatus').onchange=e=>{ TS.status=e.target.value; tSave(); };
 $('#tPer').onchange=e=>{ TS.per=+e.target.value; tSave(); };
+$('#tBud').onchange=e=>{ TS.budget=Math.max(0.1,+e.target.value||1); tSave(); renderTradeCards(); };
+$('#tRate').onchange=e=>{ TS.rate=Math.max(0,+e.target.value||0); TS.rateAuto=false; tSave(); renderTradeCards(); };
 function renderTrade(){
-  if(!D) return; const S=stages()[stage];
+  if(!D) return; const S=stages()[stage], bud=TS.mode==='budget';
   $('#tTitle').textContent=`거래소 · ${S.v.title}`;
   $('#tSub').textContent=`${S.kind} 가이드의 이 구간 장비를 카카오 거래소(한국 서버)에서 찾아요.`+(TS.league?` 리그: ${TS.league}`:'');
   $('#tStages').innerHTML=stages().map((x,i)=>`<button data-ts="${i}" aria-pressed="${i===stage}">${esc(x.kind)} ${esc(x.v.title)}</button>`).join('');
-  renderRules();
-  const app=canCollect(); $('#tSearch').hidden=!app; $('#tLogin').hidden=!(APP&&APP.openLogin);
+  document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
+  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 수치 90% → 75% → 60% → ★☆ 옵션만 75% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
+    :'목표 장비의 옵션을 수치 ±10% 범위로 검색해 가장 싼 매물을 보여 줘요. ★·☆ 옵션은 꼭 있어야 하고, 나머지는 1개까지 빠져도 돼요.';
+  $('#tBudRow').hidden=!bud; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
+  const app=canCollect(); $('#tSearch').hidden=!app; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
   renderTradeCards();
 }
+function tItemHtml(o){ const d=toDiv(o.price);
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc([o.name,o.type].filter(Boolean).join(' '))}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div><ul>${o.mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="ft"><span>${o.ilvl?'아이템 레벨 '+esc(o.ilvl)+' · ':''}${esc(o.seller||'')}${o.online?' · 온라인':''} · ${esc(ago(o.indexed))}${o.corrupted?' · 타락':''}</span>${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
 function renderTradeCards(){
-  const items=stageItems(), res=TS.res[stageKey()]||{}, app=canCollect();
-  if(!items.some(x=>x.q)){ $('#tGrid').innerHTML=`<p class="empty">이 구간 장비의 거래소 검색 조건이 아직 없어요. 위의 ↻ 새로고침으로 가이드를 다시 받아 주세요 (폰 앱).</p>`; return; }
-  $('#tGrid').innerHTML=items.map(x=>{ const r=res[x.key]; const it=x.it;
-    const must=it.m.filter(m=>m[0]==='!').map(m=>m.slice(1));
-    const list=r?(r.items.length?r.items.map(o=>`<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc([o.name,o.type].filter(Boolean).join(' '))}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur):'가격 없음'}</span></div><ul>${o.mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="ft"><span>${o.ilvl?'아이템 레벨 '+esc(o.ilvl)+' · ':''}${esc(o.seller||'')}${o.online?' · 온라인':''} · ${esc(ago(o.indexed))}${o.corrupted?' · 타락':''}</span>${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
+  if(!TSTAT){ loadTStat().then(()=>renderTradeCards()); $('#tGrid').innerHTML='<p class="empty">불러오는 중…</p>'; return; }
+  const items=stageItems(), res=tRes(), app=canCollect(), bud=TS.mode==='budget';
+  if(!items.length){ $('#tGrid').innerHTML=`<p class="empty">이 구간에는 검색할 장비가 없어요.</p>`; $('#tSum').innerHTML=''; return; }
+  let sum=0, got=0, miss=0, raw=0;
+  $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it; const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })}; const Q=bud?tBudgetSteps(x):[{label:'수치 ±10%',...tQuery(x,null,false)}];
+    const step=r&&r.step!=null?Q[r.step]:null, base=step||Q[0];
+    const tr={}; (x.r.m||[]).forEach((m,i)=>{ tr[String(m).replace(/^!/,'')]=String(it.m[i]||m).replace(/^!/,''); });
+    const flt=base.show.length?`<ul class="tflt">${base.show.map(f=>`<li class="${f.k?'k':''}">${f.k?'★ ':''}${esc(tr[f._t||'']||'')}${f.value?` <span>(${f.value.min!=null?f.value.min:''}~${f.value.max!=null?f.value.max:''})</span>`:''}</li>`).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
+    if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
+    const list=r?(r.items.length?r.items.map(tItemHtml).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
     return `<div class="tc ${it.u?'u':''}"><div class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div></div>
-      ${must.length?`<div class="need">★ ${must.map(esc).join(' · ')}</div>`:''}
-      <div class="tact">${x.q?`<a href="${esc(tradeLink(x.q,r&&r.qid))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}">이 칸만 검색</button>`:''}`:'<span class="empty">검색 조건 없음</span>'}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
+      ${bud&&r&&r.step!=null?`<div class="tlv">찾은 단계: <b>${esc(Q[r.step].label)}</b></div>`:`<div class="tlv">${esc(base.label)}</div>`}
+      ${flt}
+      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,r&&r.qid))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}">이 칸만 검색</button>`:''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></div>`; }).join('');
+  const n=Object.keys(res).length;
+  $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
 }
 $('#tGrid').addEventListener('click',e=>{
   const w=e.target.closest('[data-wh]'); if(w){ navigator.clipboard.writeText(w.dataset.wh).then(()=>{ w.textContent='복사됨 ✓'; },()=>{ w.textContent='복사 실패'; }); return; }
   const a=e.target.closest('a[data-open]'); if(a&&APP&&APP.openLogin){ e.preventDefault(); APP.openLogin(a.href); return; }
   const one=e.target.closest('[data-one]'); if(one) tradeSearch([one.dataset.one]);
 });
-$('#tStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; stage=+b.dataset.ts; setStage(); renderGuide(); renderTrade(); tAuto=false; tradeShown(); });
+$('#tStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; stage=+b.dataset.ts; setStage(); renderGuide(); tradeShown(); });
 $('#tSearch').onclick=()=>tradeSearch();
 $('#tLogin').onclick=()=>{ if(APP&&APP.openLogin) APP.openLogin(TRADE); };
-window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그인 창을 닫았어요. 이제 "↻ 닌자 새로고침"을 눌러 보세요.'); return; } tMsg('로그인 창을 닫았어요. 이제 "이 구간 장비 검색"을 눌러 보세요.'); };
+window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그인 창을 닫았어요. 이제 "↻ 닌자 새로고침"을 눌러 보세요.'); return; } tMsg('로그인 창을 닫았어요. 이제 검색 버튼을 눌러 보세요.'); };
 async function tradeSearch(keys){
-  if(!canCollect()||tBusy) return;
-  const sk=stageKey(); const jobs=stageItems().filter(x=>x.q&&(!keys||keys.includes(x.key))).map(x=>({key:x.key,query:koQuery(x.q)}));
+  if(!canCollect()||tBusy) return; await loadTStat();
+  const sk=stageKey(), mode=TS.mode, bud=mode==='budget';
+  const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,null,false)]).map(s=>s.q)}));
   if(!jobs.length) return;
   tBusy=true; $('#tSearch').disabled=true; let n=0;
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
+  const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[])]:[];
   try{
-    const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules:TS.rules.filter(x=>x.max>0),status:TS.status,per:TS.per},300000,p=>{
+    const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:true,budget:bud?TS.budget:0},600000,p=>{
       if(p.league){ TS.league=p.league; tSave(); }
+      if(p.rate&&(!TS.rate||TS.rateAuto!==false)){ TS.rate=Math.round(p.rate); TS.rateAuto=true; tSave(); if($('#tRate')) $('#tRate').value=TS.rate; }
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
-      if(p.key){ n++; (TS.res[sk]=TS.res[sk]||{})[p.key]=p; tSave(); if(stageKey()===sk) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
+      if(p.step!=null&&p.try) tMsg(`검색 중… (${n}/${jobs.length}) · 수치 낮춰 다시 찾는 중`);
+      if(p.key){ n++; ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
     });
     if(r&&r.league){ TS.league=r.league; tSave(); }
-    tMsg(`검색 완료 · ${n}칸 · 가격 조건: ${TS.rules.map(x=>(CUR_SHORT[x.cur]||x.cur)+' '+x.max+' 이하').join(' 또는 ')}`);
+    tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:''));
   }catch(e){
     if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 검색해 주세요.',true);
     else tMsg('검색하지 못했어요: '+e.message,true);
   }finally{ tBusy=false; $('#tSearch').disabled=false; }
 }
-function tradeShown(){ renderTrade(); const res=TS.res[stageKey()];
-  if(canCollect()&&!tAuto&&!tBusy&&(!res||!Object.keys(res).length)&&stageItems().some(x=>x.q)){ tAuto=true; tradeSearch(); } }
+function tradeShown(){ renderTrade(); loadTStat().then(()=>{ const res=tRes(), k=stageKey()+'|'+TS.mode;
+  if(canCollect()&&!tAuto[k]&&!tBusy&&!Object.keys(res).length&&TS.mode==='price'&&stageItems().length){ tAuto[k]=true; tradeSearch(); } }); }
 
 /* ---------- 내 캐릭터: poe.ninja 의 내 캐릭터를 받아 가이드 구간과 비교 ---------- */
 const NINJA='https://poe.ninja';
@@ -2160,7 +2235,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{rules:TS.rules,status:TS.status,per:TS.per,league:TS.league}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
@@ -2408,7 +2483,7 @@ function lVariant(src,o,IX){
     gems.push({slug:sl,n:x.n,i:ic[0]||gIcon(x.n),si:ic[1]||'',sup:x.sup.filter(Boolean).map(u=>[lSlug(u),IX.u.get(lSlug(u))||gIcon(u),u])}); });
   const eq={}; const put=(k,it)=>{ if(Array.isArray(k)){ eq[k[0]]=eq[k[0]]||{set1:null,set2:null}; eq[k[0]][k[1]]=it; } else eq[k]=it; };
   let fl=0, jw=0;
-  [...(o.items||[]),...(o.jewels||[])].forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,b:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])],...(x.ql?{ql:x.ql}:{}),...(x.p&&Object.keys(x.p).length?{p:x.p}:{})};
+  [...(o.items||[]),...(o.jewels||[])].forEach(x=>{ const r=String(x.r||'').toLowerCase(), uq=r==='unique'; const it={n:uq?x.n:x.b,b:x.b,...(uq?{u:true}:{}),i:'',m:[...(x.im||[]),...(x.m||[])],...((x.im||[]).length?{imn:x.im.length}:{}),...(x.ql?{ql:x.ql}:{}),...(x.p&&Object.keys(x.p).length?{p:x.p}:{})};
     let k=isP?L_EQ_PB[x.slot]:L_EQ_CH[x.slot];
     if(!isP&&/^Flask/.test(x.slot||'')){ const i=x.x||0; k=i<2?'flask'+(i+1):'charm'+(i-1); }
     if(!k&&/jewel/i.test(x.slot||'')) k='jewel'+(++jw);

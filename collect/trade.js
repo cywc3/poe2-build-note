@@ -1,6 +1,7 @@
 // 폰 앱의 숨은 브라우저가 카카오 거래소(poe.kakaogames.com/trade2) 페이지 안에서 실행하는 검색 스크립트 (async 함수 본문).
 // 사용자가 앱의 로그인 창에서 직접 로그인·사람 확인을 해 둔 상태(쿠키)를 그대로 씀. 거래소 사이트가 검색할 때와 같은 API.
-// ARGS = { league?: 리그 이름, jobs: [{ key, query }], rules: [{ cur, max }], status: 'securable'|'online'|'any', per: 칸마다 보여줄 개수 }
+// ARGS = { league?: 리그 이름, jobs: [{ key, steps: [검색 조건…] }], rules: [{ cur, max }](비면 가격 조건 없음), per: 칸마다 보여줄 개수, rate?: 디바인 시세도 받기 }
+// steps: 앞에서부터 검색해 매물이 나오는 첫 단계에서 멈춤 (디브 제한: 수치를 낮춰 가며). 결과에 step = 찾은 단계 번호.
 // 칸 하나가 끝날 때마다 PoeBot.progress(__JOB, JSON) 으로 바로 보내고, 끝나면 { league } 를 돌려줌.
 // 로그인이 풀렸거나 사람 확인이 필요하면 'LOGIN' 오류.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -56,28 +57,52 @@ const slim = r => {
   };
 };
 
-for (const job of ARGS.jobs) {
-  const seen = new Set(), items = []; let total = 0, qid = null, err = null;
-  for (const rule of ARGS.rules) {
-    try {
-      const q = JSON.parse(JSON.stringify(job.query));
-      q.query = q.query || {};
-      q.query.status = { option: ARGS.status || 'securable' };
-      q.query.filters = q.query.filters || {};
-      q.query.filters.trade_filters = { filters: { price: { option: rule.cur, max: +rule.max } } };
-      q.sort = { price: 'asc' };
-      const res = await api('/search/poe2/' + encodeURIComponent(league), q);
-      total += res.total || 0; qid = qid || res.id;
-      const ids = (res.result || []).slice(0, ARGS.per || 5);
-      if (ids.length) {
-        const f = await api('/fetch/' + ids.join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
-        for (const r of f.result || []) if (r && !seen.has(r.id)) { seen.add(r.id); items.push({ ...slim(r), rule: rule.cur, qid: res.id }); }
-      }
-    } catch (e) {
-      if (e.message === 'LOGIN') throw e;
-      err = e.message;
+// 디바인 시세: 화폐 거래(같은 거래소 API)에서 디바인 1개를 엑잘 몇 개에 파는지 앞쪽 매물 중간값
+if (ARGS.rate) {
+  try {
+    const ex = await api('/exchange/poe2/' + encodeURIComponent(league), { query: { status: { option: 'online' }, have: ['exalted'], want: ['divine'] }, sort: { have: 'asc' }, engine: 'new' });
+    const R = [];
+    Object.values(ex.result || {}).forEach(o => ((o && o.listing && o.listing.offers) || []).forEach(f => {
+      const pay = f.exchange, get = f.item;
+      if (pay && get && pay.currency === 'exalted' && get.currency === 'divine' && get.amount > 0) R.push(pay.amount / get.amount);
+    }));
+    R.sort((a, b) => a - b);
+    if (R.length) {
+      const rate = R[Math.floor(Math.min(R.length, 10) / 2)];
+      send({ rate });
+      // 디브 제한인데 엑잘 조건이 없으면(시세를 몰랐으면) 엑잘로 올린 매물도 같은 값어치까지 찾음
+      if (ARGS.budget > 0 && ARGS.rules && !ARGS.rules.some(r => r.cur === 'exalted')) ARGS.rules.push({ cur: 'exalted', max: Math.floor(ARGS.budget * rate) });
     }
+  } catch (e) { if (e.message === 'LOGIN') throw e; }
+}
+
+for (const job of ARGS.jobs) {
+  let out = { key: job.key, total: 0, qid: null, items: [], err: null, step: null, at: Date.now() };
+  const rules = ARGS.rules && ARGS.rules.length ? ARGS.rules : [null];
+  for (let si = 0; si < job.steps.length; si++) {
+    if (si) send({ step: si, try: 1 });
+    const seen = new Set(), items = []; let total = 0, qid = null, err = null;
+    for (const rule of rules) {
+      try {
+        const q = JSON.parse(JSON.stringify(job.steps[si]));
+        q.query = q.query || {}; q.query.filters = q.query.filters || {};
+        if (rule) q.query.filters.trade_filters = { filters: { price: { option: rule.cur, max: +rule.max } } };
+        q.sort = { price: 'asc' };
+        const res = await api('/search/poe2/' + encodeURIComponent(league), q);
+        total += res.total || 0; qid = qid || res.id;
+        const ids = (res.result || []).slice(0, ARGS.per || 5);
+        if (ids.length) {
+          const f = await api('/fetch/' + ids.join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
+          for (const r of f.result || []) if (r && !seen.has(r.id)) { seen.add(r.id); items.push({ ...slim(r), qid: res.id }); }
+        }
+      } catch (e) {
+        if (e.message === 'LOGIN') throw e;
+        err = e.message;
+      }
+    }
+    out = { key: job.key, total, qid, items, err, step: job.steps.length > 1 ? si : null, at: Date.now() };
+    if (items.length) break;
   }
-  send({ key: job.key, total, qid, items, err, at: Date.now() });
+  send(out);
 }
 return { league };
