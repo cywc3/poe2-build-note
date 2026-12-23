@@ -877,6 +877,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .sttab thead small{display:block;color:var(--mute);font-weight:400;font-size:11px}
 .sttab tr.stg th{text-align:left;color:var(--gold);font-size:12.5px;padding-top:10px}
 .sttab td.up{color:#7fd49a} .sttab td.dn{color:#ff8a73}
+.stfix{font-size:13.5px;color:#ffb35c;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center} .stfix span{color:var(--mute)}
 .pkDocs{margin:2px 0 8px 14px}
 .pkDocs>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 2px;min-height:32px}
 .pkDocs .pkd{margin-top:5px}
@@ -2221,13 +2222,18 @@ const stFmt=(v,f)=>v==null||!isFinite(v)?'—':f==='%'?(Math.round(v*10)/10)+'%'
 function statTarget(){ const S=stages(); const v=S[stage]&&S[stage].v; if(v&&v.ps&&Object.keys(v.ps).length) return {ps:v.ps,label:S[stage].kind+' '+(v.title||'')};
   try{ const T=TRD(); if(T&&T.b&&T.b.ps) return {ps:T.b.ps,label:'빌드 전환 최종 목표 (PoB)'}; }catch(_){ } return null; }
 function renderStats(){ const box=$('#stats'); if(!box) return; const tg=statTarget(), mp=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, mc=CH&&CH.stats||null;
-  if(!tg&&!mp&&!mc){ box.innerHTML='<p class="empty">내 캐릭터를 불러오거나, 링크 빌드(PoB·poe.ninja 캐릭터)를 고르면 능력치가 나와요. mobalytics 가이드에는 능력치가 없어요.</p>'; return; }
+  if(!tg&&!mp&&!mc&&!(RAW&&RAW.link)){ box.innerHTML='<p class="empty">내 캐릭터를 불러오거나, 링크 빌드(PoB·poe.ninja 캐릭터)를 고르면 능력치가 나와요. mobalytics 가이드에는 능력치가 없어요.</p>'; return; }
   let grp=''; const rows=ST_ROWS.map(([g,lab,f,fm,cf])=>{ const a=mp?f(mp):(mc&&cf?cf(mc):null), b=tg?f(tg.ps):null; if(a==null&&b==null) return '';
     const d=a!=null&&b!=null&&isFinite(a)&&isFinite(b)?a-b:null, head=g!==grp?`<tr class="stg"><th colspan="4">${g}</th></tr>`:''; grp=g;
     const good=d==null?'':d>=0?'up':'dn';
     return head+`<tr><td>${lab}</td><td>${stFmt(a,fm)}</td><td>${stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
-  box.innerHTML=`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?'<p class="hint">DPS·치명타 같은 공격 수치는 내 캐릭터를 다시 받으면 나와요.</p>':''}`; }
+  const S=stages(), cv=S[stage]&&S[stage].v, need=RAW&&RAW.link&&cv&&!(cv.ps&&Object.keys(cv.ps).length);
+  const fix=need?`<div class="stfix">이 구간(${esc(cv.title||'')})은 목표 능력치를 아직 안 받았어요. ${canCollect()?'<button class="ghost" id="stRef">↻ 지금 받기</button>':'폰 앱에서 받은 뒤 동기화하면 여기에도 나와요.'}<span id="stMsg"></span></div>`:'';
+  box.innerHTML=fix+`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?'<p class="hint">DPS·치명타 같은 공격 수치는 내 캐릭터를 다시 받으면 나와요.</p>':''}`; }
 
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('#stRef'); if(!b) return; b.disabled=true; $('#stMsg').textContent=' 받는 중…';
+  try{ const r=await collectBuild(BID,false); if(r){ applyBuild(r.raw); const v=stages()[stage]&&stages()[stage].v; const m=v&&v.ps&&Object.keys(v.ps).length?'받았어요 ✓':'받았는데 능력치가 없어요 ('+(r.fail.join(', ')||'PoB에 계산값이 없음')+')'; msg(m); const el=$('#stMsg'); if(el) el.textContent=' '+m; } }
+  catch(err){ const el=$('#stMsg'); if(el) el.textContent=' 못 받았어요: '+err.message; b.disabled=false; } });
 function applyRaw(raw){
   lFillIcons(raw); lFixMain(raw); rawNums(raw); RAW=raw; const tr=TR.translate(raw); if(tr.miss&&tr.miss.length) console.warn('한글 변환 못 한 항목',tr.miss);
   D=tr; ICON=raw.icons||{}; if(stage>=stages().length) stage=0;
