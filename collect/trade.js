@@ -45,11 +45,31 @@ if (!league) throw new Error('리그를 찾지 못했어요');
 send({ league });
 
 const modText = x => typeof x === 'string' ? x : (x && (x.description || x.text)) || '';
+const clean = t => String(t || '').replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1');
+// 무기 DPS·방어구 방어 수치: extended 값이 있으면 그것, 없으면 속성(properties)에서 계산
+function nums(it) {
+  const ex = it.extended || {}, o = {};
+  const avg = v => { const m = String(v).match(/(\d+(?:\.\d+)?)\s*[-~]\s*(\d+(?:\.\d+)?)/); return m ? (+m[1] + +m[2]) / 2 : 0; };
+  let ph = 0, el = 0, aps = 0;
+  for (const p of it.properties || []) {
+    const n = clean(p.name), vals = (p.values || []).map(v => v[0]);
+    if (/물리 피해|Physical Damage/.test(n)) ph = vals.reduce((a, v) => a + avg(v), 0);
+    else if (/(원소|화염|냉기|번개|카오스) 피해|(Elemental|Fire|Cold|Lightning|Chaos) Damage/.test(n)) el += vals.reduce((a, v) => a + avg(v), 0);
+    else if (/초당 공격|Attacks per Second/.test(n)) aps = parseFloat(vals[0]) || 0;
+    else if (/^방어도$|^Armour$/.test(n)) o.ar = parseInt(vals[0]) || 0;
+    else if (/^회피|^Evasion/.test(n)) o.ev = parseInt(vals[0]) || 0;
+    else if (/에너지 보호막|Energy Shield/.test(n)) o.es = parseInt(vals[0]) || 0;
+  }
+  if (aps) { o.pd = Math.round(ph * aps); o.ed = Math.round(el * aps); }
+  if (ex.pdps) o.pd = Math.round(ex.pdps); if (ex.edps) o.ed = Math.round(ex.edps);
+  if (ex.ar) o.ar = ex.ar; if (ex.ev) o.ev = ex.ev; if (ex.es) o.es = ex.es;
+  return Object.keys(o).length ? o : null;
+}
 const slim = r => {
   const it = r.item || {}, ls = r.listing || {};
   return {
-    id: r.id, name: it.name || '', type: it.typeLine || it.baseType || '', rarity: it.rarity || '', ilvl: it.ilvl, icon: it.icon,
-    mods: [...(it.implicitMods || []).map(modText).map(t => '※ ' + t), ...(it.runeMods || []).map(modText), ...(it.explicitMods || []).map(modText), ...(it.desecratedMods || []).map(modText)].filter(Boolean),
+    id: r.id, name: clean(it.name), type: clean(it.typeLine || it.baseType), num: nums(it), rarity: it.rarity || '', ilvl: it.ilvl, icon: it.icon,
+    mods: [...(it.implicitMods || []).map(modText).map(t => '※ ' + t), ...(it.explicitMods || []).map(modText), ...(it.desecratedMods || []).map(modText), ...(it.fracturedMods || []).map(modText)].map(clean).filter(Boolean),
     corrupted: !!it.corrupted,
     price: ls.price ? { amount: ls.price.amount, cur: ls.price.currency } : null,
     seller: ls.account && (ls.account.lastCharacterName || ls.account.name), online: !!(ls.account && ls.account.online),

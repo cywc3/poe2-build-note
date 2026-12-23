@@ -433,7 +433,19 @@ main{padding-block:20px 60px}
 .tlv{font-size:12.5px;color:var(--mute)}
 .tlv b{color:var(--ink);font-weight:600}
 .tflt{margin:0;padding-left:1.1em;font-size:12.5px;color:var(--mute);line-height:1.45}
-.tflt .k{color:#e8d6a8}
+.tflt{list-style:none;padding:0}
+.tflt li{margin:2px 0}
+.tflt label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;min-height:30px}
+.tflt input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--gold)}
+.tflt span{opacity:.6}
+.tflt span.on{opacity:1;color:#e8d6a8}
+.tflt em{font-style:normal;color:var(--mute)}
+.tnum{font-size:12.5px;color:var(--mute)}
+.tnum b{color:var(--ink)}
+.tnum.tgt{color:var(--gold)}
+.tnum .up{color:#7fd08a}.tnum .dn{color:#ff8a73}
+.ri ul{font-size:12.5px}
+.ri .cor{color:#ff8a73;font-weight:400}
 .trow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .trow select,.trow input{font:16px "Noto Sans KR",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 .trow input{width:6.5em}
@@ -1648,7 +1660,6 @@ function tStat(line,cls,imp){
   let row=rows.find(x=>typeof x[0]==='string'&&cls.includes(x[0]))||rows.find(x=>x[0]==null)||rows[0];
   let kinds=row[2]; if(!/[eid]/.test(kinds)) return null;
   if(T_SKIP[(cls[0]||'')+'|'+row[1]]) return null;
-  /* 거래소가 무기 옵션을 다른 스탯으로 묶어 둔 것 (사용자 확인: 무기 '치명타 확률 % 증가'는 특정 옵션 말고 일반 '치명타 확률 #% 증가' stat_587431675 로 찾아야 나옴) */
   const ov=T_OVR[(cls[0]||'')+'|'+row[1]]; if(ov){ row=[row[0],ov,'e']; kinds='e'; }
   const typ=imp&&kinds.includes('i')?'implicit':kinds.includes('e')?'explicit':kinds.includes('i')?'implicit':'desecrated';
   const alt=(T_ALT[(cls[0]||'')+'|'+row[1]]||[]).map(x=>typ+'.'+x);
@@ -1657,37 +1668,43 @@ function tStat(line,cls,imp){
   if(row[3]===1) v=-v;
   return {id:typ+'.'+row[1],v,t,alt};
 }
-/* 목표 장비 → 거래소 검색 조건. mult = null(±10%) 또는 0.9·0.75…(최소값만, 낮춰서) / keyOnly = ★·☆ 옵션만 */
-function tQuery(x,mult,keyOnly){
-  const r=x.r, cls=tClasses(x.key,r), imn=r.imn, must=new Set(), A=[], C=[];
-  (r.m||[]).forEach((m,i)=>{ if(String(m)[0]==='!'||(r.ak||[]).includes(i)) must.add(i); });
-  const seen={};
-  (r.m||[]).forEach((m,i)=>{ const st=tStat(m,cls,imn!=null?i<imn:false); if(!st) return;
+/* 목표 장비의 검색 후보(옵션 + 방어구 방어 수치 / 무기 DPS). 키: 'm<번호>' 옵션, 'ar'·'ev'·'es'·'pdps'·'edps' 장비 수치 */
+function tOpts(x){
+  const r=x.r, it=x.it, cls=tClasses(x.key,r), imn=r.imn, L=[], seen={};
+  const isImp=i=>imn!=null?i<imn:false;
+  const n=r.num;
+  if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:1}); }); }
+  if(n&&n.w){ if(n.pd>0) L.push({k:'pdps',label:'물리 DPS',v:Math.round(n.pd),eq:'pdps',def:0}); if(n.ed>0) L.push({k:'edps',label:'원소 DPS',v:Math.round(n.ed),eq:'edps',def:0}); }
+  (r.m||[]).forEach((m,i)=>{ const st=tStat(m,cls,isImp(i)); if(!st) return;
     if(st.fixed&&r.u) return; /* 고유 아이템의 고정 문장은 늘 있어서 뺌 */
     if(!st.fixed&&seen[st.id]&&seen[st.id].v!=null){ seen[st.id].v+=st.v; return; } /* 같은 스탯 두 줄(PoB가 나눠 적은 혼합 옵션)은 게임처럼 합침 */
-    const f={id:st.id,_t:st.t,_m:mult,v:st.fixed?null:st.v,_alt:st.alt}; seen[st.id]=f;
-    (must.has(i)&&!(imn==null&&i===0&&/i/.test((TSTAT[String(m).replace(/^!/,'').replace(/[+-]?\d+(?:\.\d+)?/g,'#')]||[[0,0,'']])[0][2]))?A:C).push(f); });
-  [...A,...C].forEach(f=>{ const v=f.v; if(v){ const neg=v<0, av=Math.abs(v), mult=f._m;
-      if(!neg) f.value={min:Math.floor(av*(mult==null?0.9:mult))}; }
-    delete f._m; delete f.v; });
-  if(keyOnly) C.length=0;
+    const o={k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),id:st.id,alt:st.alt,v:st.fixed?null:st.v,def:(String(m)[0]==='!'||(r.ak||[]).includes(i))?1:0};
+    seen[st.id]=o; L.push(o); });
+  return L;
+}
+const tSelKey=x=>stageKey()+'|'+x.key;
+function tSel(x,o){ const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
+/* 검색 조건. mult = 수치 배율(목표 시세 0.9, 디브 제한은 단계마다 낮춤), 위로는 제한 없음 */
+function tQuery(x,mult){
+  const r=x.r, opts=tOpts(x).filter(o=>tSel(x,o)), A=[], OR=[], EQ={};
+  const lo=v=>Math.floor(Math.abs(v)*mult);
+  opts.forEach(o=>{
+    if(o.eq){ EQ[o.eq]={min:lo(o.v)}; return; }
+    const f={id:o.id}; if(o.v!=null&&o.v>0) f.value={min:lo(o.v)};
+    if(o.alt&&o.alt.length) OR.push([f,...o.alt.map(id=>({id,...(f.value?{value:f.value}:{})}))]); else A.push(f); });
   const q={query:{status:{option:TS.status},stats:[],filters:{}},sort:{price:'asc'}};
-  const OR=[]; for(let i=A.length-1;i>=0;i--){ const f=A[i]; if(f._alt&&f._alt.length){ A.splice(i,1); OR.unshift([f,...f._alt.map(id=>({id,...(f.value?{value:f.value}:{})}))]); } }
-  [...A,...C].forEach(f=>delete f._alt);
   if(A.length) q.query.stats.push({type:'and',filters:A});
-  OR.forEach(g=>q.query.stats.push({type:'count',value:{min:1},filters:g.map(f=>{ const o={...f}; delete o._alt; return o; })}));
-  /* 나머지 옵션은 검색 조건에 안 넣음(사용자 요청: 괜히 제한만 늘어남) — 화면에 참고로만 보여 줌 */
+  OR.forEach(g=>q.query.stats.push({type:'count',value:{min:1},filters:g}));
+  if(Object.keys(EQ).length) q.query.filters.equipment_filters={filters:EQ};
   const k=x.key.split('.')[0];
   if(r.u){ q.query.name=DICTJ.uniques[r.n]||r.n; q.query.filters.type_filters={filters:{rarity:{option:'unique'}}}; }
   else { q.query.filters.type_filters={filters:{rarity:{option:'nonunique'}}};
     const cat={amulet:'accessory.amulet',leftRing:'accessory.ring',rightRing:'accessory.ring',extraRing:'accessory.ring',belt:'accessory.belt'}[k];
     if(cat) q.query.filters.type_filters.filters.category={option:cat};
     else if(r.b||r.n) q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; }
-  const show=[...A.map(f=>({...f,k:1})),...OR.map(g=>({...g[0],k:1,or:1})),...C.map(f=>({...f,ref:1}))];
-  q.query.stats.forEach(g=>g.filters.forEach(f=>delete f._t));
-  return {q,show};
+  return {q};
 }
-const tBudgetSteps=x=>[[0.9,false],[0.75,false],[0.6,false],[0.5,false]].map(([m,k])=>({mult:m,keyOnly:k,label:`수치 ${Math.round(m*100)}%${k?' · ★☆ 옵션만':''}`,...tQuery(x,m,k)}));
+const tBudgetSteps=x=>[0.9,0.75,0.6,0.5].map(m=>({mult:m,label:`수치 ${Math.round(m*100)}%`,...tQuery(x,m)}));
 function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/search/poe2/${encodeURIComponent(lg)}/${encodeURIComponent(qid)}`;
   return `${TRADE}/search/poe2${lg?'/'+encodeURIComponent(lg):''}?q=${encodeURIComponent(JSON.stringify(q))}`; }
 function tMsg(t,warn){ $('#tMsg').textContent=t||''; $('#tMsg').className=warn?'warn':''; }
@@ -1706,35 +1723,52 @@ function renderTrade(){
   $('#tSub').textContent=`${S.kind} 가이드의 이 구간 장비를 카카오 거래소(한국 서버)에서 찾아요.`+(TS.league?` 리그: ${TS.league}`:'');
   $('#tStages').innerHTML=stages().map((x,i)=>`<button data-ts="${i}" aria-pressed="${i===stage}">${esc(x.kind)} ${esc(x.v.title)}</button>`).join('');
   document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
-  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. ★·☆ 옵션 수치를 90% → 75% → 60% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
-    :'목표 장비의 옵션을 수치 90% 이상(위로는 제한 없이)으로 검색해 가장 싼 매물을 보여 줘요. 칸을 눌러 펼치고, 검색은 버튼을 누를 때만 해요. ★·☆ 옵션만 검색 조건에 넣고, 나머지 옵션은 참고로만 보여 줘요.';
+  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 체크한 조건의 수치를 90% → 75% → 60% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
+    :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건을 목표의 90% 이상(위로는 제한 없이)으로 찾아 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
   $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
   const app=canCollect(); $('#tSearch').hidden=!app; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
   renderTradeCards();
 }
-function tItemHtml(o){ const d=toDiv(o.price);
-  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc([o.name,o.type].filter(Boolean).join(' '))}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div><ul>${o.mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="ft"><span>${o.ilvl?'아이템 레벨 '+esc(o.ilvl)+' · ':''}${esc(o.seller||'')}${o.online?' · 온라인':''} · ${esc(ago(o.indexed))}${o.corrupted?' · 타락':''}</span>${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
+const tClean=t=>String(t||'').replace(/\[([^\]|]+)\|([^\]]+)\]/g,'$2').replace(/\[([^\]]+)\]/g,'$1');
+/* 매물 수치: 무기 = 물리·원소 DPS, 방어구 = 방어도·회피·ES (trade.js 가 속성에서 뽑은 num) */
+function tNumCmp(o,tn){ const n=o.num; if(!n) return '';
+  const c=(a,b)=>b?` <span class="${a>=b?'up':'dn'}">(${a>=b?'+':''}${nf(a-b)})</span>`:'';
+  const p=[];
+  if(n.pd||n.ed){ if(n.pd) p.push(`물리 DPS <b>${nf(n.pd)}</b>${tn&&tn.w?c(n.pd,tn.pd):''}`); if(n.ed) p.push(`원소 DPS <b>${nf(n.ed)}</b>${tn&&tn.w&&tn.ed?c(n.ed,tn.ed):''}`); }
+  [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]) p.push(`${l} <b>${nf(n[k])}</b>${tn&&!tn.w&&tn[k]?c(n[k],tn[k]):''}`); });
+  return p.length?`<div class="tnum">${p.join(' · ')}</div>`:''; }
+function tItemHtml(o,tn){ const d=toDiv(o.price);
+  const mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${o.whisper?`<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span><button data-wh="${esc(o.whisper)}">귓속말 복사</button></div>`:''}</div>`; }
+function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;
+  const a=[]; if(tn.ar) a.push(`방어도 <b>${nf(tn.ar)}</b>`); if(tn.ev) a.push(`회피 <b>${nf(tn.ev)}</b>`); if(tn.es) a.push(`에너지 보호막 <b>${nf(tn.es)}</b>`); return a.length?'목표 '+a.join(' · ')+(tn.src==='calc'?' <small>(계산값)</small>':''):''; }
 function renderTradeCards(){
   if(!TSTAT){ loadTStat().then(()=>renderTradeCards()); $('#tGrid').innerHTML='<p class="empty">불러오는 중…</p>'; return; }
   const items=stageItems(), res=tRes(), app=canCollect(), bud=TS.mode==='budget';
   if(!items.length){ $('#tGrid').innerHTML=`<p class="empty">이 구간에는 검색할 장비가 없어요.</p>`; $('#tSum').innerHTML=''; return; }
   let sum=0, got=0, miss=0, raw=0;
-  $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it; const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })}; const Q=bud?tBudgetSteps(x):[{label:'수치 90% 이상',...tQuery(x,null,false)}];
-    const step=r&&r.step!=null?Q[r.step]:null, base=step||Q[0];
-    const tr={}; (x.r.m||[]).forEach((m,i)=>{ tr[String(m).replace(/^!/,'')]=String(it.m[i]||m).replace(/^!/,''); });
-    const flt=base.show.length?`<ul class="tflt">${base.show.map(f=>`<li class="${f.k?'k':''}" ${f.ref?'style="opacity:.55"':''}>${f.k?'★ ':''}${esc(tr[f._t||'']||'')}${f.ref?' (참고 — 검색 조건 아님)':''}${f.or?' (거래소의 두 가지 치명타 확률 중 하나)':''}${!f.ref&&f.value?` <span>(${f.value.min!=null?f.value.min:''}~${f.value.max!=null?f.value.max:''})</span>`:''}</li>`).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
+  $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it, tn=x.r.num;
+    const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })};
+    const Q=bud?tBudgetSteps(x):[{label:'수치 90% 이상',...tQuery(x,0.9)}];
+    const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:0.9):0.9;
+    const flt=opts.length?`<ul class="tflt">${opts.map(o=>{ const on=tSel(x,o), v=o.v!=null&&o.v>0?Math.floor(Math.abs(o.v)*mult):null;
+      return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${on&&v!=null?` <em>(${nf(v)}~)</em>`:''}</span></label></li>`; }).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
-    const list=r?(r.items.length?r.items.map(tItemHtml).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
+    const list=r?(r.items.length?r.items.map(o=>tItemHtml(o,tn)).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
     const top=r&&r.items[0], topTxt=r?(top?(top.price?esc(top.price.amount)+' '+esc(CUR_SHORT[top.price.cur]||top.price.cur):'가격 없음'):'매물 없음'):'';
+    const tt=tTargetNum(tn);
     return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${topTxt?'최저 '+topTxt:''}</span></summary>
-      ${bud&&r&&r.step!=null?`<div class="tlv">찾은 단계: <b>${esc(Q[r.step].label)}</b></div>`:`<div class="tlv">${esc(base.label)}</div>`}
+      ${tt?`<div class="tnum tgt">${tt}</div>`:''}
+      <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'수치 90%부터 낮춰 가며':'체크한 조건을 수치 90% 이상으로')} · 체크한 것만 검색해요</div>
       ${flt}
-      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,r&&r.qid))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}">이 칸만 검색</button>`:''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
+      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}">이 칸만 검색</button>`:''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
 }
+$('#tGrid').addEventListener('change',e=>{ const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
+  TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
 $('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
 $('#tGrid').addEventListener('click',e=>{
   const w=e.target.closest('[data-wh]'); if(w){ navigator.clipboard.writeText(w.dataset.wh).then(()=>{ w.textContent='복사됨 ✓'; },()=>{ w.textContent='복사 실패'; }); return; }
@@ -1748,7 +1782,7 @@ window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그
 async function tradeSearch(keys){
   if(!canCollect()||tBusy) return; await loadTStat();
   const sk=stageKey(), mode=TS.mode, bud=mode==='budget';
-  const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,null,false)]).map(s=>s.q)}));
+  const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,0.9)]).map(s=>s.q)}));
   if(!jobs.length) return;
   tBusy=true; $('#tSearch').disabled=true; let n=0;
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
