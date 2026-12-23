@@ -1638,13 +1638,15 @@ function tClasses(key,r){ const k=key.split('.')[0], b=BASES&&BASES.b&&BASES.b[(
   if(k==='offHand') return ['ARMOUR','Shield','Focus'];
   return ({helmet:['ARMOUR','Helmet'],body:['ARMOUR','Body Armour'],gloves:['ARMOUR','Gloves'],boots:['ARMOUR','Boots'],belt:['Belt']})[k]||(/^jewel/.test(k)?['Jewel']:[]); }
 /* 영어 옵션 한 줄 → 거래소 스탯 {id, v(값), fixed} */
-const T_OVR={'WEAPON|stat_2375316951':'stat_587431675'};
+const T_OVR={}; /* 무기 '치명타 확률 % 증가'는 거래소에서 어떤 스탯으로도 잘 안 잡혀서 검색에서 뺌(사용자 확인) */
+const T_SKIP={'WEAPON|stat_2375316951':1};
 function tStat(line,cls,imp){
   const t=String(line).replace(/^!/,'').replace(/[’]/g,"'").trim(); if(/^Bonded:/.test(t)) return null;
   const nums=(t.match(/[+-]?\d+(?:\.\d+)?/g)||[]).map(Number), key=t.replace(/[+-]?\d+(?:\.\d+)?/g,'#');
   const rows=TSTAT[key]; if(!rows) return null;
   let row=rows.find(x=>typeof x[0]==='string'&&cls.includes(x[0]))||rows.find(x=>x[0]==null)||rows[0];
   let kinds=row[2]; if(!/[eid]/.test(kinds)) return null;
+  if(T_SKIP[(cls[0]||'')+'|'+row[1]]) return null;
   /* 거래소가 무기 옵션을 다른 스탯으로 묶어 둔 것 (사용자 확인: 무기 '치명타 확률 % 증가'는 특정 옵션 말고 일반 '치명타 확률 #% 증가' stat_587431675 로 찾아야 나옴) */
   const ov=T_OVR[(cls[0]||'')+'|'+row[1]]; if(ov){ row=[row[0],ov,'e']; kinds='e'; }
   const typ=imp&&kinds.includes('i')?'implicit':kinds.includes('e')?'explicit':kinds.includes('i')?'implicit':'desecrated';
@@ -1669,18 +1671,18 @@ function tQuery(x,mult,keyOnly){
   if(keyOnly) C.length=0;
   const q={query:{status:{option:TS.status},stats:[],filters:{}},sort:{price:'asc'}};
   if(A.length) q.query.stats.push({type:'and',filters:A});
-  if(C.length) q.query.stats.push({type:'count',value:{min:Math.max(0,C.length-1)},filters:C});
+  /* 나머지 옵션은 검색 조건에 안 넣음(사용자 요청: 괜히 제한만 늘어남) — 화면에 참고로만 보여 줌 */
   const k=x.key.split('.')[0];
   if(r.u){ q.query.name=DICTJ.uniques[r.n]||r.n; q.query.filters.type_filters={filters:{rarity:{option:'unique'}}}; }
   else { q.query.filters.type_filters={filters:{rarity:{option:'nonunique'}}};
     const cat={amulet:'accessory.amulet',leftRing:'accessory.ring',rightRing:'accessory.ring',extraRing:'accessory.ring',belt:'accessory.belt'}[k];
     if(cat) q.query.filters.type_filters.filters.category={option:cat};
     else if(r.b||r.n) q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; }
-  const show=[...A.map(f=>({...f,k:1})),...C.map(f=>({...f}))];
+  const show=[...A.map(f=>({...f,k:1})),...C.map(f=>({...f,ref:1}))];
   q.query.stats.forEach(g=>g.filters.forEach(f=>delete f._t));
   return {q,show};
 }
-const tBudgetSteps=x=>[[0.9,false],[0.75,false],[0.6,false],[0.75,true],[0.5,true]].map(([m,k])=>({mult:m,keyOnly:k,label:`수치 ${Math.round(m*100)}%${k?' · ★☆ 옵션만':''}`,...tQuery(x,m,k)}));
+const tBudgetSteps=x=>[[0.9,false],[0.75,false],[0.6,false],[0.5,false]].map(([m,k])=>({mult:m,keyOnly:k,label:`수치 ${Math.round(m*100)}%${k?' · ★☆ 옵션만':''}`,...tQuery(x,m,k)}));
 function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/search/poe2/${encodeURIComponent(lg)}/${encodeURIComponent(qid)}`;
   return `${TRADE}/search/poe2${lg?'/'+encodeURIComponent(lg):''}?q=${encodeURIComponent(JSON.stringify(q))}`; }
 function tMsg(t,warn){ $('#tMsg').textContent=t||''; $('#tMsg').className=warn?'warn':''; }
@@ -1699,8 +1701,8 @@ function renderTrade(){
   $('#tSub').textContent=`${S.kind} 가이드의 이 구간 장비를 카카오 거래소(한국 서버)에서 찾아요.`+(TS.league?` 리그: ${TS.league}`:'');
   $('#tStages').innerHTML=stages().map((x,i)=>`<button data-ts="${i}" aria-pressed="${i===stage}">${esc(x.kind)} ${esc(x.v.title)}</button>`).join('');
   document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
-  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 수치 90% → 75% → 60% → ★☆ 옵션만 75% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
-    :'목표 장비의 옵션을 수치 90% 이상(위로는 제한 없이)으로 검색해 가장 싼 매물을 보여 줘요. 칸을 눌러 펼치고, 검색은 버튼을 누를 때만 해요. ★·☆ 옵션은 꼭 있어야 하고, 나머지는 1개까지 빠져도 돼요.';
+  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. ★·☆ 옵션 수치를 90% → 75% → 60% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
+    :'목표 장비의 옵션을 수치 90% 이상(위로는 제한 없이)으로 검색해 가장 싼 매물을 보여 줘요. 칸을 눌러 펼치고, 검색은 버튼을 누를 때만 해요. ★·☆ 옵션만 검색 조건에 넣고, 나머지 옵션은 참고로만 보여 줘요.';
   $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
   const app=canCollect(); $('#tSearch').hidden=!app; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
@@ -1716,7 +1718,7 @@ function renderTradeCards(){
   $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it; const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })}; const Q=bud?tBudgetSteps(x):[{label:'수치 90% 이상',...tQuery(x,null,false)}];
     const step=r&&r.step!=null?Q[r.step]:null, base=step||Q[0];
     const tr={}; (x.r.m||[]).forEach((m,i)=>{ tr[String(m).replace(/^!/,'')]=String(it.m[i]||m).replace(/^!/,''); });
-    const flt=base.show.length?`<ul class="tflt">${base.show.map(f=>`<li class="${f.k?'k':''}">${f.k?'★ ':''}${esc(tr[f._t||'']||'')}${f.value?` <span>(${f.value.min!=null?f.value.min:''}~${f.value.max!=null?f.value.max:''})</span>`:''}</li>`).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
+    const flt=base.show.length?`<ul class="tflt">${base.show.map(f=>`<li class="${f.k?'k':''}" ${f.ref?'style="opacity:.55"':''}>${f.k?'★ ':''}${esc(tr[f._t||'']||'')}${f.ref?' (참고 — 검색 조건 아님)':''}${!f.ref&&f.value?` <span>(${f.value.min!=null?f.value.min:''}~${f.value.max!=null?f.value.max:''})</span>`:''}</li>`).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
     const list=r?(r.items.length?r.items.map(tItemHtml).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
     const top=r&&r.items[0], topTxt=r?(top?(top.price?esc(top.price.amount)+' '+esc(CUR_SHORT[top.price.cur]||top.price.cur):'가격 없음'):'매물 없음'):'';
