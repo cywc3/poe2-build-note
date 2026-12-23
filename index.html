@@ -2229,7 +2229,10 @@ function renderStats(){ const box=$('#stats'); if(!box) return; const tg=statTar
     return head+`<tr><td>${lab}</td><td>${stFmt(a,fm)}</td><td>${stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
   const S=stages(), cv=S[stage]&&S[stage].v, need=RAW&&RAW.link&&cv&&!(cv.ps&&Object.keys(cv.ps).length);
   const fix=need?`<div class="stfix">이 구간(${esc(cv.title||'')})은 목표 능력치를 아직 안 받았어요. ${canCollect()?'<button class="ghost" id="stRef">↻ 지금 받기</button>':'폰 앱에서 받은 뒤 동기화하면 여기에도 나와요.'}<span id="stMsg"></span></div>`:'';
-  box.innerHTML=fix+`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?'<p class="hint">DPS·치명타 같은 공격 수치는 내 캐릭터를 다시 받으면 나와요.</p>':''}`; }
+  box.innerHTML=fix+`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?`<div class="stfix">내 캐릭터의 DPS·치명타 같은 수치는 캐릭터를 새 방식으로 다시 받아야 나와요. ${canCollect()?'<button class="ghost" id="stMe">↻ 내 캐릭터 다시 받기</button>':'폰 앱에서 내 캐릭터를 다시 받은 뒤 동기화하면 나와요.'}</div>`:''}`;
+  // 예전 방식으로 받아 둔 캐릭터면 앱에서 한 번 자동으로 다시 받음
+  if(CH&&!mp&&canCollect()&&ME.acc&&!renderStats.auto){ renderStats.auto=1; setTimeout(()=>meFetch(false),600); } }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#stMe'); if(!b) return; b.disabled=true; b.textContent='받는 중…'; meFetch(false); });
 
 document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('#stRef'); if(!b) return; b.disabled=true; $('#stMsg').textContent=' 받는 중…';
   try{ const r=await collectBuild(BID,false); if(r){ applyBuild(r.raw); const v=stages()[stage]&&stages()[stage].v; const m=v&&v.ps&&Object.keys(v.ps).length?'받았어요 ✓':'받았는데 능력치가 없어요 ('+(r.fail.join(', ')||'PoB에 계산값이 없음')+')'; msg(m); const el=$('#stMsg'); if(el) el.textContent=' '+m; } }
