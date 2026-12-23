@@ -1638,14 +1638,14 @@ function tClasses(key,r){ const k=key.split('.')[0], b=BASES&&BASES.b&&BASES.b[(
   if(k==='offHand') return ['ARMOUR','Shield','Focus'];
   return ({helmet:['ARMOUR','Helmet'],body:['ARMOUR','Body Armour'],gloves:['ARMOUR','Gloves'],boots:['ARMOUR','Boots'],belt:['Belt']})[k]||(/^jewel/.test(k)?['Jewel']:[]); }
 /* 영어 옵션 한 줄 → 거래소 스탯 {id, v(값), fixed} */
-const T_OVR={'WEAPON|stat_2375316951':'stat_2194114101'};
+const T_OVR={'WEAPON|stat_2375316951':'stat_587431675'};
 function tStat(line,cls,imp){
   const t=String(line).replace(/^!/,'').replace(/[’]/g,"'").trim(); if(/^Bonded:/.test(t)) return null;
   const nums=(t.match(/[+-]?\d+(?:\.\d+)?/g)||[]).map(Number), key=t.replace(/[+-]?\d+(?:\.\d+)?/g,'#');
   const rows=TSTAT[key]; if(!rows) return null;
   let row=rows.find(x=>typeof x[0]==='string'&&cls.includes(x[0]))||rows.find(x=>x[0]==null)||rows[0];
   let kinds=row[2]; if(!/[eid]/.test(kinds)) return null;
-  /* 거래소가 무기 옵션을 다른 스탯으로 묶어 둔 것 (사용자 확인: 무기 '치명타 확률 % 증가'는 '공격 치명타 명중 확률 #% 증가'로 찾아야 나옴) */
+  /* 거래소가 무기 옵션을 다른 스탯으로 묶어 둔 것 (사용자 확인: 무기 '치명타 확률 % 증가'는 특정 옵션 말고 일반 '치명타 확률 #% 증가' stat_587431675 로 찾아야 나옴) */
   const ov=T_OVR[(cls[0]||'')+'|'+row[1]]; if(ov){ row=[row[0],ov,'e']; kinds='e'; }
   const typ=imp&&kinds.includes('i')?'implicit':kinds.includes('e')?'explicit':kinds.includes('i')?'implicit':'desecrated';
   if(row.length>4||!nums.length) return {id:typ+'.'+row[1],fixed:true,t};
