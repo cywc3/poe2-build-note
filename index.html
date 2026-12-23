@@ -445,10 +445,15 @@ main{padding-block:20px 60px}
 .tstages{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .tstages button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:6px 12px;min-height:40px;cursor:pointer;color:var(--mute);font-size:13px}
 .tstages button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:16px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:16px;align-items:start}
 @media(max-width:400px){.tgrid{grid-template-columns:minmax(0,1fr)}}
 .tc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
-.tch{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}
+.tch{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;list-style:none}
+.tch::-webkit-details-marker{display:none}
+.tch .tlo{font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.tch .tlo::after{content:' ▾';color:var(--mute)}
+details.tc[open] .tch .tlo::after{content:' ▴'}
+details.tc:not([open]){gap:0}
 .tch img{width:44px;height:44px;object-fit:contain}
 .tch .sl{font-size:11.5px;color:var(--mute)}
 .tch b{font-size:14.5px}
@@ -1656,8 +1661,7 @@ function tQuery(x,mult,keyOnly){
     const f={id:st.id,_t:st.t,_m:mult,v:st.fixed?null:st.v}; seen[st.id]=f;
     (must.has(i)&&!(imn==null&&i===0&&/i/.test((TSTAT[String(m).replace(/^!/,'').replace(/[+-]?\d+(?:\.\d+)?/g,'#')]||[[0,0,'']])[0][2]))?A:C).push(f); });
   [...A,...C].forEach(f=>{ const v=f.v; if(v){ const neg=v<0, av=Math.abs(v), mult=f._m;
-      if(mult==null){ let lo=Math.floor(av*0.9), hi=Math.ceil(av*1.1); if(neg) [lo,hi]=[-hi,-lo]; f.value={min:lo,max:hi}; }
-      else if(!neg){ f.value={min:Math.floor(av*mult)}; } }
+      if(!neg) f.value={min:Math.floor(av*(mult==null?0.9:mult))}; }
     delete f._m; delete f.v; });
   if(keyOnly) C.length=0;
   const q={query:{status:{option:TS.status},stats:[],filters:{}},sort:{price:'asc'}};
@@ -1693,7 +1697,7 @@ function renderTrade(){
   $('#tStages').innerHTML=stages().map((x,i)=>`<button data-ts="${i}" aria-pressed="${i===stage}">${esc(x.kind)} ${esc(x.v.title)}</button>`).join('');
   document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
   $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 수치 90% → 75% → 60% → ★☆ 옵션만 75% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
-    :'목표 장비의 옵션을 수치 ±10% 범위로 검색해 가장 싼 매물을 보여 줘요. ★·☆ 옵션은 꼭 있어야 하고, 나머지는 1개까지 빠져도 돼요.';
+    :'목표 장비의 옵션을 수치 90% 이상(위로는 제한 없이)으로 검색해 가장 싼 매물을 보여 줘요. 칸을 눌러 펼치고, 검색은 버튼을 누를 때만 해요. ★·☆ 옵션은 꼭 있어야 하고, 나머지는 1개까지 빠져도 돼요.';
   $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
   const app=canCollect(); $('#tSearch').hidden=!app; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
@@ -1706,24 +1710,26 @@ function renderTradeCards(){
   const items=stageItems(), res=tRes(), app=canCollect(), bud=TS.mode==='budget';
   if(!items.length){ $('#tGrid').innerHTML=`<p class="empty">이 구간에는 검색할 장비가 없어요.</p>`; $('#tSum').innerHTML=''; return; }
   let sum=0, got=0, miss=0, raw=0;
-  $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it; const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })}; const Q=bud?tBudgetSteps(x):[{label:'수치 ±10%',...tQuery(x,null,false)}];
+  $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it; const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })}; const Q=bud?tBudgetSteps(x):[{label:'수치 90% 이상',...tQuery(x,null,false)}];
     const step=r&&r.step!=null?Q[r.step]:null, base=step||Q[0];
     const tr={}; (x.r.m||[]).forEach((m,i)=>{ tr[String(m).replace(/^!/,'')]=String(it.m[i]||m).replace(/^!/,''); });
     const flt=base.show.length?`<ul class="tflt">${base.show.map(f=>`<li class="${f.k?'k':''}">${f.k?'★ ':''}${esc(tr[f._t||'']||'')}${f.value?` <span>(${f.value.min!=null?f.value.min:''}~${f.value.max!=null?f.value.max:''})</span>`:''}</li>`).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
     const list=r?(r.items.length?r.items.map(tItemHtml).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
-    return `<div class="tc ${it.u?'u':''}"><div class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div></div>
+    const top=r&&r.items[0], topTxt=r?(top?(top.price?esc(top.price.amount)+' '+esc(CUR_SHORT[top.price.cur]||top.price.cur):'가격 없음'):'매물 없음'):'';
+    return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${topTxt?'최저 '+topTxt:''}</span></summary>
       ${bud&&r&&r.step!=null?`<div class="tlv">찾은 단계: <b>${esc(Q[r.step].label)}</b></div>`:`<div class="tlv">${esc(base.label)}</div>`}
       ${flt}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,r&&r.qid))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}">이 칸만 검색</button>`:''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
-      <div class="res">${list}</div></div>`; }).join('');
+      <div class="res">${list}</div></details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
 }
+$('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
 $('#tGrid').addEventListener('click',e=>{
   const w=e.target.closest('[data-wh]'); if(w){ navigator.clipboard.writeText(w.dataset.wh).then(()=>{ w.textContent='복사됨 ✓'; },()=>{ w.textContent='복사 실패'; }); return; }
   const a=e.target.closest('a[data-open]'); if(a&&APP&&APP.openLogin){ e.preventDefault(); APP.openLogin(a.href); return; }
-  const one=e.target.closest('[data-one]'); if(one) tradeSearch([one.dataset.one]);
+  const one=e.target.closest('[data-one]'); if(one){ TS.open=TS.open||{}; TS.open[one.dataset.one]=1; tradeSearch([one.dataset.one]); }
 });
 $('#tStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; stage=+b.dataset.ts; setStage(); renderGuide(); tradeShown(); });
 $('#tSearch').onclick=()=>tradeSearch();
@@ -1752,8 +1758,7 @@ async function tradeSearch(keys){
     else tMsg('검색하지 못했어요: '+e.message,true);
   }finally{ tBusy=false; $('#tSearch').disabled=false; }
 }
-function tradeShown(){ renderTrade(); loadTStat().then(()=>{ const res=tRes(), k=stageKey()+'|'+TS.mode;
-  if(canCollect()&&!tAuto[k]&&!tBusy&&!Object.keys(res).length&&TS.mode==='price'&&stageItems().length){ tAuto[k]=true; tradeSearch(); } }); }
+function tradeShown(){ renderTrade(); }
 
 /* ---------- 내 캐릭터: poe.ninja 의 내 캐릭터를 받아 가이드 구간과 비교 ---------- */
 const NINJA='https://poe.ninja';
