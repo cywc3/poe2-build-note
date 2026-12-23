@@ -440,6 +440,9 @@ main{padding-block:20px 60px}
 .tflt span{opacity:.6}
 .tflt span.on{opacity:1;color:#e8d6a8}
 .tflt em{font-style:normal;color:var(--mute)}
+.tpc{display:flex;align-items:center;gap:8px;margin:2px 0 6px 26px}
+.tpc input{flex:1;accent-color:var(--gold);height:28px}
+.tpc b{min-width:3.2em;text-align:right;font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums}
 .tnum{font-size:12.5px;color:var(--mute)}
 .tst{font-size:13px;font-weight:700}
 .tst.run{color:var(--gold);animation:tblink 1s ease-in-out infinite}
@@ -1687,14 +1690,16 @@ function tOpts(x){
   return L;
 }
 const tSelKey=x=>stageKey()+'|'+x.key;
+/* 조건마다 목표 수치 대비 몇 %부터 찾을지(-50~+30, 기본 -10) */
+function tPct(x,o){ const s=(TS.pct||{})[tSelKey(x)]; return s&&o.k in s?+s[o.k]:-10; }
+const tMin=(x,o,f)=>Math.floor(Math.abs(o.v)*(1+tPct(x,o)/100)*f);
 function tSel(x,o){ const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
 /* 검색 조건. mult = 수치 배율(목표 시세 0.9, 디브 제한은 단계마다 낮춤), 위로는 제한 없음 */
 function tQuery(x,mult){
   const r=x.r, opts=tOpts(x).filter(o=>tSel(x,o)), A=[], OR=[], EQ={};
-  const lo=v=>Math.floor(Math.abs(v)*mult);
   opts.forEach(o=>{
-    if(o.eq){ EQ[o.eq]={min:lo(o.v)}; return; }
-    const f={id:o.id}; if(o.v!=null&&o.v>0) f.value={min:lo(o.v)};
+    if(o.eq){ EQ[o.eq]={min:tMin(x,o,mult)}; return; }
+    const f={id:o.id}; if(o.v!=null&&o.v>0) f.value={min:tMin(x,o,mult)};
     if(o.alt&&o.alt.length) OR.push([f,...o.alt.map(id=>({id,...(f.value?{value:f.value}:{})}))]); else A.push(f); });
   const q={query:{status:{option:TS.status},stats:[],filters:{}},sort:{price:'asc'}};
   if(A.length) q.query.stats.push({type:'and',filters:A});
@@ -1708,7 +1713,8 @@ function tQuery(x,mult){
     else if(r.b||r.n) q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; }
   return {q};
 }
-const tBudgetSteps=x=>[0.9,0.75,0.6,0.5].map(m=>({mult:m,label:`수치 ${Math.round(m*100)}%`,...tQuery(x,m)}));
+/* 디브 제한: 정한 수치에서 시작해 단계마다 더 낮춤(기본 -10% 기준 90→75→60→50%) */
+const tBudgetSteps=x=>[[1,'정한 수치'],[0.833,'정한 수치보다 약 15% 낮게'],[0.667,'약 30% 낮게'],[0.556,'약 45% 낮게']].map(([m,l])=>({mult:m,label:l,...tQuery(x,m)}));
 function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/search/poe2/${encodeURIComponent(lg)}/${encodeURIComponent(qid)}`;
   return `${TRADE}/search/poe2${lg?'/'+encodeURIComponent(lg):''}?q=${encodeURIComponent(JSON.stringify(q))}`; }
 function tMsg(t,warn){ $('#tMsg').textContent=t||''; $('#tMsg').className=warn?'warn':''; }
@@ -1727,8 +1733,8 @@ function renderTrade(){
   $('#tSub').textContent=`${S.kind} 가이드의 이 구간 장비를 카카오 거래소(한국 서버)에서 찾아요.`+(TS.league?` 리그: ${TS.league}`:'');
   $('#tStages').innerHTML=stages().map((x,i)=>`<button data-ts="${i}" aria-pressed="${i===stage}">${esc(x.kind)} ${esc(x.v.title)}</button>`).join('');
   document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
-  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 체크한 조건의 수치를 90% → 75% → 60% → 50% 순서로 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
-    :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건을 목표의 90% 이상(위로는 제한 없이)으로 찾아 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
+  $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 체크한 조건을 막대로 정한 수치에서 시작해 약 15%씩 더 낮춰 가며(기본이면 90% → 75% → 60% → 50%) 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
+    :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건 아래 막대로 목표 대비 몇 %부터 찾을지 정해요(기본 -10%, -50%~+30%, 위로는 제한 없음). 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
   $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
   const app=canCollect(); $('#tSearch').hidden=!app; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
@@ -1754,24 +1760,28 @@ function renderTradeCards(){
   let sum=0, got=0, miss=0, raw=0;
   $('#tGrid').innerHTML=items.map(x=>{ const r0=res[x.key], it=x.it, tn=x.r.num;
     const r=r0&&{...r0,items:[...(r0.items||[])].sort((a,b)=>{ const p=toDiv(a.price), q=toDiv(b.price); return (p==null?1e9:p)-(q==null?1e9:q); })};
-    const Q=bud?tBudgetSteps(x):[{label:'수치 90% 이상',...tQuery(x,0.9)}];
-    const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:0.9):0.9;
-    const flt=opts.length?`<ul class="tflt">${opts.map(o=>{ const on=tSel(x,o), v=o.v!=null&&o.v>0?Math.floor(Math.abs(o.v)*mult):null;
-      return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${on&&v!=null?` <em>(${nf(v)}~)</em>`:''}</span></label></li>`; }).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
+    const Q=bud?tBudgetSteps(x):[{label:'정한 수치 이상',...tQuery(x,1)}];
+    const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:1):1;
+    const flt=opts.length?`<ul class="tflt">${opts.map(o=>{ const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
+      return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${on&&v!=null?` <em>(${nf(v)} 이상)</em>`:''}</span></label>${on&&num?`<div class="tpc"><input type="range" min="-50" max="30" step="5" value="${pc}" data-pc="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="목표 대비 %"><b>${pc>0?'+':''}${pc}%</b></div>`:''}</li>`; }).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
     const list=r?(r.items.length?r.items.map(o=>tItemHtml(o,tn)).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
     const top=r&&r.items[0], topTxt=r?(top?(top.price?esc(top.price.amount)+' '+esc(CUR_SHORT[top.price.cur]||top.price.cur):'가격 없음'):'매물 없음'):'';
     const tt=tTargetNum(tn);
     return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
-      <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'수치 90%부터 낮춰 가며':'체크한 조건을 수치 90% 이상으로')} · 체크한 것만 검색해요</div>
+      <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
       ${flt}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
 }
-$('#tGrid').addEventListener('change',e=>{ const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
+$('#tGrid').addEventListener('input',e=>{ const c=e.target.closest('[data-pc]'); if(!c) return; const b=c.nextElementSibling; if(b) b.textContent=(+c.value>0?'+':'')+c.value+'%';
+  const li=c.closest('li'), em=li&&li.querySelector('em'), x=stageItems().find(y=>y.key===c.dataset.pc), o=x&&tOpts(x).find(z=>z.k===c.dataset.ok);
+  if(em&&o) em.textContent=`(${nf(Math.floor(Math.abs(o.v)*(1+c.value/100)))} 이상)`; });
+$('#tGrid').addEventListener('change',e=>{ const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
+  const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
   TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
 $('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
 $('#tGrid').addEventListener('click',e=>{
@@ -1786,7 +1796,7 @@ window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그
 async function tradeSearch(keys){
   if(!canCollect()||tBusy) return; await loadTStat();
   const sk=stageKey(), mode=TS.mode, bud=mode==='budget';
-  const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,0.9)]).map(s=>s.q)}));
+  const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,1)]).map(s=>s.q)}));
   if(!jobs.length) return;
   tBusy=true; $('#tSearch').disabled=true; let n=0;
   jobs.forEach(j=>{ tPend.add(j.key); tDone.delete(j.key); }); renderTradeCards();
