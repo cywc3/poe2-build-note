@@ -118,7 +118,7 @@ for (const job of ARGS.jobs) {
         const q = JSON.parse(JSON.stringify(job.steps[si]));
         q.query = q.query || {}; q.query.filters = q.query.filters || {};
         if (rule) q.query.filters.trade_filters = { filters: { price: { option: rule.cur, max: +rule.max } } };
-        q.sort = { price: 'asc' };
+        q.sort = q.sort && !q.sort.price ? q.sort : { price: 'asc' }; // 저항 많은 순 등 다른 정렬은 그대로
         const res = await api('/search/poe2/' + encodeURIComponent(league), q);
         total += res.total || 0; qid = qid || res.id;
         const ids = (res.result || []).slice(0, Math.min(30, job.per || ARGS.per || 5));
