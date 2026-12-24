@@ -2011,14 +2011,16 @@ async function comboSearch(){
   const P=tResPlan(), sw=tSwap().filter(tResSlot); if(!P||!sw.length) return;
   const sk=stageKey(), mode=TS.mode, bud=mode==='budget', items=stageItems().filter(x=>sw.includes(x.key));
   const E=P.filter(p=>p.need>0), id=k=>'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance';
-  const jobs=items.map(x=>{ const base=tQuery(x,1).q, steps=[base];
-    E.forEach(p=>{ const q=JSON.parse(JSON.stringify(base)); q.query.stats.push({type:'and',filters:[{id:id(p.k),value:{min:Math.ceil(p.need/items.length)}}]}); steps.push(q); });
-    tKeepPlan().forEach(kp=>{ const st=tStat(kp.line,tClasses(x.key,x.r),false); if(!st) return; const q=JSON.parse(JSON.stringify(base)); q.query.stats.push({type:'and',filters:[{id:st.id,value:{min:Math.ceil(kp.need/items.length)}}]}); steps.push(q); });
-    if(E.length>1){ const q=JSON.parse(JSON.stringify(base)); q.query.stats.push({type:'and',filters:E.map(p=>({id:id(p.k),value:{min:Math.ceil(p.need/items.length/2)}}))}); steps.push(q); }
-    return {key:x.key,steps,merge:1,per:10}; });
+  /* 칸마다 검색 한 번: 기본 조건 + '가중치 합계' 묶음 하나(필요한 저항·지킬 옵션마다 가중치 = 100 ÷ 필요 → 필요를 다 채우면 그 항목 100점).
+     최소 점수 = 항목 수 × 100 ÷ 칸 수 × 0.5 (칸마다 자기 몫의 절반쯤은 채운 것), 싼 순으로 20개 */
+  const KP=tKeepPlan();
+  const dims=[...E.map(p=>({id:id(p.k),need:p.need})),...KP.map(kp=>{ const x0=items[0], st=tStat(kp.line,tClasses(x0.key,x0.r),false); return st?{id:st.id,need:kp.need}:null; }).filter(Boolean)].filter(d=>d.need>0);
+  const jobs=items.map(x=>{ const q=JSON.parse(JSON.stringify(tQuery(x,1).q));
+    if(dims.length) q.query.stats.push({type:'weight',value:{min:Math.round(dims.length*100/items.length*0.5)},filters:dims.map(d=>({id:d.id,value:{weight:Math.round(10000/d.need)/100}}))});
+    return {key:x.key,steps:[q],per:20}; });
   const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[])]:[];
   tBusy=true; let n=0; jobs.forEach(j=>{ tPend.add(j.key); tDone.delete(j.key); }); renderTradeCards();
-  tMsg(`저항 조합 찾는 중… 칸마다 ${jobs[0].steps.length}번씩 검색 (0/${jobs.length})`);
+  tMsg(`저항 조합 찾는 중… 칸마다 한 번씩 검색 (0/${jobs.length})`);
   const cand={};
   try{
     await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:10,rate:true,budget:bud?TS.budget:0},900000,p=>{

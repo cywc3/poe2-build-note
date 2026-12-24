@@ -121,9 +121,9 @@ for (const job of ARGS.jobs) {
         q.sort = { price: 'asc' };
         const res = await api('/search/poe2/' + encodeURIComponent(league), q);
         total += res.total || 0; qid = qid || res.id;
-        const ids = (res.result || []).slice(0, Math.min(10, job.per || ARGS.per || 5));
-        if (ids.length) {
-          const f = await api('/fetch/' + ids.join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
+        const ids = (res.result || []).slice(0, Math.min(30, job.per || ARGS.per || 5));
+        for (let c = 0; c < ids.length; c += 10) { // 거래소 fetch 는 한 번에 10개까지
+          const f = await api('/fetch/' + ids.slice(c, c + 10).join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
           for (const r of f.result || []) if (r && !seen.has(r.id)) { seen.add(r.id); items.push({ ...slim(r), qid: res.id }); }
         }
       } catch (e) {
