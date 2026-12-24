@@ -89,41 +89,34 @@ const slim = r => {
 };
 
 // 디바인 시세: 화폐 거래(같은 거래소 API)에서 디바인 1개를 엑잘(·카오스) 몇 개에 파는지 앞쪽 매물 중간값
-async function rateOf(cur) {
-  const ex = await api('/exchange/poe2/' + encodeURIComponent(league), { query: { status: { option: 'online' }, have: [cur], want: ['divine'] }, sort: { have: 'asc' }, engine: 'new' });
+// have 를 내고 want 를 받는 매물들에서 'want 1개당 have 몇 개' 중간값 (앞쪽 10개)
+async function pairRate(have, want) {
+  const ex = await api('/exchange/poe2/' + encodeURIComponent(league), { query: { status: { option: 'online' }, have: [have], want: [want] }, sort: { have: 'asc' }, engine: 'new' });
   const R = [];
   Object.values(ex.result || {}).forEach(o => ((o && o.listing && o.listing.offers) || []).forEach(f => {
     const pay = f.exchange, get = f.item;
-    if (pay && get && pay.currency === cur && get.currency === 'divine' && get.amount > 0) R.push(pay.amount / get.amount);
+    if (pay && get && pay.currency === have && get.currency === want && get.amount > 0 && pay.amount > 0) R.push(pay.amount / get.amount);
   }));
   R.sort((a, b) => a - b);
   return R.length ? R[Math.floor(Math.min(R.length, 10) / 2)] : 0;
 }
-if (ARGS.rate) { // 카오스 시세
-  try {
-    const crate = await rateOf('chaos');
-    if (crate) {
-      send({ crate });
-      if (ARGS.budget > 0 && ARGS.rules && !ARGS.rules.some(r => r.cur === 'chaos')) ARGS.rules.push({ cur: 'chaos', max: Math.floor(ARGS.budget * crate) });
-    }
-  } catch (e) { if (e.message === 'LOGIN') throw e; }
-}
 if (ARGS.rate) {
-  try {
-    const ex = await api('/exchange/poe2/' + encodeURIComponent(league), { query: { status: { option: 'online' }, have: ['exalted'], want: ['divine'] }, sort: { have: 'asc' }, engine: 'new' });
-    const R = [];
-    Object.values(ex.result || {}).forEach(o => ((o && o.listing && o.listing.offers) || []).forEach(f => {
-      const pay = f.exchange, get = f.item;
-      if (pay && get && pay.currency === 'exalted' && get.currency === 'divine' && get.amount > 0) R.push(pay.amount / get.amount);
-    }));
-    R.sort((a, b) => a - b);
-    if (R.length) {
-      const rate = R[Math.floor(Math.min(R.length, 10) / 2)];
+  let rate = 0;
+  try { // 엑잘 시세 (디바인 1 = 엑잘 ○)
+    rate = await pairRate('exalted', 'divine');
+    if (rate) {
       send({ rate });
-      // 디브 제한인데 엑잘 조건이 없으면(시세를 몰랐으면) 엑잘로 올린 매물도 같은 값어치까지 찾음
       if (ARGS.budget > 0 && ARGS.rules && !ARGS.rules.some(r => r.cur === 'exalted')) ARGS.rules.push({ cur: 'exalted', max: Math.floor(ARGS.budget * rate) });
     }
   } catch (e) { if (e.message === 'LOGIN') throw e; }
+  let crate = 0, how = '', cerr = '';
+  try { crate = await pairRate('chaos', 'divine'); how = 'chaos→divine'; } catch (e) { if (e.message === 'LOGIN') throw e; cerr = e.message; }
+  if (!crate) try { const c = await pairRate('divine', 'chaos'); if (c) { crate = 1 / c; how = 'divine→chaos'; } } catch (e) { if (e.message === 'LOGIN') throw e; cerr = e.message; } // 반대 방향 매물(디바인 내고 카오스 받기)
+  if (!crate && rate) try { const ec = await pairRate('exalted', 'chaos'); if (ec) { crate = rate / ec; how = 'exalted→chaos'; } } catch (e) { if (e.message === 'LOGIN') throw e; cerr = e.message; } // 엑잘 경유
+  if (crate) {
+    send({ crate, crateHow: how });
+    if (ARGS.budget > 0 && ARGS.rules && !ARGS.rules.some(r => r.cur === 'chaos')) ARGS.rules.push({ cur: 'chaos', max: Math.floor(ARGS.budget * crate) });
+  } else send({ crateErr: cerr || '매물 없음' });
 }
 
 for (const job of ARGS.jobs) {

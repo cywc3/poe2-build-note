@@ -570,7 +570,7 @@ details.tc:not([open]){gap:0}
       <div class="trow" id="tBudRow"><label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">칸마다 최대<input id="tBud" type="number" min="0.1" step="0.5" inputmode="decimal" style="width:5.5em" aria-label="칸마다 최대 디바인">디바인</label></div>
       <div class="trow">
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">디바인 1 =<input id="tRate" type="number" min="1" step="1" inputmode="decimal" style="width:5.5em" aria-label="디바인 1개당 엑잘 개수">엑잘</label>
-        <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">· <input id="tCRate" type="number" min="1" step="1" inputmode="decimal" style="width:4.5em" aria-label="디바인 1개당 카오스 개수">카오스</label>
+        <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">· <input id="tCRate" type="number" min="0" step="any" inputmode="decimal" style="width:4.5em" aria-label="디바인 1개당 카오스 개수">카오스</label>
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">판매 상태<select id="tStatus"><option value="securable">즉시 구매</option><option value="online">온라인</option><option value="any">전체</option></select></label>
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">칸마다<select id="tPer"><option>3</option><option selected>5</option><option>10</option></select>개</label>
       </div>
@@ -1962,21 +1962,22 @@ async function tradeSearch(keys){
   const sk=stageKey(), mode=TS.mode, bud=mode==='budget';
   const jobs=stageItems().filter(x=>!keys||keys.includes(x.key)).map(x=>({key:x.key,steps:(bud?tBudgetSteps(x):[tQuery(x,1)]).map(s=>s.q)}));
   if(!jobs.length) return;
-  tBusy=true; $('#tSearch').disabled=true; let n=0;
+  tBusy=true; $('#tSearch').disabled=true; let n=0; window.__crErr='';
   jobs.forEach(j=>{ tPend.add(j.key); tDone.delete(j.key); }); renderTradeCards();
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
   const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[]),...(TS.crate>0?[{cur:'chaos',max:Math.floor(TS.budget*TS.crate)}]:[])]:[];
   try{
     const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:true,budget:bud?TS.budget:0},600000,p=>{
       if(p.league){ TS.league=p.league; tSave(); }
-      if(p.crate&&(!TS.crate||TS.crateAuto!==false)){ TS.crate=Math.round(p.crate); TS.crateAuto=true; tSave(); if($('#tCRate')) $('#tCRate').value=TS.crate; }
+      if(p.crate&&(!TS.crate||TS.crateAuto!==false)){ TS.crate=p.crate>=10?Math.round(p.crate):Math.round(p.crate*100)/100; TS.crateAuto=true; tSave(); if($('#tCRate')) $('#tCRate').value=TS.crate; }
+      if(p.crateErr) window.__crErr=p.crateErr; if(p.crateErr&&!TS.crate) tMsg('카오스 시세를 못 받았어요('+p.crateErr+') — 위 칸에 직접 넣어 주세요');
       if(p.rate&&(!TS.rate||TS.rateAuto!==false)){ TS.rate=Math.round(p.rate); TS.rateAuto=true; tSave(); if($('#tRate')) $('#tRate').value=TS.rate; }
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
       if(p.step!=null&&p.try) tMsg(`검색 중… (${n}/${jobs.length}) · 수치 낮춰 다시 찾는 중`);
       if(p.key){ n++; tPend.delete(p.key); tDone.add(p.key); ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
     });
     if(r&&r.league){ TS.league=r.league; tSave(); }
-    tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:''));
+    tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:'')+(window.__crErr&&!TS.crate?` · 카오스 시세 못 받음(${window.__crErr}) — 직접 넣어 주세요`:''));
   }catch(e){
     if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 검색해 주세요.',true);
     else tMsg('검색하지 못했어요: '+e.message,true);
