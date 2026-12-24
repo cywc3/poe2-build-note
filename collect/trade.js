@@ -46,6 +46,17 @@ send({ league });
 
 const modText = x => typeof x === 'string' ? x : (x && (x.description || x.text)) || '';
 const clean = t => String(t || '').replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1');
+// 저항 합(조합 찾기용): 한국어·영어 문장 둘 다. 단일·모든 원소·두 가지 저항
+function resOf(lines) {
+  const o = { fire: 0, cold: 0, light: 0, chaos: 0 }, K = { '화염': 'fire', '냉기': 'cold', '번개': 'light', '카오스': 'chaos', Fire: 'fire', Cold: 'cold', Lightning: 'light', Chaos: 'chaos' };
+  for (const l0 of lines) { const l = clean(l0).trim(); let m;
+    if ((m = l.match(/^(화염|냉기|번개|카오스) 저항 \+?(-?\d+)%$/)) || (m = l.match(/^\+?(-?\d+)% to (Fire|Cold|Lightning|Chaos) Resistance$/))) { const [a, b] = /^\D/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]]; o[K[a]] += +b; }
+    else if ((m = l.match(/^모든 원소 저항 \+?(-?\d+)%$/)) || (m = l.match(/^\+?(-?\d+)% to all Elemental Resistances$/))) { o.fire += +m[1]; o.cold += +m[1]; o.light += +m[1]; }
+    else if ((m = l.match(/^(화염|냉기|번개|카오스) 및 (화염|냉기|번개|카오스) 저항 \+?(-?\d+)%$/))) { o[K[m[1]]] += +m[3]; o[K[m[2]]] += +m[3]; }
+    else if ((m = l.match(/^\+?(-?\d+)% to (Fire|Cold|Lightning|Chaos) and (Fire|Cold|Lightning|Chaos) Resistances$/))) { o[K[m[2]]] += +m[1]; o[K[m[3]]] += +m[1]; }
+  }
+  return o;
+}
 // 무기 DPS·방어구 방어 수치: extended 값이 있으면 그것, 없으면 속성(properties)에서 계산
 function nums(it) {
   const ex = it.extended || {}, o = {};
@@ -68,7 +79,7 @@ function nums(it) {
 const slim = r => {
   const it = r.item || {}, ls = r.listing || {};
   return {
-    id: r.id, name: clean(it.name), type: clean(it.typeLine || it.baseType), num: nums(it), rarity: it.rarity || '', ilvl: it.ilvl, icon: it.icon,
+    id: r.id, name: clean(it.name), type: clean(it.typeLine || it.baseType), num: nums(it), res: resOf([...(it.implicitMods || []), ...(it.explicitMods || []), ...(it.runeMods || []), ...(it.desecratedMods || []), ...(it.fracturedMods || [])].map(modText)), rarity: it.rarity || '', ilvl: it.ilvl, icon: it.icon,
     mods: [...(it.implicitMods || []).map(modText).map(t => '※ ' + t), ...(it.explicitMods || []).map(modText), ...(it.desecratedMods || []).map(modText), ...(it.fracturedMods || []).map(modText)].map(clean).filter(Boolean),
     corrupted: !!it.corrupted,
     price: ls.price ? { amount: ls.price.amount, cur: ls.price.currency } : null,
@@ -110,7 +121,7 @@ for (const job of ARGS.jobs) {
         q.sort = { price: 'asc' };
         const res = await api('/search/poe2/' + encodeURIComponent(league), q);
         total += res.total || 0; qid = qid || res.id;
-        const ids = (res.result || []).slice(0, ARGS.per || 5);
+        const ids = (res.result || []).slice(0, Math.min(10, job.per || ARGS.per || 5));
         if (ids.length) {
           const f = await api('/fetch/' + ids.join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
           for (const r of f.result || []) if (r && !seen.has(r.id)) { seen.add(r.id); items.push({ ...slim(r), qid: res.id }); }
@@ -119,6 +130,11 @@ for (const job of ARGS.jobs) {
         if (e.message === 'LOGIN') throw e;
         err = e.message;
       }
+    }
+    if (job.merge) { // 조합 찾기: 단계마다 다른 저항 조건으로 찾은 매물을 모두 합침
+      const prev = out.items || []; const ids = new Set(prev.map(x => x.id));
+      out = { key: job.key, total: (out.total || 0) + total, qid: out.qid || qid, items: [...prev, ...items.filter(x => !ids.has(x.id))], err: out.err || err, step: null, at: Date.now(), merge: 1 };
+      continue;
     }
     out = { key: job.key, total, qid, items, err, step: job.steps.length > 1 ? si : null, at: Date.now() };
     if (items.length) break;
