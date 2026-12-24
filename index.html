@@ -501,6 +501,7 @@ main{padding-block:20px 60px}
 .tmy>summary{cursor:pointer;font-size:12.5px;color:var(--mute);min-height:32px;display:flex;align-items:center;gap:4px}
 .tmy>summary b{color:var(--gold);font-weight:600}
 .tpc .tnv{flex:none;width:5.2em;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--gold);text-align:right;min-height:34px}
+.ri a.tgo{font-size:12.5px;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:5px 10px;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
 .ri .mtier{font-size:10.5px;color:var(--gold);border:1px solid rgba(212,170,80,.45);border-radius:6px;padding:0 4px;margin-left:2px}
 .ri li.imp{color:#a9b4c4;border-bottom:1px dashed var(--line);padding-bottom:2px;margin-bottom:2px}
 .ri li.imp small{font-size:10.5px;opacity:.7;border:1px solid var(--line);border-radius:6px;padding:0 4px}
@@ -1894,6 +1895,9 @@ function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/sear
 function tMsg(t,warn){ $('#tMsg').textContent=t||''; $('#tMsg').className=warn?'warn':''; }
 const ago=t=>{ if(!t) return ''; const m=Math.round((Date.now()-(typeof t==='number'?t:Date.parse(t)))/60000); return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'; };
 const tRes=()=>((TS.res2[stageKey()]||{})[TS.mode])||{};
+/* 거래소 검색 결과·조건(구간별)을 Gist 'trade-res.json'으로 — 웹(PC)도 받아서 '거래소에서 이 매물'로 바로 은신처 방문 */
+const T_SYNC=['res2','sel','pct','tier','num','pick','sort','league','rate','crate','status'];
+function tPushRes(){ if(!tok()) return; TS.resAt=Date.now(); tSave(); const o={updated:TS.resAt}; T_SYNC.forEach(k=>{ if(TS[k]!=null) o[k]=TS[k]; }); syncSoon({'trade-res.json':o}); }
 const toDiv=p=>{ if(!p) return null; if(p.cur==='divine') return +p.amount; if(p.cur==='exalted'&&TS.rate>0) return p.amount/TS.rate; if(p.cur==='chaos'&&TS.crate>0) return p.amount/TS.crate; return null; };
 const divTxt=n=>n==null?'':n>=10?Math.round(n)+'':n>=1?(Math.round(n*10)/10)+'':(Math.round(n*100)/100)+'';
 $('#tMode').addEventListener('click',e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; TS.mode=b.dataset.tm; tSave(); tradeShown(); });
@@ -1926,7 +1930,9 @@ function tNumCmp(o,tn){ const n=o.num; if(!n) return '';
 function tItemHtml(o,tn,key){ const d=toDiv(o.price), picked=key&&tPick()[key]&&tPick()[key].id===o.id;
   const X=key&&stageItems().find(y=>y.key===key), nImp=(o.mods||[]).filter(m=>/^※/.test(m)).length;
   const imps=(o.mods||[]).filter(m=>/^※/.test(m)).map(m=>tClean(m.replace(/^※\s*/,''))), mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
-  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=tModTier(X,o.mt&&o.mt[i],m); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=tModTier(X,o.mt&&o.mt[i],m); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}${X&&o.acc?`<a class="tgo" href="${esc(tItemLink(X,o))}" target="_blank" rel="noopener">거래소에서 이 매물 ↗</a>`:''}</div></div>`; }
+/* 이 매물만 거래소에서: 같은 칸 검색 조건 + 판매자 계정 → 거래소 화면에서 '은신처 방문'으로 바로 이동(게임이 켜져 있으면) */
+function tItemLink(x,o){ const q=JSON.parse(JSON.stringify(tQuery(x,1).q)); q.query.filters.trade_filters={filters:{account:{input:o.acc}}}; return tradeLink(q,null); }
 function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;
   const a=[]; if(tn.ar) a.push(`방어도 <b>${nf(tn.ar)}</b>`); if(tn.ev) a.push(`회피 <b>${nf(tn.ev)}</b>`); if(tn.es) a.push(`에너지 보호막 <b>${nf(tn.es)}</b>`); return a.length?'목표 '+a.join(' · ')+(tn.src==='calc'?' <small>(계산값)</small>':''):''; }
 function tBtnTxt(){ const bud=TS.mode==='budget'; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; }
@@ -1979,6 +1985,7 @@ $('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.mat
 $('#tGrid').addEventListener('click',e=>{
   const so=e.target.closest('[data-sort]'); if(so){ TS.sort=TS.sort||{}; TS.sort[so.dataset.sort]=so.dataset.sv; tSave(); renderTradeCards(); return; }
   const pk=e.target.closest('[data-pick]'); if(pk){ const sk=stageKey(), key=pk.dataset.pick, r=tRes()[key], o=r&&(r.items||[]).find(z=>z.id===pk.dataset.pid); TS.pick=TS.pick||{}; const P=TS.pick[sk]=TS.pick[sk]||{};
+    setTimeout(tPushRes,0);
     if(P[key]&&P[key].id===pk.dataset.pid) delete P[key]; else if(o) P[key]={id:o.id,name:tClean([o.name,o.type].filter(Boolean).join(' ')),price:o.price,res:o.res||null,mods:o.mods||[]};
     tSave(); renderTradeCards(); return; }
   const w=e.target.closest('[data-wh]'); if(w){ navigator.clipboard.writeText(w.dataset.wh).then(()=>{ w.textContent='복사됨 ✓'; },()=>{ w.textContent='복사 실패'; }); return; }
@@ -2019,6 +2026,7 @@ async function tradeSearch(keys){
       if(p.key){ n++; tPend.delete(p.key); tDone.add(p.key); ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
     });
     if(r&&r.league){ TS.league=r.league; tSave(); }
+    tPushRes();
     tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:'')+(window.__crErr&&!TS.crate?` · 카오스 시세 못 받음(${window.__crErr}) — 직접 넣어 주세요`:''));
   }catch(e){
     if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 검색해 주세요.',true);
@@ -3010,6 +3018,7 @@ async function syncPull(force){
   const st=await fileJson(F['state.json']);
   if(st&&(force?st.updated!==(PS.updated||0):st.updated>(PS.updated||0))){ Object.assign(PS,st.ps,{updated:st.updated}); lsSet('poe2.my',PS); Object.assign(ME,st.me||{}); lsSet('poe2app.me',ME); Object.assign(TS,st.trade||{}); lsSet('poe2app.trade',TS); changed=true; }
   const tj=await fileJson(F['trans.json']); if(tj&&(force?(tj.updated||0)!==((lsGet('poe2.trans',null)||{}).updated||0):(tj.updated||0)>((lsGet('poe2.trans',null)||{}).updated||0))){ lsSet('poe2.trans',tj.cleared?{}:tj); changed=true; }
+  const tr=await fileJson(F['trade-res.json']); if(tr&&tr.updated&&(force?tr.updated!==(TS.resAt||0):tr.updated>(TS.resAt||0))){ T_SYNC.forEach(k=>{ if(tr[k]!=null) TS[k]=tr[k]; }); TS.resAt=tr.updated; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } changed=true; }
   const ag=await fileJson(F['atlas-guide.json']); if(ag&&ag.fetched&&(!lsGet('poe2.atlasGuide',null)||Date.parse(ag.fetched)>Date.parse(lsGet('poe2.atlasGuide',{}).fetched||0))){ lsSet('poe2.atlasGuide',ag); AT.guide=ag; }
   const c=await fileJson(F['catalog.json']); if(c&&(!CAT||Date.parse(c.fetched)>Date.parse(CAT.fetched))){ CAT=c; lsSet('poe2.cat',CAT); }
   const ch=await fileJson(F['char.json']); if(ch&&(!CH||(force?ch.fetched!==CH.fetched:Date.parse(ch.fetched)>Date.parse(CH.fetched)))){ CH=ch; lsSet('poe2app.char',ch); changed=true; }

@@ -94,7 +94,7 @@ const slim = r => {
     mt: mtOf(it), // 일반 옵션 줄마다 티어 정보(거래소 extended: 스탯 번호·그 티어의 범위·거래소 티어 글자)
     corrupted: !!it.corrupted,
     price: ls.price ? { amount: ls.price.amount, cur: ls.price.currency } : null,
-    seller: ls.account && (ls.account.lastCharacterName || ls.account.name), online: !!(ls.account && ls.account.online),
+    seller: ls.account && (ls.account.lastCharacterName || ls.account.name), acc: ls.account && ls.account.name, online: !!(ls.account && ls.account.online),
     whisper: ls.whisper || '', indexed: ls.indexed,
   };
 };
