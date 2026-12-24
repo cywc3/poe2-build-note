@@ -32,6 +32,8 @@ for k, m in M.items():
     st = m['stats']; tids = None; lo = hi = None
     if len(st) == 1:
         tids = g2t.get(st[0]['id']); lo, hi = st[0]['min'], st[0]['max']
+        dv = 100 if st[0]['id'].endswith('permyriad') else 10 if st[0]['id'].endswith('permille') else 1  # 문장은 % 단위
+        lo, hi = lo / dv, hi / dv
     elif len(st) == 2 and PAIR.match(st[0]['id']) and st[1]['id'] == st[0]['id'].replace('minimum', 'maximum'):
         loc, el = PAIR.match(st[0]['id']).groups()
         ref = ('adds # to # %s damage' % el) + {'local_': '', 'attack_': ' to attacks', 'spell_': ' to spells', None: ''}[loc]
