@@ -1224,16 +1224,31 @@ const END=[
   ['d2','환영 지도 보스 처치','','매덕스에게 환영 서판·액체 감정·목걸이를 받아요.'],
   ['d3','목걸이를 광기의 디캔터에 넣고 성유 붓기 → 웅장한 거울 조사','',''],
   ['d4','쌍둥이 환영 보스 처치 → 망상의 복제된 영토에서 살아남기','','큰까마귀의 투영을 줘요. 다음부터는 복제된 영토 파편 300개로 복제된 영토.'],
-  ['d5','시든 버드나무 거울에 큰까마귀의 투영 → 파라코즘에서 큰까마귀 협잡꾼 처치','큰까마귀의 투영','정점 보스. 도전할 때마다 투영 1개.'] ]}
+  ['d5','시든 버드나무 거울에 큰까마귀의 투영 → 파라코즘에서 큰까마귀 협잡꾼 처치','큰까마귀의 투영','정점 보스. 도전할 때마다 투영 1개.'] ]},
+ {k:'jado',mech:1,t:'자도 — 자도의 첩보술 (아틀라스 대가)',why:'은신처의 자도가 시키는 지도 돌기. 끝까지 하면 자도의 아틀라스 대가 패시브를 찍어요.', L:[
+  ['jd1','봉인된 금고실 조사 → 봉인된 금고실 지도 완료','',''],
+  ['jd2','자도와 대화 → 자도가 고른 지도 묶음 완료 (여러 번 반복)','비취 군도·봉인된 금고실·성스러운 저수지·방치된 저택','대화 → 지도 몇 개 → 대화를 계속 반복해요. 지도 조합은 매번 달라요.'],
+  ['jd3','자도의 첩보술 완료 — 강력한 유물 가져오기','',''] ]},
+ {k:'dory',mech:1,t:'도리아니 — 도리아니의 과학 (아틀라스 대가)',why:'타락한 연결부를 찾아 타락의 근원을 정화하는 퀘스트. 끝까지 하면 도리아니의 아틀라스 대가 패시브를 찍어요.', L:[
+  ['dy1','타락한 연결부로 이동 → 퍼져 나가는 타락의 근원 찾아 물리치기','','물리친 뒤 도리아니와 대화해요.'],
+  ['dy2','두 번째·세 번째 타락한 연결부 정화','','연결부마다 근원을 물리치고 도리아니와 대화해요.'],
+  ['dy3','유폐된 광분 처치 → 도리아니와 대화','','막대한 에너지의 근원을 찾아가면 나와요. 퀘스트 완료.'] ]},
+ {k:'hilda',mech:1,t:'힐다 — 힐다의 사냥 (아틀라스 대가)',why:'힐다와 함께 거대 야수 네 마리를 추적해 처치. 끝까지 하면 힐다의 아틀라스 대가 패시브(T1~T4)를 찍어요.', L:[
+  ['hd1','힐다의 야영지로 가서 힐다 찾기·대화','',''],
+  ['hd2','첫 번째·두 번째 거대 야수 처치','','한 마리 잡을 때마다 은신처나 야영지에서 힐다와 대화해요.'],
+  ['hd3','세 번째·네 번째 거대 야수 처치 → 힐다와 대화','','퀘스트 완료.'] ]},
 ];
 // 지금 목표 옆에 계속 확인할 것 (메커니즘은 재의 중재자 뒤에, 하던 것 먼저)
 function endSide(){ const E=PS.end||{}, nx=k=>(END.find(s=>s.k===k).L.find(i=>!E[i[0]])), L=[];
   const lg=nx('league'); if(lg) L.push(['리그 스토리',lg[1]+(lg[2]?' ('+lg[2]+')':'')]);
-  if(!E.p12) L.push(['아틀라스 포인트','남은 포인트 찍기 — 요새에서 아이콘 표시된 지도 목표를 깨면 받아요']);
+  if(!E.p12) L.push(['아틀라스 포인트',E.p11?'코어 75점 천천히 모으기 — 요새의 아이콘 표시 지도·퀘스트로 받아요':'남은 포인트 찍기 — 요새에서 아이콘 표시된 지도 목표를 깨면 받아요']);
   L.push(['경로석','지금 등급 이상 경로석 3개 이상 유지 · 남는 낮은 등급은 3개→1개 합치기 · 도리아니 상점 확인']);
-  L.push(['저항','원소 저항 75% 유지 '+(E.p7?'· 카오스 저항도 챙기기':'(11등급 빨간 지도부터는 꼭)')]);
-  if(E.p8){ const M=END.filter(x=>x.mech), cur=M.find(x=>x.L.some(i=>E[i[0]])&&x.L.some(i=>!E[i[0]]))||M.find(x=>x.L.some(i=>!E[i[0]])); if(cur){ const i=cur.L.find(i=>!E[i[0]]); L.push([cur.t.split(' (')[0],i[1]]); } }
   return L; }
+/* 지금 목표: 메인 스토리(코어 75점 빼고) → 다 끝나면 하고 있는 콘텐츠(체크를 하나라도 한 메커니즘·대가 퀘스트)마다 다음 단계, 없으면 다음 콘텐츠 하나 */
+function endNexts(){ const E=PS.end||{}, main=END[0], m=main.L.find(i=>i[0]!=='p12'&&!E[i[0]]); if(m) return [{s:main,i:m}];
+  const act=END.filter(x=>x.k!=='main'&&x.L.some(i=>E[i[0]])&&x.L.some(i=>!E[i[0]])).map(x=>({s:x,i:x.L.find(i=>!E[i[0]])}));
+  if(act.length) return act;
+  const nx=END.find(x=>x.k!=='main'&&x.L.some(i=>!E[i[0]])); return nx?[{s:nx,i:nx.L.find(i=>!E[i[0]])}]:(E.p12?[]:[{s:main,i:main.L.find(i=>i[0]==='p12')}]); }
 const END_MONEY=[
  ['초반 아틀라스: 에센스','8등급 이상 지도부터 좋은 에센스가 나와요. 타락시키기 전에 그냥 팔 때 값과 비교.'],
  ['심연 파밍','지금 초반 1순위. 징조·화폐 상자.'],
@@ -1246,13 +1261,13 @@ const END_MISS=['지도 보스 경로석 노드를 건너뛰고 메커니즘 노
 function renderEnd(){
   PS.end=PS.end||{}; const all=END.flatMap(s=>s.L), done=all.filter(i=>PS.end[i[0]]).length;
   $('#endTxt').textContent=`${done} / ${all.length}`; $('#endFill').style.width=(all.length?done*100/all.length:0)+'%';
-  const main=END[0]; let next=null; { const i=main.L.find(i=>!PS.end[i[0]]); if(i) next={s:main,si:0,i}; else { END.some((s,si)=>s.L.some(i=>{ if(!PS.end[i[0]]){ next={s,si,i}; return true; } return false; })); } }
+  const nexts=endNexts(), next=nexts[0]||null;
   const side=endSide();
-  $('#endNext').innerHTML=(next?`<div class="eg"><span class="el">지금 목표</span><b>${esc(next.i[1])}</b>${next.i[2]?`<span class="et">${esc(next.i[2])}</span>`:''}${next.i[3]?`<small>${esc(next.i[3])}</small>`:''}<button class="ghost" data-edone="${next.i[0]}">완료 ✓</button></div>`:'<div class="eg"><b>목표를 전부 체크했어요!</b> 이제 고른 파밍을 굴리면서 장비를 올려요.</div>')
+  $('#endNext').innerHTML=(next?nexts.map(n=>`<div class="eg"><span class="el">지금 목표${n.s.k!=='main'?' · '+esc(n.s.t.split(' (')[0]):''}</span><b>${esc(n.i[1])}</b>${n.i[2]?`<span class="et">${esc(n.i[2])}</span>`:''}${n.i[3]?`<small>${esc(n.i[3])}</small>`:''}<button class="ghost" data-edone="${n.i[0]}">완료 ✓</button></div>`).join(''):'<div class="eg"><b>목표를 전부 체크했어요!</b> 이제 고른 파밍을 굴리면서 장비를 올려요.</div>')
     +`<div class="es"><span class="el">계속 확인할 것</span><ul>${side.map(x=>`<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join('')}</ul></div>`;
   const steps=END.map((s,si)=>{ const d=s.L.filter(i=>PS.end[i[0]]).length, full=d===s.L.length;
     return `<section class="card estep ${full?'done':''}"><h2><span class="no">${si+1}</span>${esc(s.t)}<span class="ep">${full?'✓ 완료':d+' / '+s.L.length}</span></h2><p class="why">${esc(s.why)}</p>${s.L.map(i=>{ const on=!!PS.end[i[0]];
-      return `<label class="qrow ${on?'done':''} ${next&&next.i===i?'next':''}"><input type="checkbox" data-e="${i[0]}" ${on?'checked':''}><div><div class="qn">${esc(i[1])}${i[2]?` <span class="et">${esc(i[2])}</span>`:''}</div>${i[3]?`<div class="qr">${esc(i[3])}</div>`:''}</div></label>`; }).join('')}</section>`; }).join('');
+      return `<label class="qrow ${on?'done':''} ${nexts.some(n=>n.i===i)?'next':''}"><input type="checkbox" data-e="${i[0]}" ${on?'checked':''}><div><div class="qn">${esc(i[1])}${i[2]?` <span class="et">${esc(i[2])}</span>`:''}</div>${i[3]?`<div class="qr">${esc(i[3])}</div>`:''}</div></label>`; }).join('')}</section>`; }).join('');
   const money=`<section class="card estep"><h2><span class="no">₩</span>커런시 버는 법</h2><p class="why">단계별로 맞는 파밍이 달라요. 위에서부터 차례로.</p><ol class="elist">${END_MONEY.map(m=>`<li><b>${esc(m[0])}</b><small>${esc(m[1])}</small></li>`).join('')}</ol><h3 style="font-size:14px;color:var(--gold);margin:14px 0 0;font-family:'Noto Sans KR',sans-serif">팔고 살 때</h3><ul class="elist">${END_SELL.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
   const miss=`<section class="card estep"><h2><span class="no">!</span>자주 하는 실수</h2><ul class="elist">${END_MISS.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3 style="font-size:14px;color:var(--gold);margin:14px 0 4px;font-family:'Noto Sans KR',sans-serif">더 자세히 (원문 가이드)</h3><div class="esrc">
     <a href="https://mobalytics.gg/ko/poe-2/profile/guythatdies/guides/endgame-1-0-plan" target="_blank" rel="noopener">GuyThatDies · 1.0 엔드게임 계획 (한국어)</a>
