@@ -920,6 +920,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </ol></details>
   </div>
   <label style="display:grid;gap:6px;font-size:14px">GitHub 토큰<input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…" style="font:16px monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
+  <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px;cursor:pointer"><input type="checkbox" id="syncRO" style="width:18px;height:18px;margin-top:2px;accent-color:var(--gold)"><span>이 기기는 <b>받기만</b> (Gist에 올리지 않음)<br><small style="color:var(--mute)">켜 두면 폰 데이터를 덮어쓸 일이 없어요. 이 기기에서 바꾼 체크는 여기만 남고, 다음 동기화 때 폰 데이터로 돌아가요. 웹(PC)은 기본으로 켜져 있어요.</small></span></label>
   <p id="tokMsg" style="font-size:13px;color:var(--mute);min-height:1.4em"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="tokSave" style="color:var(--gold);border-color:var(--gold)">저장하고 확인</button><button class="ghost" id="syncNow">지금 동기화</button><button class="ghost" id="tokDel">토큰 지우기</button><button class="ghost" id="setClose" style="margin-left:auto">닫기</button></div>
 </dialog>
@@ -2884,24 +2885,26 @@ async function gistId(create){
 async function gistAll(){ const id=await gistId(false); if(!id) return null; const r=await gapi('/gists/'+id); if(r.status===404){ GID=null; localStorage.removeItem('poe2.gist'); return null; } if(!r.ok) throw new Error('Gist HTTP '+r.status); return (await r.json()).files||{}; }
 async function fileJson(f){ if(!f) return null; const t=f.truncated?await (await fetch(f.raw_url)).text():f.content; try{ return JSON.parse(t); }catch(_){ return null; } }
 async function gistFile(name){ const F=await gistAll(); return F?fileJson(F[name]):null; }
+/* 받기만(읽기 전용): 이 기기는 Gist에서 받기만 하고 올리지 않음 → 폰 데이터를 덮어쓸 일이 없음. 기본값: 앱(폰)은 올림, 웹(PC)은 받기만 */
+const syncRO=()=>{ try{ const v=localStorage.getItem('poe2app.syncro'); return v==null?!canCollect():v==='1'; }catch(_){ return !canCollect(); } };
 let pushQ={}, pushT=null, pushing=false;
 function syncSoon(files){ Object.assign(pushQ,files); clearTimeout(pushT); pushT=setTimeout(flushSync,2500); }
-async function flushSync(){ if(pushing){ pushT=setTimeout(flushSync,1500); return; } const q=pushQ; pushQ={}; const names=Object.keys(q); if(!names.length||!tok()) return;
+async function flushSync(){ if(pushing){ pushT=setTimeout(flushSync,1500); return; } const q=pushQ; pushQ={}; const names=Object.keys(q); if(!names.length||!tok()||syncRO()) return;
   pushing=true; try{ const id=await gistId(true); const files={}; names.forEach(n=>files[n]=q[n]===null?null:{content:JSON.stringify(q[n])}); // null = Gist에서 파일 지우기
     const r=await gapi('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})}); if(!r.ok) throw new Error('HTTP '+r.status); lsSet('poe2.synced',Date.now()); }
   catch(e){ Object.assign(pushQ,Object.fromEntries(names.filter(n=>!(n in pushQ)).map(n=>[n,q[n]]))); msg('Gist 동기화 실패: '+e.message); }
   finally{ pushing=false; } }
 // 받아서 합치기: 더 새 것이 이김 (상태는 updated, 데이터는 받은 시각)
-async function syncPull(){
-  const F=await gistAll(); if(!F) return false; let changed=false;
+async function syncPull(force){
+  const F=await gistAll(); if(!F) return false; let changed=false; force=force||syncRO();
   const st=await fileJson(F['state.json']);
-  if(st&&st.updated>(PS.updated||0)){ Object.assign(PS,st.ps,{updated:st.updated}); lsSet('poe2.my',PS); Object.assign(ME,st.me||{}); lsSet('poe2app.me',ME); Object.assign(TS,st.trade||{}); lsSet('poe2app.trade',TS); changed=true; }
-  const tj=await fileJson(F['trans.json']); if(tj&&(tj.updated||0)>((lsGet('poe2.trans',null)||{}).updated||0)){ lsSet('poe2.trans',tj.cleared?{}:tj); changed=true; }
+  if(st&&(force?st.updated!==(PS.updated||0):st.updated>(PS.updated||0))){ Object.assign(PS,st.ps,{updated:st.updated}); lsSet('poe2.my',PS); Object.assign(ME,st.me||{}); lsSet('poe2app.me',ME); Object.assign(TS,st.trade||{}); lsSet('poe2app.trade',TS); changed=true; }
+  const tj=await fileJson(F['trans.json']); if(tj&&(force?(tj.updated||0)!==((lsGet('poe2.trans',null)||{}).updated||0):(tj.updated||0)>((lsGet('poe2.trans',null)||{}).updated||0))){ lsSet('poe2.trans',tj.cleared?{}:tj); changed=true; }
   const ag=await fileJson(F['atlas-guide.json']); if(ag&&ag.fetched&&(!lsGet('poe2.atlasGuide',null)||Date.parse(ag.fetched)>Date.parse(lsGet('poe2.atlasGuide',{}).fetched||0))){ lsSet('poe2.atlasGuide',ag); AT.guide=ag; }
   const c=await fileJson(F['catalog.json']); if(c&&(!CAT||Date.parse(c.fetched)>Date.parse(CAT.fetched))){ CAT=c; lsSet('poe2.cat',CAT); }
-  const ch=await fileJson(F['char.json']); if(ch&&(!CH||Date.parse(ch.fetched)>Date.parse(CH.fetched))){ CH=ch; lsSet('poe2app.char',ch); changed=true; }
+  const ch=await fileJson(F['char.json']); if(ch&&(!CH||(force?ch.fetched!==CH.fetched:Date.parse(ch.fetched)>Date.parse(CH.fetched)))){ CH=ch; lsSet('poe2app.char',ch); changed=true; }
   for(const n of Object.keys(F)){ const m=n.match(/^build-(.+)\.json$/); if(!m) continue; const loc=m[1]===BID?RAW:localBuild(m[1]);
-    if(!loc||F[n].size>0){ const rb=await fileJson(F[n]); if(rb&&(!loc||newest(rb)>newest(loc))){ keepBuild(rb); if(m[1]===PS.cur) changed=true; } } }
+    if(!loc||F[n].size>0){ const rb=await fileJson(F[n]); if(rb&&(!loc||(force?newest(rb)!==newest(loc):newest(rb)>newest(loc)))){ keepBuild(rb); if(m[1]===PS.cur) changed=true; } } }
   if(changed||PS.cur!==BID){ const r=localBuild(PS.cur)||(PS.cur===LEGACY?await siteRaw():null); if(r) applyBuild(r); }
   return true;
 }
@@ -2918,16 +2921,19 @@ $('#refBtn').addEventListener('click',async()=>{
   if(tok()) return syncNow(false);
   msg('데이터는 폰 앱이 받아요 (앱에서 ↻ 새로고침). PC에서도 보려면 ⚙에서 동기화를 켜 주세요.');
 });
-$('#setBtn').onclick=()=>{ $('#tokIn').value=tok(); const at=lsGet('poe2.synced',0); $('#tokMsg').textContent=tok()?('동기화 켜짐'+(at?' · 마지막으로 올린 시각 '+fmtT(at):'')):'동기화 꺼짐 (토큰 없음)'; $('#setDlg').showModal(); };
+$('#setBtn').onclick=()=>{ $('#syncRO').checked=syncRO(); $('#tokIn').value=tok(); const at=lsGet('poe2.synced',0); $('#tokMsg').textContent=tok()?('동기화 켜짐'+(syncRO()?' · 받기만':'')+(at?' · 마지막으로 올린 시각 '+fmtT(at):'')):'동기화 꺼짐 (토큰 없음)'; $('#setDlg').showModal(); };
 $('#setClose').onclick=()=>$('#setDlg').close();
+$('#syncRO').onchange=e=>{ try{ localStorage.setItem('poe2app.syncro',e.target.checked?'1':'0'); }catch(_){ } $('#tokMsg').textContent=e.target.checked?'이 기기는 이제 받기만 해요.':'이 기기 변경도 Gist에 올라가요 (나중에 바뀐 쪽이 이겨요).'; };
 $('#syncNow').onclick=async()=>{ $('#tokMsg').textContent='동기화 중…'; await syncNow(false); $('#tokMsg').textContent=$('#dataMsg').textContent; };
 $('#tokDel').onclick=()=>{ try{ localStorage.removeItem('poe2app.ghtoken'); localStorage.removeItem('poe2.gist'); }catch(_){} GID=null; $('#tokIn').value=''; $('#tokMsg').textContent='토큰을 지웠어요. 이 기기의 데이터는 그대로 남아요.'; };
 $('#tokSave').onclick=async()=>{ const v=$('#tokIn').value.trim(); if(!v){ $('#tokMsg').textContent='토큰을 붙여넣어 주세요'; return; }
   try{ localStorage.setItem('poe2app.ghtoken',v); localStorage.removeItem('poe2.gist'); }catch(_){ $('#tokMsg').textContent='이 기기에 저장할 수 없어요'; return; }
   GID=null; $('#tokMsg').textContent='확인 중…';
   try{ const r=await gapi('/gists?per_page=1'); if(!r.ok) throw new Error(r.status===403||r.status===404?'Gist 권한이 없어요 (Account permissions → Gists: Read and write)':'HTTP '+r.status);
-    const had=await syncPull(); if(!had) await syncPushAll(); else await flushSync();
-    $('#tokMsg').textContent=had?'✓ 내 Gist의 데이터를 받아 왔어요. 이제 이 기기 변경도 자동으로 올라가요.':'✓ 내 Gist를 만들고 이 기기 데이터를 올렸어요.'; }
+    pushQ={}; clearTimeout(pushT); /* 연결 전에 쌓인 이 기기 변경은 버림 — Gist(폰) 쪽이 먼저 */
+    const had=await syncPull(true);
+    if(!had&&!syncRO()) await syncPushAll();
+    $('#tokMsg').textContent=had?(syncRO()?'✓ 내 Gist(폰) 데이터를 받아 왔어요. 이 기기는 받기만 해요 — 폰 데이터를 덮어쓰지 않아요.':'✓ 내 Gist(폰) 데이터를 받아 왔어요. 이제 이 기기 변경도 자동으로 올라가요.'):(syncRO()?'Gist에 아직 데이터가 없어요. 폰 앱에서 먼저 토큰을 넣어 주세요 (이 기기는 받기만).':'✓ 내 Gist를 만들고 이 기기 데이터를 올렸어요.'); }
   catch(e){ $('#tokMsg').textContent='확인 실패: '+e.message; } };
 
 async function boot(){
