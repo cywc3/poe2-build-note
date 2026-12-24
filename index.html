@@ -1656,7 +1656,9 @@ const TS=(()=>{ try{ return JSON.parse(localStorage.getItem('poe2app.trade')||'n
 TS.status=TS.status||'securable'; TS.per=TS.per||5; TS.mode=TS.mode||'price'; TS.budget=TS.budget||1; TS.rate=TS.rate||0; TS.res2=TS.res2||{}; delete TS.res;
 const tSave=()=>{ try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } stateChanged(); };
 let tBusy=false, tAuto={}, TSTAT=null; const tPend=new Set(), tDone=new Set(); /* 칸별 검색 상태: 갱신 중 / 갱신 완료 */
-function loadTStat(){ if(TSTAT) return Promise.resolve(TSTAT); return fetch('trade_stats.json').then(r=>r.ok?r.json():{}).then(j=>(TSTAT=j)).catch(()=>(TSTAT={})); }
+let TBCAT={};
+function loadTStat(){ if(TSTAT) return Promise.resolve(TSTAT); fetch('base_cat.json').then(r=>r.ok?r.json():{}).then(j=>{ TBCAT=j; if(TSTAT&&document.getElementById('tGrid')) renderTradeCards(); }).catch(()=>{});
+  return fetch('trade_stats.json').then(r=>r.ok?r.json():{}).then(j=>(TSTAT=j)).catch(()=>(TSTAT={})); }
 function stageKey(){ const s=stages()[stage]; return s.b.slug+'|'+s.v.id; }
 function rawStage(){ const S=stages()[stage]; const b=RAW.builds.find(x=>x.slug===S.b.slug); return b&&b.variants.find(v=>v.id===S.v.id); }
 /* 이 구간의 장비 칸 (플라스크·호신부는 값이 싸서 빼고, 주얼은 넣음) */
@@ -1701,6 +1703,7 @@ function tOpts(x){
   const r=x.r, it=x.it, cls=tClasses(x.key,r), imn=r.imn, L=[], seen={};
   const isImp=i=>imn!=null?i<imn:false;
   const n=r.num;
+  if(!r.u&&(r.b||r.n)&&!/^(amulet|leftRing|rightRing|extraRing|belt)/.test(x.key)) L.push({k:'base',label:'베이스 고정: '+(DICTJ.bases[r.b||r.n]||r.b||r.n),base:1,def:0});
   if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:1}); }); }
   if(n&&n.w){ if(n.pd>0) L.push({k:'pdps',label:'물리 DPS',v:Math.round(n.pd),eq:'pdps',def:0}); if(n.ed>0) L.push({k:'edps',label:'원소 DPS',v:Math.round(n.ed),eq:'edps',def:0}); }
   const resSlot=tResSlot(x.key);
@@ -1767,6 +1770,7 @@ function tSel(x,o){ if(o.nf) return false; if(o.gaff) return !!tGaff(x); const s
 function tQuery(x,mult){
   const r=x.r, opts=tOpts(x).filter(o=>tSel(x,o)), A=[], OR=[], EQ={};
   opts.forEach(o=>{
+    if(o.base) return;
     if(o.res){ const v=tResV(x,o); if(v>0) A.push({id:o.id,value:{min:v}}); return; }
     if(o.eq){ EQ[o.eq]={min:tMin(x,o,mult)}; return; }
     if(o.gaff){ const g=tGaff(x); if(g==='any') OR.push(T_GREATER.map(n=>({id:'explicit.'+T_AFF['Greater '+n][0]+'|'+T_AFF['Greater '+n][1]}))); else if(T_AFF['Greater '+g]) A.push({id:'explicit.'+T_AFF['Greater '+g][0]+'|'+T_AFF['Greater '+g][1]}); return; }
@@ -1781,7 +1785,10 @@ function tQuery(x,mult){
   else { q.query.filters.type_filters={filters:{rarity:{option:'nonunique'}}};
     const cat={amulet:'accessory.amulet',leftRing:'accessory.ring',rightRing:'accessory.ring',extraRing:'accessory.ring',belt:'accessory.belt'}[k];
     if(cat) q.query.filters.type_filters.filters.category={option:cat};
-    else if(r.b||r.n) q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; }
+    else if(r.b||r.n){ const bo=tOpts(x).find(o=>o.base);
+      /* 베이스 고정(체크)일 때만 베이스 이름으로, 아니면 같은 종류(단검·투구…) 전체에서 찾음 */
+      if(bo&&tSel(x,bo)) q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n;
+      else { const c=TBCAT[r.b||r.n]||({helmet:'armour.helmet',body:'armour.chest',gloves:'armour.gloves',boots:'armour.boots'})[k]||(/^jewel/.test(k)?'jewel':null); if(c) q.query.filters.type_filters.filters.category={option:c}; else q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; } } }
   return {q};
 }
 /* 디브 제한: 정한 수치에서 시작해 단계마다 더 낮춤(기본 -10% 기준 90→75→60→50%) */
