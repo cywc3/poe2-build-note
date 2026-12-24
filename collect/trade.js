@@ -76,11 +76,22 @@ function nums(it) {
   if (ex.ar) o.ar = ex.ar; if (ex.ev) o.ev = ex.ev; if (ex.es) o.es = ex.es;
   return Object.keys(o).length ? o : null;
 }
+const mtOf = it => {
+  const ex = it.extended || {}, H = (ex.hashes || {}).explicit || [], MD = (ex.mods || {}).explicit || [];
+  return (it.explicitMods || []).map((_, i) => {
+    const h = H[i]; if (!h) return null;
+    const md = MD[(h[1] || [])[0]]; if (!md) return null;
+    const mg = (md.magnitudes || []).filter(m => m.hash === h[0]);
+    const avg = k => mg.length ? mg.reduce((a, m) => a + (+m[k] || 0), 0) / mg.length : null;
+    return { t: md.tier || '', s: String(h[0]).replace(/^explicit\./, ''), lo: avg('min'), hi: avg('max') };
+  });
+};
 const slim = r => {
   const it = r.item || {}, ls = r.listing || {};
   return {
     id: r.id, name: clean(it.name), type: clean(it.typeLine || it.baseType), num: nums(it), res: resOf([...(it.implicitMods || []), ...(it.explicitMods || []), ...(it.runeMods || []), ...(it.desecratedMods || []), ...(it.fracturedMods || [])].map(modText)), rarity: it.rarity || '', ilvl: it.ilvl, icon: it.icon,
     mods: [...(it.implicitMods || []).map(modText).map(t => '※ ' + t), ...(it.explicitMods || []).map(modText), ...(it.desecratedMods || []).map(modText), ...(it.fracturedMods || []).map(modText)].map(clean).filter(Boolean),
+    mt: mtOf(it), // 일반 옵션 줄마다 티어 정보(거래소 extended: 스탯 번호·그 티어의 범위·거래소 티어 글자)
     corrupted: !!it.corrupted,
     price: ls.price ? { amount: ls.price.amount, cur: ls.price.currency } : null,
     seller: ls.account && (ls.account.lastCharacterName || ls.account.name), online: !!(ls.account && ls.account.online),
