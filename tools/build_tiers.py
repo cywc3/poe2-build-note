@@ -53,7 +53,23 @@ for b in B.values():
     k = json.dumps(sorted(b['tags']))
     if k not in Ti: Ti[k] = len(T); T.append(sorted(b['tags']))
     Bm[b['name']] = Ti[k]
-json.dump({'w': W, 't': T, 'b': Bm, 's': S}, open('tiers.json', 'w'), separators=(',', ':'))
+# 매물 옵션 문장 → 스탯 번호 (거래소가 티어를 안 줄 때 문장으로 찾음): EE2 ko·en 문장, 숫자는 #, '+' 뺌
+NUM = re.compile(r'[+-]?\d+(?:\.\d+)?')
+def norm(t): return re.sub(r'\s+', ' ', NUM.sub('#', t).replace('+#', '#')).strip()
+K = {}
+for lang in ('ko', 'en'):
+    for ln in open(E.rstrip('/').rsplit('/', 1)[0] + '/' + lang + '/stats.ndjson', encoding='utf8'):
+        o = json.loads(ln)
+        for x in (o.get('stats', []) if 'resolve' in o else [o]):
+            ex = [i.split('.', 1)[1] for i in ((x.get('trade') or {}).get('ids') or {}).get('explicit', []) if i.split('.', 1)[1] in S]
+            if not ex: continue
+            for m in x.get('matchers', []):
+                k = norm(m.get('string', ''))
+                if k:
+                    L = K.setdefault(k, [])
+                    for e in ex:
+                        if e not in L: L.append(e)
+json.dump({'w': W, 't': T, 'b': Bm, 's': S, 'k': K}, open('tiers.json', 'w'), separators=(',', ':'))
 miss = sorted({x['id'] for m in M.values() if m.get('domain') == 'item' and m.get('generation_type') in ('prefix', 'suffix') for x in m['stats'] if x['id'] not in g2t})
 print('티어표에 못 넣은 게임 스탯', len(miss), miss[:40])
 print('스탯', len(S), '붙는 태그', len(W), '베이스', len(Bm))

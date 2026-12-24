@@ -1840,7 +1840,14 @@ function tTierRows(id,tags){ const rows=TTIER&&TTIER.s[id]; if(!rows||!tags) ret
   if(!ok.length) return null; const m={}; ok.forEach(r=>{ if(!m[r[0]]||m[r[0]][1]<r[1]) m[r[0]]=r; });
   return Object.values(m).sort((a,b)=>a[0]-b[0]); }
 /* 매물 옵션 줄의 티어: 거래소가 준 그 티어 범위를 티어표에서 찾아 T번호(1 = 가장 높음), 못 찾으면 거래소 티어 글자 */
-function tModTier(x,m){ if(!m) return ''; const L=x&&tTierRows(m.s,tTagsOf(x,{})); if(L&&m.lo!=null){ const i=L.findIndex(r=>Math.abs(r[0]-m.lo)<0.01); if(i>=0) return 'T'+(L.length-i); } return m.t||''; }
+function tModTier(x,m,text){ const tags=x&&tTagsOf(x,{});
+  if(m&&m.s){ const L=tTierRows(m.s,tags); if(L&&m.lo!=null){ const i=L.findIndex(r=>Math.abs(r[0]-m.lo)<0.01); if(i>=0) return 'T'+(L.length-i); } }
+  /* 거래소가 티어를 안 주면 문장으로: 숫자를 #으로 바꿔 스탯 번호를 찾고, 수치(범위면 평균)가 들어가는 티어 */
+  if(TTIER&&TTIER.k&&text&&tags){ const t=String(text), ids=TTIER.k[t.replace(/[+-]?\d+(?:\.\d+)?/g,'#').replace(/\+#/g,'#').replace(/\s+/g,' ').trim()];
+    const n=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+    if(ids&&n.length){ const v=/#~#|# to #/.test(t.replace(/\d+(?:\.\d+)?/g,'#'))&&n.length>=2?(n[0]+n[1])/2:n[0];
+      for(const id of ids){ const L=tTierRows(id,tags); if(!L) continue; let k=-1; L.forEach((r,i)=>{ if(v>=r[0]-0.01&&v<=r[1]+0.01) k=i; }); if(k>=0) return 'T'+(L.length-k); } } }
+  return (m&&m.t)||''; }
 /* 고른 티어(최소 수치, TS.tier[구간|칸][조건]) — 기본은 목표 수치가 들어가는 티어 */
 function tTierIdx(x,o,L){ const s=(TS.tier||{})[tSelKey(x)], v=s&&o.k in s?+s[o.k]:null; const tv=Math.abs(o.v);
   if(v!=null){ const i=L.findIndex(r=>r[0]===v); if(i>=0) return i; }
@@ -1919,7 +1926,7 @@ function tNumCmp(o,tn){ const n=o.num; if(!n) return '';
 function tItemHtml(o,tn,key){ const d=toDiv(o.price), picked=key&&tPick()[key]&&tPick()[key].id===o.id;
   const X=key&&stageItems().find(y=>y.key===key), nImp=(o.mods||[]).filter(m=>/^※/.test(m)).length;
   const imps=(o.mods||[]).filter(m=>/^※/.test(m)).map(m=>tClean(m.replace(/^※\s*/,''))), mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
-  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=o.mt&&tModTier(X,o.mt[i]); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=tModTier(X,o.mt&&o.mt[i],m); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
 function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;
   const a=[]; if(tn.ar) a.push(`방어도 <b>${nf(tn.ar)}</b>`); if(tn.ev) a.push(`회피 <b>${nf(tn.ev)}</b>`); if(tn.es) a.push(`에너지 보호막 <b>${nf(tn.es)}</b>`); return a.length?'목표 '+a.join(' · ')+(tn.src==='calc'?' <small>(계산값)</small>':''):''; }
 function tBtnTxt(){ const bud=TS.mode==='budget'; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; }
