@@ -119,7 +119,12 @@ for (const job of ARGS.jobs) {
         q.query = q.query || {}; q.query.filters = q.query.filters || {};
         if (rule) q.query.filters.trade_filters = { filters: { price: { option: rule.cur, max: +rule.max } } };
         q.sort = q.sort && !q.sort.price ? q.sort : { price: 'asc' }; // 저항 많은 순 등 다른 정렬은 그대로
-        const res = await api('/search/poe2/' + encodeURIComponent(league), q);
+        let res;
+        try { res = await api('/search/poe2/' + encodeURIComponent(league), q); }
+        catch (e1) { // 거래소가 이 정렬을 모르면 가격 순으로 한 번 더
+          if (q.sort.price || !/sort/i.test(e1.message || '')) throw e1;
+          q.sort = { price: 'asc' }; out.sortFb = 1; res = await api('/search/poe2/' + encodeURIComponent(league), q);
+        }
         total += res.total || 0; qid = qid || res.id;
         const ids = (res.result || []).slice(0, Math.min(30, job.per || ARGS.per || 5));
         for (let c = 0; c < ids.length; c += 10) { // 거래소 fetch 는 한 번에 10개까지
@@ -136,7 +141,7 @@ for (const job of ARGS.jobs) {
       out = { key: job.key, total: (out.total || 0) + total, qid: out.qid || qid, items: [...prev, ...items.filter(x => !ids.has(x.id))], err: out.err || err, step: null, at: Date.now(), merge: 1 };
       continue;
     }
-    out = { key: job.key, total, qid, items, err, step: job.steps.length > 1 ? si : null, at: Date.now() };
+    out = { key: job.key, total, qid, items, err, sortFb: out.sortFb, step: job.steps.length > 1 ? si : null, at: Date.now() };
     if (items.length) break;
   }
   send(out);

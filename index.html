@@ -1833,7 +1833,8 @@ function tQuery(x,mult){
   OR.forEach(g=>q.query.stats.push({type:'count',value:{min:1},filters:g}));
   if(Object.keys(EQ).length) q.query.filters.equipment_filters={filters:EQ};
   /* 저항 많은 순(방어구·장신구, TS.sort[칸]='res'): 원소 저항 합계 가중치 묶음(가중치 1, 최소 없음)을 붙이고 그 묶음 값으로 내림차순 */
-  if(tResSlot(x.key)&&tSortOf(x.key)==='res'){ q.query.stats.push({type:'weight',filters:['fire','cold','lightning'].map(e=>({id:'pseudo.pseudo_total_'+e+'_resistance',value:{weight:1}}))}); q.sort={['statgroup.'+(q.query.stats.length-1)]:'desc'}; }
+  /* 저항 많은 순: 원소 저항 합계 유사 스탯을 조건(수치 없음)으로 넣고 그 스탯으로 내림차순 — 카카오 거래소는 statgroup 정렬을 모름 */
+  if(tResSlot(x.key)&&tSortOf(x.key)==='res'){ const sid='pseudo.pseudo_total_elemental_resistance'; if(!q.query.stats.length) q.query.stats.push({type:'and',filters:[]}); q.query.stats[0].filters.push({id:sid}); q.sort={['stat.'+sid]:'desc'}; }
   const k=x.key.split('.')[0];
   if(r.u){ q.query.name=DICTJ.uniques[r.n]||r.n; q.query.filters.type_filters={filters:{rarity:{option:'unique'}}}; }
   else { q.query.filters.type_filters={filters:{rarity:{option:'nonunique'}}};
@@ -1912,7 +1913,7 @@ function renderTradeCards(){ tBtnTxt(); try{ renderResPanel(); }catch(e){ consol
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
       ${flt}${fmyH}${resHtml}
       ${tResSlot(x.key)?`<div class="tsort"><span class="small">정렬</span><button data-sort="${esc(x.key)}" data-sv="price" class="${tSortOf(x.key)==='price'?'on':''}">싼 순</button><button data-sort="${esc(x.key)}" data-sv="res" class="${tSortOf(x.key)==='res'?'on':''}">저항 많은 순</button></div>`:''}
-      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
+      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r&&r.sortFb?'<span class="cnt">거래소가 저항 정렬을 몰라 싼 순으로 받음</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
