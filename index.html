@@ -28,6 +28,14 @@ a{color:var(--gold)}button{font:inherit;color:inherit}
 .gc .g2 .gcol+.gcol{border-left:1px dashed var(--line);padding-left:10px}
 #meGear.cmpv{grid-template-columns:1fr}
 @media(min-width:900px){#meGear.cmpv{grid-template-columns:1fr 1fr}}
+details.gc>summary.hd{cursor:pointer;list-style:none}
+details.gc>summary.hd::-webkit-details-marker{display:none}
+details.gc>summary .gsm{flex:1;min-width:0;font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 8px}
+details.gc[open]>summary .gsm{visibility:hidden}
+details.gc>summary.hd::after{content:'▾';color:var(--mute);margin-left:6px}
+details.gc[open]>summary.hd::after{content:'▴'}
+.gdet{margin-top:4px}
+.gdet>summary{cursor:pointer;font-size:12.5px;color:var(--mute);min-height:28px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -713,7 +721,7 @@ details.on>.onote{margin-top:8px}
   </section>
 
   <section class="card" style="margin-top:20px">
-    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">장비</h2><button class="ghost" id="meCmp" aria-pressed="false">가이드 장비와 나란히 비교</button></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">장비</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" id="meGearAll">모두 접기</button><button class="ghost" id="meCmp" aria-pressed="false">가이드 장비와 나란히 비교</button></span></div>
     <p class="hint">지금 내 장비와 수치(무기 DPS · 방어도 · 회피 · 에너지 보호막)예요. 비교를 켜면 가이드 구간 장비가 옆에 나오고, 가이드 옵션을 내 장비가 채우는지 표시돼요: ✓ 충족 · △ 있는데 수치가 낮음 · ✗ 없음 · 굵은 글씨는 ★필수 옵션. 저항은 "모든 원소 저항"도 합쳐서 계산해요.</p>
     <div class="gearc" id="meGear"></div>
   </section>
@@ -2039,6 +2047,20 @@ function cmpGear(si){
       else st=!mods.length||mods.filter(x=>x.st==='ok').length*2>=mods.length?'ok':'part';
       out.push({key,slot,g,r,it,mods,st}); });
   });
+  /* 주얼: 칸이 없어서 짝을 지어 비교 — 고유는 이름이 같은 것, 나머지는 같은 베이스 → 남은 것 순서대로. 가이드에 없는 내 주얼은 뒤에 따로 */
+  const myJ=(CH.jewels||[]).slice(), used=new Set();
+  const gj=Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5)));
+  const pick=f=>{ const i=myJ.findIndex((x,j)=>!used.has(j)&&f(x)); if(i<0) return null; used.add(i); return myJ[i]; };
+  const pairs=gj.map(k=>({k,g:v.eq[k],r:raw.eq[k]}));
+  pairs.forEach(p=>{ if(p.r&&p.r.u) p.it=pick(x=>x.r==='Unique'&&x.n===p.r.n); });
+  pairs.forEach(p=>{ if(!p.it&&p.r&&!p.r.u) p.it=pick(x=>x.r!=='Unique'&&x.b===(p.r.b||p.r.n)); });
+  pairs.forEach(p=>{ if(!p.it&&p.r&&!p.r.u) p.it=pick(x=>x.r!=='Unique'); });
+  pairs.forEach((p,n)=>{ const {g,r,it}=p; if(!g||!r) return; const T=it?modTotals(it):new Map();
+    const mods=(r.m||[]).map((m,i)=>{ const must=m[0]==='!', s=m.replace(/^!/,''), k=tmpl(s), need=num(s), have=T.has(k)?T.get(k):T.get(k+' to attacks');
+      return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:have==null?'miss':have+1e-9>=need?'ok':'low'}; });
+    const st=!it?'empty':g.u?(it.n===(g.en||r.n)?'ok':'swap'):(!mods.length||mods.filter(x=>x.st==='ok').length*2>=mods.length?'ok':'part');
+    out.push({key:p.k,slot:'주얼 '+(n+1),g,r,it,mods,st}); });
+  myJ.forEach((it,j)=>{ if(!used.has(j)) out.push({key:'myjewel'+j,slot:'주얼 (가이드에 없음)',g:null,r:null,it,mods:[],st:'extra'}); });
   return out;
 }
 function cmpSkills(si){
@@ -2131,7 +2153,7 @@ function renderMe(){
   const sk=S.rows.length+S.rows.reduce((a,r)=>a+r.sups.length,0), skd=S.rows.filter(r=>r.best).length+S.rows.reduce((a,r)=>a+r.sups.filter(s=>s.st==='ok').length,0);
   const gd=G.filter(x=>x.st==='ok').length;
   const kp=(t,a,b,extra)=>`<div class="kp"><small>${t}</small><b>${b?Math.round(a*100/b):0}%</b><small>${a} / ${b}${extra?' · '+extra:''}</small><div class="tk"><div class="fl" style="width:${b?a*100/b:0}%"></div></div></div>`;
-  $('#meKpi').innerHTML=kp('스킬·보조 젬',skd,sk)+kp('패시브',T.done,T.total,`전직 ${T.ascP.filter(p=>p.ok).length}/${T.ascP.length}`)+kp('장비 옵션',gd,G.length);
+  $('#meKpi').innerHTML=kp('스킬·보조 젬',skd,sk)+kp('패시브',T.done,T.total,`전직 ${T.ascP.filter(p=>p.ok).length}/${T.ascP.length}`)+kp('장비 옵션',gd,G.filter(x=>x.st!=='extra').length);
   { const box=$('#meStages'), b=box.querySelector('[aria-pressed=true]'); if(b) box.scrollLeft=b.offsetLeft-box.offsetLeft-12; }
   renderPlay(si); renderUpg(si,'#meUpg',CH);
   const todo=meTodo(si,S,T,G);
@@ -2148,7 +2170,7 @@ function renderMe(){
     <div><div class="small" style="margin-bottom:6px">${todoN.length?'다음에 찍을 주요 노드 (순서대로, 누르면 지도에서 보기)':'이 구간 주요 노드는 다 찍었어요'}</div><div class="ntl">${todoN.map((p,i)=>`<span class="${i===0?'nx':'miss'}" data-node="${esc(p.id)}" role="button" tabindex="0" style="cursor:pointer"><b style="color:${i===0?'var(--ink)':'#ff8a73'};padding-left:6px">${i+1}</b>${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>`;
   if(mapHome()==='me') treeSet(guideTreeOf(si),CH.tree);
   // 장비
-  const SN={ok:['ok','충족'],part:['part','일부'],must:['miss','★필수 없음'],swap:['part','교체 추천'],empty:['miss','비어 있음']};
+  const SN={ok:['ok','충족'],part:['part','일부'],must:['miss','★필수 없음'],swap:['part','교체 추천'],empty:['miss','비어 있음'],extra:['part','가이드에 없음']};
   const cmp=!!ME.cmp; $('#meCmp').setAttribute('aria-pressed',cmp); $('#meCmp').textContent=cmp?'내 장비만 보기':'가이드 장비와 나란히 비교';
   /* 장비 수치 줄: 무기 = 물리·원소 DPS, 방어구 = 방어도·회피·에너지 보호막 (계산값이면 표시) */
   const gNum=(n,vs)=>{ if(!n) return ''; const d=(a,b)=>vs&&b?` <span class="${a>=b?'up':'dn'}">${a>=b?'+':''}${nf(a-b)}</span>`:''; const P=[];
@@ -2156,18 +2178,25 @@ function renderMe(){
     else [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]||(vs&&vs[k])) P.push(`${l} <b>${nf(n[k]||0)}</b>${d(n[k]||0,vs&&vs[k])}`); });
     return P.length?`<div class="gnum">${P.join(' · ')}${n.src==='calc'?' <small>(계산값)</small>':''}</div>`:''; };
   $('#meGear').classList.toggle('cmpv',cmp);
-  $('#meGear').innerHTML=G.map(x=>{ const it=x.it, s=SN[x.st], mn=it?itNums(it):null, gn=(x.g&&x.g.num)||(x.r&&x.r.num)||null;
-    const myMods=it?[...it.im,...it.rune,...it.m].map(m=>`<li>${esc(TR.tx.mod(m))}</li>`).join(''):'';
-    const mineCol=`<div class="gcol"><div class="gtag">내 장비</div>${it?`<div class="mine ${esc(it.r)}">${esc(itemKo(it))}</div>${gNum(mn,cmp?gn:null)}${myMods?`<ul class="mym">${myMods}</ul>`:''}`:'<div class="mine" style="color:var(--mute)">비어 있음</div>'}</div>`;
-    const guideCol=`<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</div>${gNum(gn)}
-      ${x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''}"><span>${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100):''}</span></li>`).join('')}</ul>`:''}</div>`;
-    return `<div class="gc ${x.st==='must'?'must':''}"><div class="hd"><span class="sl">${esc(x.slot)}</span><span class="st ${s[0]}">${s[1]}</span></div>
-      ${cmp?`<div class="g2">${mineCol}${guideCol}</div>`:`${mineCol}<div class="want">가이드: <b style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</b></div>`}</div>`; }).join('');
+  const GO=window.__meGO||(window.__meGO={}); /* 펼친 칸·옵션 목록 기억 (이번 실행 동안) */
+  $('#meGear').innerHTML=G.map(x=>{ const it=x.it, s=SN[x.st]||['part','?'], mn=it?itNums(it):null, gn=(x.g&&x.g.num)||(x.r&&x.r.num)||null, k=x.key;
+    const myMods=it?[...(it.im||[]),...(it.rune||[]),...(it.m||[])].map(m=>`<li>${esc(TR.tx.mod(m))}</li>`).join(''):'';
+    const okN=x.mods.filter(m=>m.st==='ok').length;
+    const det=(id,sum,body)=>body?`<details class="gdet" data-go="${esc(k+'|'+id)}" ${GO[k+'|'+id]?'open':''}><summary>${sum}</summary>${body}</details>`:'';
+    const mineCol=`<div class="gcol"><div class="gtag">내 장비</div>${it?`<div class="mine ${esc(it.r||'')}">${esc(itemKo(it))}</div>${gNum(mn,cmp?gn:null)}${det('my',`내 장비 옵션 ${[...(it.im||[]),...(it.rune||[]),...(it.m||[])].length}줄`,myMods?`<ul class="mym">${myMods}</ul>`:'')}`:'<div class="mine" style="color:var(--mute)">비어 있음</div>'}</div>`;
+    const guideCol=x.g?`<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</div>${gNum(gn)}
+      ${det('g',`가이드 옵션 ${x.mods.length}줄 · ✓ ${okN}`,x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''}"><span>${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100):''}</span></li>`).join('')}</ul>`:'')}</div>`:'<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:var(--mute)">이 주얼은 가이드에 없어요</div></div>';
+    const body=cmp?`<div class="g2">${mineCol}${guideCol}</div>`:`${mineCol}${x.g?`<div class="want">가이드: <b style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</b></div>`:''}`;
+    const open=GO[k]!==0; /* 칸 자체도 접기 (기본 펼침) */
+    return `<details class="gc ${x.st==='must'?'must':''}" data-go="${esc(k)}" ${open?'open':''}><summary class="hd"><span class="sl">${esc(x.slot)}</span><span class="gsm">${it?esc(itemKo(it)):''}</span><span class="st ${s[0]}">${s[1]}</span></summary>${body}</details>`; }).join('');
   $('#meSrc').innerHTML=`출처: <a href="${NINJA}/ko/poe2/profile/${encodeURIComponent(C.acc)}" target="_blank" rel="noopener">poe.ninja 프로필</a> · 비교 기준: ${esc(stages()[si].b.nameKo||stages()[si].b.name)} ${esc(stages()[si].v.title)}`;
   if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{ if($('#v-me').style.display==='block') renderMe(); }).catch(()=>{}); }
   try{ renderTrans(); }catch(e){ console.error('빌드 전환',e); }
 }
 $('#meCmp').onclick=()=>{ ME.cmp=!ME.cmp; meSave(); renderMe(); };
+$('#meGear').addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details[data-go]')) return; const GO=window.__meGO||(window.__meGO={}), k=d.dataset.go;
+  if(d.classList.contains('gc')) GO[k]=d.open?1:0; else GO[k]=d.open?1:0; },true);
+$('#meGearAll').onclick=()=>{ const ds=[...document.querySelectorAll('#meGear details.gc')], anyOpen=ds.some(d=>d.open); ds.forEach(d=>d.open=!anyOpen); $('#meGearAll').textContent=anyOpen?'모두 펼치기':'모두 접기'; };
 $('#meStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ms]'); if(!b) return; const i=+b.dataset.ms; ME.stage=i===autoStage(CH?CH.level:1)?null:i; meSave(); renderMe(); });
 $('#meAct').addEventListener('change',e=>{ const v=e.target.value; ME.act=v===autoAct(CH?CH.level:1)?null:v; meSave(); renderMe(); });
 $('#meAcc').addEventListener('change',e=>{ const v=e.target.value.trim().replace('#','-'); if(!v||v===ME.acc) return; ME.acc=v; ME.name=''; meSave(); if(canCollect()) meFetch(false); });
