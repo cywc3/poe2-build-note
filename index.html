@@ -1783,11 +1783,11 @@ function tOpts(x){
     L.push({k,label,id:st.id,alt:st.alt,v:st.fixed?null:st.v,mine:1,def:0}); }); }
   /* 창백한 군주의 요구인데 목표에 Greater 친화력이 없으면(0~1개라 없는 판도 있음) 골라서 조건에 넣을 수 있게 */
   /* 방어구·장신구: 저항은 원소별 합계(유사 스탯)로 — 목표 장비의 저항 합을 기준, 기본 체크 (막대로 조절) */
-  if(resSlot){ const tg=tResOf(r.m), N=tResNow(), mine=tMine(x.key)||{};
+  if(resSlot){ const tg=tResOf(r.m), N=tResAfter(x.key), mine=tMine(x.key)||{}, pk=N&&N[0]&&N[0].picked?` (다른 칸 고른 매물 ${N[0].picked}개 반영)`:'';
     T_RES.forEach(([k,ko],i)=>{ const c=N&&N[i], lack=c&&k!=='chaos'?Math.max(0,c.max-c.cur):0;
       /* 최대치까지: 이 칸을 바꾸면 지금 장비 저항이 빠지니 '지금 장비 + 모자란 양 − 넘친 양'이 이 칸에서 필요한 저항 */
       const need=c&&k!=='chaos'?Math.max(0,(mine[k]||0)+lack-c.over):null;
-      const note=c&&k!=='chaos'&&(lack||mine[k])?(lack?`최대치 ${c.max}%까지 ${lack}% 남음 · 이 칸에서 ${need}% 필요`:`이 칸 바꾸면 ${need}% 필요(지금 장비 +${mine[k]||0}%${c.over?` − 넘침 ${c.over}`:''})`):'';
+      const note=c&&k!=='chaos'&&(lack||mine[k])?(lack?`최대치 ${c.max}%까지 ${lack}% 남음 · 이 칸에서 ${need}% 필요`:`이 칸 바꾸면 ${need}% 필요(지금 장비 +${mine[k]||0}%${c.over?` − 넘침 ${c.over}`:''})`)+pk:'';
       L.push({k:'r_'+k,grp:'res',label:ko+' 저항 합계'+(tg[k]?' +'+tg[k]+'%':''),note,id:'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance',alt:[],v:tg[k]||need||(k==='chaos'?10:20),def:tg[k]>0?1:0}); });
     /* 원소 저항 아무거나 합계(화염+냉기+번개, 카오스 뺌): 여러 칸을 바꿀 때 어느 원소부터 잡을지 애매하면 — 기본 해제 */
     const es=tg.fire+tg.cold+tg.light, en=N?N.slice(0,3).reduce((a,c)=>a+Math.max(0,(mine[c.k]||0)+Math.max(0,c.max-c.cur)-c.over),0):0;
@@ -1821,6 +1821,9 @@ function tResNow(){ if(!CH||!CH.stats||!CH.stats.res) return null; const st=CH.s
     raw+=d; const max=M[i]||75; return {k,ko,raw,max,cur:Math.min(raw,max),over:Math.max(0,raw-max),adj:d}; }); }
 /* 선택한 매물(칸마다 하나, TS.pick[구간][칸]) — 저항 패널에서 '바꾸면 저항'을 계산 */
 const tPick=()=>((TS.pick||{})[stageKey()])||{};
+/* 다른 칸에서 고른 매물까지 반영한 저항(이 칸은 빼고): 칸마다 '최대치까지 남은 양·이 칸에서 필요'를 이 기준으로 */
+function tResAfter(except){ const N=tResNow(); if(!N) return null; const PK=tPick(), keys=Object.keys(PK).filter(k=>k!==except&&tResSlot(k));
+  return N.map(c=>{ let raw=c.raw; keys.forEach(k=>{ const m=tMine(k)||{}, o=PK[k].res||{}; raw+=(o[c.k]||0)-(m[c.k]||0); }); return {...c,raw,cur:Math.min(raw,c.max),over:Math.max(0,raw-c.max),picked:keys.length}; }); }
 const T_GREATER=Object.keys(T_AFF).filter(k=>/^Greater /.test(k)).map(k=>k.slice(8)).sort();
 const tGaff=x=>{ const s=(TS.sel||{})[tSelKey(x)]; return (s&&s.gaffv)||''; };
 const tSelKey=x=>stageKey()+'|'+x.key;
