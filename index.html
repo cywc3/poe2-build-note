@@ -1922,7 +1922,8 @@ function popVal(l){ const n=(String(l).match(/\d+(?:\.\d+)?/g)||[]).map(Number);
 function tPopSt(){ const el=$('#tPopSt'); if(!el) return; const P=popsAll()[popKey()];
   el.innerHTML=tPopBusy?`<span class="tst run">${esc(tPopBusy===true?'갱신 중…':tPopBusy)}</span>`:(tPopDone?'<span class="tst ok">갱신 완료 ✓</span> ':'')+(P?`상위 ${P.n}명 기준 · ${esc(ago(P.fetched))}`:'아직 안 모음 — 누르면 상위 캐릭터 장비를 모아요');
   const b=$('#tPopBtn'); if(b){ b.disabled=!canCollect()||!!tPopBusy; b.style.display=canCollect()?'':'none'; } }
-async function tPopRun(){ if(tPopBusy||!canCollect()) return; const key=popKey(), chars=(RAW.meta&&RAW.meta.trap&&RAW.meta.trap.chars||[]).slice().sort((a,b)=>b.l-a.l).slice(0,15);
+const POP_N=30; /* 인기 옵션: 레벨 상위 N명 (사용자 요청 15→30) */
+async function tPopRun(){ if(tPopBusy||!canCollect()) return; const key=popKey(), chars=(RAW.meta&&RAW.meta.trap&&RAW.meta.trap.chars||[]).slice().sort((a,b)=>b.l-a.l).slice(0,POP_N);
   if(!chars.length){ tMsg('이 빌드의 상위 캐릭터 목록이 없어요. 시즌 메타를 먼저 받아 주세요.',true); return; }
   tPopBusy=`갱신 중… (0/${chars.length})`; tPopDone=false; tPopSt();
   const slots={}; let n=0, i=0;
@@ -1935,10 +1936,11 @@ async function tPopRun(){ if(tPopBusy||!canCollect()) return; const key=popKey()
   if(!n){ tPopSt(); tMsg('상위 캐릭터 장비를 못 받았어요. 잠시 뒤 다시 눌러 주세요.',true); return; }
   popsAll()[key]={fetched:new Date().toISOString(),n,slots}; lsSet('poe2.pop',popsAll()); if(tok()) syncSoon({'trade-pop.json':popsAll()});
   tPopDone=true; tPopSt(); renderTradeCards(); }
-/* 칸의 인기 옵션 후보: 2명 이상이 쓴 옵션을 많이 쓴 순으로 8개, 목표 옵션과 같은 스탯·저항(저항 칸)은 뺌, 수치는 중간값 */
+/* 칸의 인기 옵션 후보: 모은 인원의 10%(최소 2명) 이상이 쓴 옵션을 많이 쓴 순으로 8개, 목표 옵션과 같은 스탯·저항(저항 칸)은 뺌, 수치는 중간값 */
 function tPopOpts(x,L,cls,resSlot){ const P=popsAll()[popKey()]; if(!P||x.r.u) return []; const S=P.slots[popGrp(x.key)]; if(!S) return [];
   const have=new Set(L.filter(o=>o.id).map(o=>o.id)), out=[];
-  Object.entries(S).filter(([,e])=>e.c>=2).sort((a,b)=>b[1].c-a[1].c).forEach(([t,e])=>{ if(out.length>=8) return;
+  const minC=Math.max(2,Math.ceil((P.n||0)*0.1));
+  Object.entries(S).filter(([,e])=>e.c>=minC).sort((a,b)=>b[1].c-a[1].c).forEach(([t,e])=>{ if(out.length>=8) return;
     if(resSlot&&tResOf([e.s]).any) return; const st=tStat(e.s,cls,false); if(!st||st.nf||st.fixed&&!st.aff) return; if(have.has(st.id)) return; have.add(st.id);
     const vs=e.v.slice().sort((a,b)=>a-b), med=vs[Math.floor(vs.length/2)];
     out.push({k:'p:'+t,grp:'pop',label:TR.tx.mod(e.s.replace(/[+-]?\d+(?:\.\d+)?/g,m=>m)),cnt:e.c,tot:P.n,id:st.id,alt:st.alt,v:Math.round(med*10)/10,def:0}); });
