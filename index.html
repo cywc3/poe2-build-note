@@ -497,6 +497,8 @@ main{padding-block:20px 60px}
 .tflt span{opacity:.6}
 .tflt span.on{opacity:1;color:#e8d6a8}
 .tflt em{font-style:normal;color:var(--mute)}
+.tmy.tgoal{border-top:none;padding-top:0}
+.tmy.tfound>summary{color:var(--gold)}
 .tmy{margin:6px 0 2px;border-top:1px dashed var(--line);padding-top:4px}
 .tmy>summary{cursor:pointer;font-size:12.5px;color:var(--mute);min-height:32px;display:flex;align-items:center;gap:4px}
 .tmy>summary b{color:var(--gold);font-weight:600}
@@ -1992,6 +1994,8 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
     const fresH=fres.length?`<details class="tmy" data-tres="${esc(x.key)}" ${RO[x.key]?'open':''}><summary>저항 조건${resOn.length?' · <b>'+resOn.map(o=>esc((o.k==='r_ele'?'아무거나':o.label.replace(/ 저항.*$/,'')))+' '+nf(tMin(x,o,1))+'+').join(' · ')+'</b>':' · 체크 없음'}</summary><ul class="tflt">${fres.map(li).join('')}</ul></details>`:'';
     const popOn=fpop.filter(o=>tSel(x,o)).length, PO=window.__tPopO||{}, PP=popsAll()[popKey()];
     const fpopH=fpop.length?`<details class="tmy" data-tpop="${esc(x.key)}" ${(PO[x.key]!=null?PO[x.key]:popOn>0)?'open':''}><summary>인기 옵션 · 상위 ${PP?PP.n:''}명 기준 · ${fpop.length}개${popOn?` · <b>${popOn}개 체크</b>`:''}</summary><ul class="tflt">${fpop.map(li).join('')}</ul></details>`:'';
+    const GO=window.__tGoalO||{}, goalOn=flt0.filter(o=>tSel(x,o)).length;
+    const goalH=`<details class="tmy tgoal" data-tgoal="${esc(x.key)}" ${GO[x.key]?'open':''}><summary>목표 장비 옵션 · ${flt0.length}개${goalOn?` · <b>${goalOn}개 체크</b>`:''}</summary>${flt}</details>`;
     const mi=myEq(x.key), myN=fmy.filter(o=>tSel(x,o)).length, MO=window.__tMyO||{};
     const fmyH=mi?`<details class="tmy" data-tmy="${esc(x.key)}" ${(MO[x.key]!=null?MO[x.key]:myN>0)?'open':''}><summary>내 장비 옵션 · ${esc(itemKo(mi.it))} · ${fmy.length}줄${myN?` · <b>${myN}개 체크</b>`:''}</summary>${fmy.length?`<ul class="tflt">${fmy.map(li).join('')}</ul>`:'<p class="tlv">검색할 옵션 없음</p>'}</details>`:'';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
@@ -2001,10 +2005,10 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
     return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${tPick()[x.key]?'<em class="tswb">선택함</em> ':''}${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
-      ${flt}${fresH}${fpopH}${fmyH}${resHtml}
+      ${goalH}${fresH}${fpopH}${fmyH}${resHtml}
       ${tResSlot(x.key)?`<div class="tsort"><span class="small">정렬</span><button data-sort="${esc(x.key)}" data-sv="price" class="${tSortOf(x.key)==='price'?'on':''}">싼 순</button><button data-sort="${esc(x.key)}" data-sv="res" class="${tSortOf(x.key)==='res'?'on':''}">저항 많은 순</button></div>`:''}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r&&r.sortFb?'<span class="cnt">거래소가 저항 정렬을 몰라 싼 순으로 받음</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
-      <div class="res">${list}</div></details>`; }).join('');
+      ${r?`<details class="tmy tfound" data-tfound="${esc(x.key)}" ${(window.__tFoundO||{})[x.key]===false?'':'open'}><summary>찾은 매물 · ${r.items.length}개${topTxt&&top?' · 최저 '+topTxt:''}</summary><div class="res">${list}</div></details>`:`<div class="res">${list}</div>`}</details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
 }
@@ -2020,7 +2024,7 @@ $('#tGrid').addEventListener('change',e=>{
   const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
   const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
   TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
-$('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.matches('details[data-tpop]')){ const PO=window.__tPopO||(window.__tPopO={}); PO[d.dataset.tpop]=d.open; return; } if(d.matches&&d.matches('details[data-tres]')){ const RO=window.__tResO||(window.__tResO={}); RO[d.dataset.tres]=d.open; return; } if(d.matches&&d.matches('details[data-tmy]')){ const MO=window.__tMyO||(window.__tMyO={}); MO[d.dataset.tmy]=d.open; return; } if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
+$('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.matches('details[data-tgoal]')){ const O=window.__tGoalO||(window.__tGoalO={}); O[d.dataset.tgoal]=d.open; return; } if(d.matches&&d.matches('details[data-tfound]')){ const O=window.__tFoundO||(window.__tFoundO={}); O[d.dataset.tfound]=d.open; return; } if(d.matches&&d.matches('details[data-tpop]')){ const PO=window.__tPopO||(window.__tPopO={}); PO[d.dataset.tpop]=d.open; return; } if(d.matches&&d.matches('details[data-tres]')){ const RO=window.__tResO||(window.__tResO={}); RO[d.dataset.tres]=d.open; return; } if(d.matches&&d.matches('details[data-tmy]')){ const MO=window.__tMyO||(window.__tMyO={}); MO[d.dataset.tmy]=d.open; return; } if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
 $('#tGrid').addEventListener('click',e=>{
   const so=e.target.closest('[data-sort]'); if(so){ TS.sort=TS.sort||{}; TS.sort[so.dataset.sort]=so.dataset.sv; tSave(); renderTradeCards(); return; }
   const pk=e.target.closest('[data-pick]'); if(pk){ const sk=stageKey(), key=pk.dataset.pick, r=tRes()[key], o=r&&(r.items||[]).find(z=>z.id===pk.dataset.pid); TS.pick=TS.pick||{}; const P=TS.pick[sk]=TS.pick[sk]||{};
