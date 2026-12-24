@@ -19,6 +19,15 @@ a{color:var(--gold)}button{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.gnum{font-size:12.5px;color:var(--mute);margin:4px 0}
+.gnum b{color:var(--ink)}.gnum .up{color:#7fd08a}.gnum .dn{color:#ff8a73}
+.gtag{font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.gc ul.mym li::before{content:none}
+.gc ul.mym{list-style:none;padding:0;margin:6px 0 0;font-size:12.5px;line-height:1.5;color:#b8c4ff}
+.gc .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gc .g2 .gcol+.gcol{border-left:1px dashed var(--line);padding-left:10px}
+#meGear.cmpv{grid-template-columns:1fr}
+@media(min-width:900px){#meGear.cmpv{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -704,8 +713,8 @@ details.on>.onote{margin-top:8px}
   </section>
 
   <section class="card" style="margin-top:20px">
-    <h2>장비</h2>
-    <p class="hint">가이드 구간 장비 옵션을 지금 내 장비가 채우는지 봐요. ✓ 충족 · △ 있는데 수치가 낮음 · ✗ 없음 · 굵은 글씨는 ★필수 옵션. 저항은 "모든 원소 저항"도 합쳐서 계산해요.</p>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">장비</h2><button class="ghost" id="meCmp" aria-pressed="false">가이드 장비와 나란히 비교</button></div>
+    <p class="hint">지금 내 장비와 수치(무기 DPS · 방어도 · 회피 · 에너지 보호막)예요. 비교를 켜면 가이드 구간 장비가 옆에 나오고, 가이드 옵션을 내 장비가 채우는지 표시돼요: ✓ 충족 · △ 있는데 수치가 낮음 · ✗ 없음 · 굵은 글씨는 ★필수 옵션. 저항은 "모든 원소 저항"도 합쳐서 계산해요.</p>
     <div class="gearc" id="meGear"></div>
   </section>
   <p class="hint" id="meSrc" style="margin-top:16px"></p>
@@ -2028,7 +2037,7 @@ function cmpGear(si){
       else if(g.u) st=it.n===(g.en||r.n)?'ok':'swap';
       else if(mods.some(x=>x.must&&x.st==='miss')) st='must';
       else st=!mods.length||mods.filter(x=>x.st==='ok').length*2>=mods.length?'ok':'part';
-      out.push({key,slot,g,it,mods,st}); });
+      out.push({key,slot,g,r,it,mods,st}); });
   });
   return out;
 }
@@ -2140,17 +2149,25 @@ function renderMe(){
   if(mapHome()==='me') treeSet(guideTreeOf(si),CH.tree);
   // 장비
   const SN={ok:['ok','충족'],part:['part','일부'],must:['miss','★필수 없음'],swap:['part','교체 추천'],empty:['miss','비어 있음']};
-  $('#meGear').innerHTML=G.map(x=>{ const it=x.it, s=SN[x.st];
-    const mine=it?`<div class="mine ${esc(it.r)}">${esc(itemKo(it))}</div>`:'<div class="mine" style="color:var(--mute)">비어 있음</div>';
-    const myMods=it?[...it.im,...it.rune,...it.m].map(m=>esc(TR.tx.mod(m))).join('<br>'):'';
-    return `<div class="gc ${x.st==='must'?'must':''}"><div class="hd"><span class="sl">${esc(x.slot)}</span><span class="st ${s[0]}">${s[1]}</span></div>${mine}
-      <div class="want">가이드: <b style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</b></div>
-      ${x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''}"><span>${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100):''}</span></li>`).join('')}</ul>`:''}
-      ${myMods?`<details><summary>내 장비 옵션</summary>${myMods}</details>`:''}</div>`; }).join('');
+  const cmp=!!ME.cmp; $('#meCmp').setAttribute('aria-pressed',cmp); $('#meCmp').textContent=cmp?'내 장비만 보기':'가이드 장비와 나란히 비교';
+  /* 장비 수치 줄: 무기 = 물리·원소 DPS, 방어구 = 방어도·회피·에너지 보호막 (계산값이면 표시) */
+  const gNum=(n,vs)=>{ if(!n) return ''; const d=(a,b)=>vs&&b?` <span class="${a>=b?'up':'dn'}">${a>=b?'+':''}${nf(a-b)}</span>`:''; const P=[];
+    if(n.w){ P.push(`물리 DPS <b>${nf(n.pd)}</b>${d(n.pd,vs&&vs.pd)}`); if(n.ed||(vs&&vs.ed)) P.push(`원소 DPS <b>${nf(n.ed||0)}</b>${d(n.ed||0,vs&&vs.ed)}`); P.push(`초당 ${n.aps.toFixed(2)}회 · 치명타 ${n.cr.toFixed(1)}%`); }
+    else [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]||(vs&&vs[k])) P.push(`${l} <b>${nf(n[k]||0)}</b>${d(n[k]||0,vs&&vs[k])}`); });
+    return P.length?`<div class="gnum">${P.join(' · ')}${n.src==='calc'?' <small>(계산값)</small>':''}</div>`:''; };
+  $('#meGear').classList.toggle('cmpv',cmp);
+  $('#meGear').innerHTML=G.map(x=>{ const it=x.it, s=SN[x.st], mn=it?itNums(it):null, gn=(x.g&&x.g.num)||(x.r&&x.r.num)||null;
+    const myMods=it?[...it.im,...it.rune,...it.m].map(m=>`<li>${esc(TR.tx.mod(m))}</li>`).join(''):'';
+    const mineCol=`<div class="gcol"><div class="gtag">내 장비</div>${it?`<div class="mine ${esc(it.r)}">${esc(itemKo(it))}</div>${gNum(mn,cmp?gn:null)}${myMods?`<ul class="mym">${myMods}</ul>`:''}`:'<div class="mine" style="color:var(--mute)">비어 있음</div>'}</div>`;
+    const guideCol=`<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</div>${gNum(gn)}
+      ${x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''}"><span>${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100):''}</span></li>`).join('')}</ul>`:''}</div>`;
+    return `<div class="gc ${x.st==='must'?'must':''}"><div class="hd"><span class="sl">${esc(x.slot)}</span><span class="st ${s[0]}">${s[1]}</span></div>
+      ${cmp?`<div class="g2">${mineCol}${guideCol}</div>`:`${mineCol}<div class="want">가이드: <b style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</b></div>`}</div>`; }).join('');
   $('#meSrc').innerHTML=`출처: <a href="${NINJA}/ko/poe2/profile/${encodeURIComponent(C.acc)}" target="_blank" rel="noopener">poe.ninja 프로필</a> · 비교 기준: ${esc(stages()[si].b.nameKo||stages()[si].b.name)} ${esc(stages()[si].v.title)}`;
   if(!TV.data){ if(!TV.loading) TV.loading=loadTree(); TV.loading.then(()=>{ if($('#v-me').style.display==='block') renderMe(); }).catch(()=>{}); }
   try{ renderTrans(); }catch(e){ console.error('빌드 전환',e); }
 }
+$('#meCmp').onclick=()=>{ ME.cmp=!ME.cmp; meSave(); renderMe(); };
 $('#meStages').addEventListener('click',e=>{ const b=e.target.closest('[data-ms]'); if(!b) return; const i=+b.dataset.ms; ME.stage=i===autoStage(CH?CH.level:1)?null:i; meSave(); renderMe(); });
 $('#meAct').addEventListener('change',e=>{ const v=e.target.value; ME.act=v===autoAct(CH?CH.level:1)?null:v; meSave(); renderMe(); });
 $('#meAcc').addEventListener('change',e=>{ const v=e.target.value.trim().replace('#','-'); if(!v||v===ME.acc) return; ME.acc=v; ME.name=''; meSave(); if(canCollect()) meFetch(false); });
