@@ -501,6 +501,8 @@ main{padding-block:20px 60px}
 .tmy>summary{cursor:pointer;font-size:12.5px;color:var(--mute);min-height:32px;display:flex;align-items:center;gap:4px}
 .tmy>summary b{color:var(--gold);font-weight:600}
 .tpc .tnv{flex:none;width:5.2em;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--gold);text-align:right;min-height:34px}
+.ri li.imp{color:#a9b4c4;border-bottom:1px dashed var(--line);padding-bottom:2px;margin-bottom:2px}
+.ri li.imp small{font-size:10.5px;opacity:.7;border:1px solid var(--line);border-radius:6px;padding:0 4px}
 .tflt .tnote{display:block;color:var(--gold);font-size:11.5px;opacity:.9}
 .tsort{display:flex;gap:6px;align-items:center;margin:4px 0}
 .tsort button{font-size:12.5px;border:1px solid var(--line);background:none;border-radius:8px;padding:4px 10px;min-height:32px;color:var(--mute);cursor:pointer}
@@ -1911,8 +1913,8 @@ function tNumCmp(o,tn){ const n=o.num; if(!n) return '';
   [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]) p.push(`${l} <b>${nf(n[k])}</b>${tn&&!tn.w&&tn[k]?c(n[k],tn[k]):''}`); });
   return p.length?`<div class="tnum">${p.join(' · ')}</div>`:''; }
 function tItemHtml(o,tn,key){ const d=toDiv(o.price), picked=key&&tPick()[key]&&tPick()[key].id===o.id;
-  const mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
-  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
+  const imps=(o.mods||[]).filter(m=>/^※/.test(m)).map(m=>tClean(m.replace(/^※\s*/,''))), mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}</div></div>`; }
 function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;
   const a=[]; if(tn.ar) a.push(`방어도 <b>${nf(tn.ar)}</b>`); if(tn.ev) a.push(`회피 <b>${nf(tn.ev)}</b>`); if(tn.es) a.push(`에너지 보호막 <b>${nf(tn.es)}</b>`); return a.length?'목표 '+a.join(' · ')+(tn.src==='calc'?' <small>(계산값)</small>':''):''; }
 function tBtnTxt(){ const bud=TS.mode==='budget'; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; }
