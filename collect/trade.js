@@ -88,7 +88,26 @@ const slim = r => {
   };
 };
 
-// 디바인 시세: 화폐 거래(같은 거래소 API)에서 디바인 1개를 엑잘 몇 개에 파는지 앞쪽 매물 중간값
+// 디바인 시세: 화폐 거래(같은 거래소 API)에서 디바인 1개를 엑잘(·카오스) 몇 개에 파는지 앞쪽 매물 중간값
+async function rateOf(cur) {
+  const ex = await api('/exchange/poe2/' + encodeURIComponent(league), { query: { status: { option: 'online' }, have: [cur], want: ['divine'] }, sort: { have: 'asc' }, engine: 'new' });
+  const R = [];
+  Object.values(ex.result || {}).forEach(o => ((o && o.listing && o.listing.offers) || []).forEach(f => {
+    const pay = f.exchange, get = f.item;
+    if (pay && get && pay.currency === cur && get.currency === 'divine' && get.amount > 0) R.push(pay.amount / get.amount);
+  }));
+  R.sort((a, b) => a - b);
+  return R.length ? R[Math.floor(Math.min(R.length, 10) / 2)] : 0;
+}
+if (ARGS.rate) { // 카오스 시세
+  try {
+    const crate = await rateOf('chaos');
+    if (crate) {
+      send({ crate });
+      if (ARGS.budget > 0 && ARGS.rules && !ARGS.rules.some(r => r.cur === 'chaos')) ARGS.rules.push({ cur: 'chaos', max: Math.floor(ARGS.budget * crate) });
+    }
+  } catch (e) { if (e.message === 'LOGIN') throw e; }
+}
 if (ARGS.rate) {
   try {
     const ex = await api('/exchange/poe2/' + encodeURIComponent(league), { query: { status: { option: 'online' }, have: ['exalted'], want: ['divine'] }, sort: { have: 'asc' }, engine: 'new' });

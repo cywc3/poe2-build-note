@@ -570,6 +570,7 @@ details.tc:not([open]){gap:0}
       <div class="trow" id="tBudRow"><label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">칸마다 최대<input id="tBud" type="number" min="0.1" step="0.5" inputmode="decimal" style="width:5.5em" aria-label="칸마다 최대 디바인">디바인</label></div>
       <div class="trow">
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">디바인 1 =<input id="tRate" type="number" min="1" step="1" inputmode="decimal" style="width:5.5em" aria-label="디바인 1개당 엑잘 개수">엑잘</label>
+        <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">· <input id="tCRate" type="number" min="1" step="1" inputmode="decimal" style="width:4.5em" aria-label="디바인 1개당 카오스 개수">카오스</label>
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">판매 상태<select id="tStatus"><option value="securable">즉시 구매</option><option value="online">온라인</option><option value="any">전체</option></select></label>
         <label class="trow" style="gap:6px;font-size:14px;color:var(--mute)">칸마다<select id="tPer"><option>3</option><option selected>5</option><option>10</option></select>개</label>
       </div>
@@ -1856,12 +1857,13 @@ function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/sear
 function tMsg(t,warn){ $('#tMsg').textContent=t||''; $('#tMsg').className=warn?'warn':''; }
 const ago=t=>{ if(!t) return ''; const m=Math.round((Date.now()-(typeof t==='number'?t:Date.parse(t)))/60000); return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'; };
 const tRes=()=>((TS.res2[stageKey()]||{})[TS.mode])||{};
-const toDiv=p=>{ if(!p) return null; if(p.cur==='divine') return +p.amount; if(p.cur==='exalted'&&TS.rate>0) return p.amount/TS.rate; return null; };
+const toDiv=p=>{ if(!p) return null; if(p.cur==='divine') return +p.amount; if(p.cur==='exalted'&&TS.rate>0) return p.amount/TS.rate; if(p.cur==='chaos'&&TS.crate>0) return p.amount/TS.crate; return null; };
 const divTxt=n=>n==null?'':n>=10?Math.round(n)+'':n>=1?(Math.round(n*10)/10)+'':(Math.round(n*100)/100)+'';
 $('#tMode').addEventListener('click',e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; TS.mode=b.dataset.tm; tSave(); tradeShown(); });
 $('#tStatus').onchange=e=>{ TS.status=e.target.value; tSave(); };
 $('#tPer').onchange=e=>{ TS.per=+e.target.value; tSave(); };
 $('#tBud').onchange=e=>{ TS.budget=Math.max(0.1,+e.target.value||1); tSave(); renderTradeCards(); };
+$('#tCRate').onchange=e=>{ TS.crate=Math.max(0,+e.target.value||0); TS.crateAuto=false; tSave(); renderTradeCards(); };
 $('#tRate').onchange=e=>{ TS.rate=Math.max(0,+e.target.value||0); TS.rateAuto=false; tSave(); renderTradeCards(); };
 function renderTrade(){
   if(!D) return; const S=stages()[stage], bud=TS.mode==='budget';
@@ -1871,7 +1873,7 @@ function renderTrade(){
   document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
   $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 체크한 조건을 막대로 정한 수치에서 시작해 약 15%씩 더 낮춰 가며(기본이면 90% → 75% → 60% → 50%) 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
     :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건 아래 막대로 목표 대비 몇 %부터 찾을지 정해요(기본 0%, -50%~+30%, 위로는 제한 없음). 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
-  $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
+  $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tCRate').value=TS.crate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
   const app=canCollect(); $('#tSearch').hidden=!app; tBtnTxt(); $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
   renderTradeCards();
@@ -1963,17 +1965,18 @@ async function tradeSearch(keys){
   tBusy=true; $('#tSearch').disabled=true; let n=0;
   jobs.forEach(j=>{ tPend.add(j.key); tDone.delete(j.key); }); renderTradeCards();
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
-  const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[])]:[];
+  const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[]),...(TS.crate>0?[{cur:'chaos',max:Math.floor(TS.budget*TS.crate)}]:[])]:[];
   try{
     const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:true,budget:bud?TS.budget:0},600000,p=>{
       if(p.league){ TS.league=p.league; tSave(); }
+      if(p.crate&&(!TS.crate||TS.crateAuto!==false)){ TS.crate=Math.round(p.crate); TS.crateAuto=true; tSave(); if($('#tCRate')) $('#tCRate').value=TS.crate; }
       if(p.rate&&(!TS.rate||TS.rateAuto!==false)){ TS.rate=Math.round(p.rate); TS.rateAuto=true; tSave(); if($('#tRate')) $('#tRate').value=TS.rate; }
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
       if(p.step!=null&&p.try) tMsg(`검색 중… (${n}/${jobs.length}) · 수치 낮춰 다시 찾는 중`);
       if(p.key){ n++; tPend.delete(p.key); tDone.add(p.key); ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
     });
     if(r&&r.league){ TS.league=r.league; tSave(); }
-    tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:''));
+    tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:''));
   }catch(e){
     if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 검색해 주세요.',true);
     else tMsg('검색하지 못했어요: '+e.message,true);
@@ -2512,7 +2515,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto,crate:TS.crate,crateAuto:TS.crateAuto}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
