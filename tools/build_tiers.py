@@ -12,13 +12,13 @@ for ln in open(E + '/stats.ndjson', encoding='utf8'):
     ex = [x.split('.', 1)[1] for x in ids.get('explicit', [])]
     if not ex: continue
     if o.get('id'): g2t.setdefault(o['id'], set()).update(ex)
-    ref2t[o['ref']] = ex
+    ref2t[o['ref'].lower()] = ex
 W, Wi, S = [], {}, {}
 def widx(sw):
     k = json.dumps(sw)
     if k not in Wi: Wi[k] = len(W); W.append(sw)
     return Wi[k]
-PAIR = re.compile(r'^(local_)?minimum_added_(\w+?)_damage$')
+PAIR = re.compile(r'^(local_|attack_|spell_)?minimum_added_(physical|fire|cold|lightning|chaos)_damage$')
 EL = {'physical': 'Physical', 'fire': 'Fire', 'cold': 'Cold', 'lightning': 'Lightning', 'chaos': 'Chaos'}
 for k, m in M.items():
     if m.get('domain') != 'item' or m.get('generation_type') not in ('prefix', 'suffix'): continue
@@ -29,7 +29,7 @@ for k, m in M.items():
         tids = g2t.get(st[0]['id']); lo, hi = st[0]['min'], st[0]['max']
     elif len(st) == 2 and PAIR.match(st[0]['id']) and st[1]['id'] == st[0]['id'].replace('minimum', 'maximum'):
         loc, el = PAIR.match(st[0]['id']).groups()
-        ref = 'Adds # to # %s Damage' % EL.get(el, el.title()) + ('' if loc else ' to Attacks')
+        ref = ('adds # to # %s damage' % el) + {'local_': '', 'attack_': ' to attacks', 'spell_': ' to spells', None: ''}[loc]
         tids = ref2t.get(ref); lo, hi = (st[0]['min'] + st[1]['min']) / 2, (st[0]['max'] + st[1]['max']) / 2
     if not tids: continue
     row = [lo, hi, m.get('required_level', 1), widx(sw)]
