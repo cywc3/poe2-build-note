@@ -44,6 +44,12 @@ details.gc[open]>summary.hd::after{content:'▴'}
 .trp .ghost.on{border-color:var(--gold);color:var(--gold)}
 .trk{display:inline-flex;gap:3px;align-items:center;margin-left:4px;font-size:11px}
 .trmy summary{cursor:pointer;font-size:12.5px;color:var(--mute);min-height:30px;display:flex;align-items:center}
+.trkeep{display:grid;gap:4px;margin:4px 0}
+.tkr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}
+.tkr label{display:flex;gap:6px;align-items:center;min-height:30px}
+.tkr input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+.tkr span{opacity:.7}.tkr span.on{opacity:1;color:#e8d6a8}.tkr .small{opacity:1}
+.tkr input[type=number]{width:4.5em;font:14px inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:30px;margin:0 4px}
 .trc h4{margin:12px 0 6px;font-size:14px;color:var(--gold)}
 .trci{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
 .trch{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:13.5px}
@@ -1784,6 +1790,18 @@ function tResPlan(){ const N=tResNow(); if(!N) return null; const sw=tSwap().fil
     const need=c.k==='chaos'?(keepChaos?Math.max(0,Math.min(c.raw,c.max)-after):0):Math.max(0,goal-after);
     return {...c,out,after,need}; }); }
 /* 조합: 칸마다 후보(싼 것 + 저항 많은 것, 다른 후보보다 비싸고 저항도 다 낮은 건 뺌)를 칸 수에 따라 줄여 모든 조합을 봄 */
+/* ---- 함께 지킬 옵션: 바꿀 장비(내 것)에 있는 옵션 중 골라서(예: 모든 능력치) 조합이 그 합만큼 채우게 ---- */
+const tTpl=l=>String(l).replace(/^!/,'').replace(/[+-]?\d+(?:\.\d+)?/g,'#').trim();
+function tKeepCands(){ const sw=tSwap().filter(tResSlot), M={};
+  sw.forEach(key=>{ const e=myEq(key); if(!e) return; [...(e.it.im||[]),...(e.it.m||[])].forEach(l=>{ const n=(String(l).match(/[+-]?\d+(?:\.\d+)?/)||[])[0]; if(n==null||tResOf([l]).any) return;
+      const t=tTpl(l); (M[t]=M[t]||{t,line:l,sum:0,from:[]}).sum+=Math.abs(+n); if(!M[t].from.includes(key)) M[t].from.push(key); }); });
+  return Object.values(M); }
+const tKeep=()=>((TS.keep||{})[stageKey()])||{};
+/* 조합에 들어갈 '지킬 옵션' 항목: {k:'m:틀', ko:한글 이름, need, rx(거래소 한글 문장에서 수치 읽기), line(영어)} */
+function tKeepPlan(){ const K=tKeep(); return tKeepCands().filter(c=>K[c.t]&&K[c.t].on).map(c=>{ const ko=String(TR.tx.mod(c.line)||c.line);
+    const rx=new RegExp('^'+ko.replace(/[.*?^${}()|[\]\\]/g,'\\$&').replace(/[+-]?\d+(?:\.\d+)?/g,'[+-]?(\\d+(?:\\.\\d+)?)')+'$');
+    return {k:'m:'+c.t,ko:ko.replace(/[+-]?\d+(?:\.\d+)?/g,'#'),need:K[c.t].need!=null?+K[c.t].need:c.sum,rx,line:c.line,keep:1}; }); }
+const tKeepVal=(o,kp)=>(o.mods||[]).reduce((a,l)=>{ const m=String(l).match(kp.rx); return a+(m?+m[1]:0); },0);
 function tCombos(plan,cand,limit){ const keys=Object.keys(cand); if(!keys.length) return [];
   const need=Object.fromEntries(plan.map(p=>[p.k,p.need])), E=plan.filter(p=>p.need>0).map(p=>p.k);
   const cap={1:60,2:40,3:22,4:12,5:8}[keys.length]||6;
@@ -1920,7 +1938,7 @@ $('#tReset').onclick=()=>{ const b=$('#tReset');
   tResetArm=0; b.textContent='초기화';
   const sk=stageKey(), pre=sk+'|';
   ['sel','pct'].forEach(n=>{ Object.keys(TS[n]||{}).forEach(k=>{ if(k.startsWith(pre)) delete TS[n][k]; }); });
-  if(TS.swap) delete TS.swap[sk]; if(TS.res2) delete TS.res2[sk]; delete TS.myres; TS.open={};
+  if(TS.swap) delete TS.swap[sk]; if(TS.keep) delete TS.keep[sk]; if(TS.res2) delete TS.res2[sk]; delete TS.myres; TS.open={};
   tPend.clear(); tDone.clear(); tSave(); tMsg('이 구간의 거래소 조건과 검색 결과를 처음 상태로 되돌렸어요.'); renderTradeCards(); };
 $('#tLogin').onclick=()=>{ if(APP&&APP.openLogin) APP.openLogin(TRADE); };
 window.poe2LoginDone=()=>{ if($('#v-me').style.display==='block'){ meMsg('로그인 창을 닫았어요. 이제 "↻ 닌자 새로고침"을 눌러 보세요.'); return; } tMsg('로그인 창을 닫았어요. 이제 검색 버튼을 눌러 보세요.'); };
@@ -1954,6 +1972,7 @@ function tradeShown(){ renderTrade(); }
 function renderResPanel(){ const box=$('#tResP'); if(!box) return; const P=tResPlan(), sw=tSwap().filter(tResSlot), sk=stageKey(), C=(TS.res2[sk]||{}).combo;
   if(!P){ box.innerHTML='<h3 style="margin:0 0 4px;font-size:15px">저항 맞추기</h3><p class="hint" style="margin:0">내 캐릭터를 받아 오면(내 캐릭터 탭) 지금 저항을 기준으로 바꿀 장비 조합을 찾아 줘요.</p>'; return; }
   const items=stageItems(), nameOf=k=>{ const x=items.find(y=>y.key===k); return x?x.slot:k; };
+  const KPL=tKeepPlan();
   const row=(l,f)=>`<tr><th>${l}</th>${P.map(f).join('')}</tr>`;
   const sgn=v=>v>0?'+'+v:''+v;
   const tbl=`<table class="trt"><tr><th></th>${P.map(p=>`<th>${p.ko}${p.k==='chaos'?`<label class="trk"><input type="checkbox" id="tKeepChaos" ${TS.keepChaos?'checked':''}>유지</label>`:''}</th>`).join('')}</tr>
@@ -1963,18 +1982,23 @@ function renderResPanel(){ const box=$('#tResP'); if(!box) return; const P=tResP
   const myIn=sw.length?`<details class="trmy"><summary>바꿀 장비의 지금 저항 — poe.ninja 반영이 늦으면 직접 고치기</summary>${sw.map(key=>{ const n=tMineNinja(key)||{}, o=(TS.myres||{})[key]||{};
       return `<div class="tmyr"><b style="min-width:6em">${esc(nameOf(key))}</b>${T_RES.map(([k,ko])=>`<label>${ko}<input type="number" step="1" inputmode="numeric" data-myres="${esc(key)}" data-el="${k}" value="${o[k]!=null&&o[k]!==''?esc(o[k]):''}" placeholder="${n[k]||0}"></label>`).join('')}${Object.keys(o).length?`<button data-myresclr="${esc(key)}">poe.ninja 값으로</button>`:''}</div>`; }).join('')}</details>`:'';
   let comb='';
-  if(C&&C.combos){ comb=C.combos.length?`<div class="trc"><h4>조합템 <small>(싼 순서 · ${C.combos.length}개${C.total?` / 맞는 조합 ${C.total}개`:''} · ${esc(ago(C.at))})</small></h4>${C.combos.map((c,i)=>`<div class="trci"><div class="trch"><b>${i+1}.</b> 합계 <b>${divTxt(c.d)} 디바인</b><span>${P.filter(p=>p.need).map(p=>`${p.ko} +${c.sum[p.k]||0}/${p.need}`).join(' · ')}</span></div>${c.items.map(([k,o])=>`<div class="trcr"><span class="sl">${esc(nameOf(k))}</span><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur):''}</span><span class="rs">${T_RES.filter(([e])=>o.res&&o.res[e]).map(([e,ko])=>ko[0]+' '+o.res[e]).join(' · ')||'저항 없음'}</span>${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말</button>`:''}</div>`).join('')}</div>`).join('')}</div>`
+  if(C&&C.combos){ comb=C.combos.length?`<div class="trc"><h4>조합템 <small>(싼 순서 · ${C.combos.length}개${C.total?` / 맞는 조합 ${C.total}개`:''} · ${esc(ago(C.at))})</small></h4>${C.combos.map((c,i)=>`<div class="trci"><div class="trch"><b>${i+1}.</b> 합계 <b>${divTxt(c.d)} 디바인</b><span>${[...P.filter(p=>p.need),...KPL].map(p=>`${p.keep?esc(p.ko.replace('#','').trim()):p.ko} +${c.sum[p.k]||0}/${p.need}`).join(' · ')}</span></div>${c.items.map(([k,o])=>`<div class="trcr"><span class="sl">${esc(nameOf(k))}</span><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur):''}</span><span class="rs">${[...T_RES.filter(([e])=>o.res&&o.res[e]).map(([e,ko])=>ko[0]+' '+o.res[e]),...KPL.filter(kp=>o.res&&o.res[kp.k]).map(kp=>esc(kp.ko.replace('#',o.res[kp.k])))].join(' · ')||'저항 없음'}</span>${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말</button>`:''}</div>`).join('')}</div>`).join('')}</div>`
       :`<p class="warn" style="margin:8px 0 0">찾은 매물로는 저항을 채우는 조합이 없어요. 옵션 체크를 줄이거나(칸 카드), 한 번 더 찾아보세요.</p>`; }
-  const need=P.some(p=>p.need>0);
+  const KC=tKeepCands(), K=tKeep();
+  const keepHtml=sw.length&&KC.length?`<details class="trmy" ${Object.values(K).some(v=>v.on)?'open':''}><summary>함께 지킬 옵션 — 바꿀 장비에 있는 옵션 중 새 조합도 가져야 할 것 (예: 모든 능력치)</summary><div class="trkeep">${KC.map(c=>{ const on=K[c.t]&&K[c.t].on, nd=K[c.t]&&K[c.t].need!=null?K[c.t].need:c.sum;
+      return `<div class="tkr"><label><input type="checkbox" data-keep="${esc(c.t)}" ${on?'checked':''}><span class="${on?'on':''}">${esc(String(TR.tx.mod(c.line)||c.line).replace(/[+-]?\d+(?:\.\d+)?/g,'#'))}</span></label><span class="small">지금 합 ${c.sum} (${c.from.map(k=>esc(nameOf(k))).join('·')})</span>${on?`<label class="small">합계<input type="number" min="0" step="1" data-keepn="${esc(c.t)}" value="${nd}"> 이상</label>`:''}</div>`; }).join('')}</div></details>`:'';
+  const need=P.some(p=>p.need>0)||KPL.length>0;
   box.innerHTML=`<h3 style="margin:0 0 6px;font-size:15px">저항 맞추기 <small style="color:var(--mute);font-weight:400">— 카드에서 "바꿀 장비"를 고르면 그 장비들을 함께 바꿀 때 저항이 깨지지 않는 조합을 찾아요</small></h3>
     <div class="trow" style="gap:6px;margin-bottom:4px"><span class="small">목표</span><button class="ghost${TS.resGoal!=='cap'?' on':''}" data-rgoal="keep" aria-pressed="${TS.resGoal!=='cap'}">지금 저항 유지</button><button class="ghost${TS.resGoal==='cap'?' on':''}" data-rgoal="cap" aria-pressed="${TS.resGoal==='cap'}">최대치까지 채우기</button></div>
-    ${tbl}${myIn}
+    ${tbl}${myIn}${keepHtml}
     <div class="trow" style="margin-top:8px">${sw.length?`<span class="small">바꿀 장비: ${sw.map(k=>esc(nameOf(k))).join(' · ')}</span>`:'<span class="small" style="color:var(--mute)">아직 고른 바꿀 장비가 없어요</span>'}
       ${canCollect()&&sw.length?`<button class="tbtn" id="tCombo" ${tBusy?'disabled':''}>${need?'저항 맞는 조합 찾기':'조합 찾기 (저항은 이미 충분)'}</button>`:''}</div>
     ${comb}`;
 }
 document.addEventListener('change',e=>{ if(!e.target.closest||!e.target.closest('#tResP')) return;
   if(e.target.id==='tKeepChaos'){ TS.keepChaos=e.target.checked; tSave(); renderResPanel(); return; }
+  const kc=e.target.closest('[data-keep]'); if(kc){ const sk=stageKey(); TS.keep=TS.keep||{}; const K=TS.keep[sk]=TS.keep[sk]||{}; K[kc.dataset.keep]={...(K[kc.dataset.keep]||{}),on:kc.checked?1:0}; tSave(); renderResPanel(); return; }
+  const kn=e.target.closest('[data-keepn]'); if(kn){ const sk=stageKey(); TS.keep=TS.keep||{}; const K=TS.keep[sk]=TS.keep[sk]||{}; K[kn.dataset.keepn]={...(K[kn.dataset.keepn]||{on:1}),need:Math.max(0,+kn.value||0)}; tSave(); renderResPanel(); return; }
   const mr=e.target.closest('[data-myres]'); if(mr){ TS.myres=TS.myres||{}; const o=TS.myres[mr.dataset.myres]=TS.myres[mr.dataset.myres]||{}; if(mr.value==='') delete o[mr.dataset.el]; else o[mr.dataset.el]=+mr.value; if(!Object.keys(o).length) delete TS.myres[mr.dataset.myres]; tSave(); renderResPanel(); } });
 document.addEventListener('click',e=>{ if(!e.target.closest||!e.target.closest('#tResP')) return;
   const mc=e.target.closest('[data-myresclr]'); if(mc){ if(TS.myres) delete TS.myres[mc.dataset.myresclr]; tSave(); renderResPanel(); return; }
@@ -1989,6 +2013,7 @@ async function comboSearch(){
   const E=P.filter(p=>p.need>0), id=k=>'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance';
   const jobs=items.map(x=>{ const base=tQuery(x,1).q, steps=[base];
     E.forEach(p=>{ const q=JSON.parse(JSON.stringify(base)); q.query.stats.push({type:'and',filters:[{id:id(p.k),value:{min:Math.ceil(p.need/items.length)}}]}); steps.push(q); });
+    tKeepPlan().forEach(kp=>{ const st=tStat(kp.line,tClasses(x.key,x.r),false); if(!st) return; const q=JSON.parse(JSON.stringify(base)); q.query.stats.push({type:'and',filters:[{id:st.id,value:{min:Math.ceil(kp.need/items.length)}}]}); steps.push(q); });
     if(E.length>1){ const q=JSON.parse(JSON.stringify(base)); q.query.stats.push({type:'and',filters:E.map(p=>({id:id(p.k),value:{min:Math.ceil(p.need/items.length/2)}}))}); steps.push(q); }
     return {key:x.key,steps,merge:1,per:10}; });
   const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[])]:[];
@@ -2002,7 +2027,8 @@ async function comboSearch(){
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
       if(p.key){ n++; tPend.delete(p.key); tDone.add(p.key); cand[p.key]=p.items||[]; ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); renderTradeCards(); tMsg(`저항 조합 찾는 중… (${n}/${jobs.length})`); }
     });
-    const all=tCombos(P,cand,999999); TS.res2[sk]=TS.res2[sk]||{}; TS.res2[sk].combo={at:Date.now(),combos:all.slice(0,TS.per||5),total:all.length}; tSave();
+    const KP=tKeepPlan(); Object.values(cand).forEach(a=>a.forEach(o=>{ o.res=o.res||{fire:0,cold:0,light:0,chaos:0}; KP.forEach(kp=>{ o.res[kp.k]=tKeepVal(o,kp); }); }));
+    const all=tCombos([...P,...KP.map(kp=>({k:kp.k,ko:kp.ko,need:kp.need}))],cand,999999); TS.res2[sk]=TS.res2[sk]||{}; TS.res2[sk].combo={at:Date.now(),combos:all.slice(0,TS.per||5),total:all.length}; tSave();
     tMsg(all.length?`조합 ${all.length}개 찾음 · 싼 순서로 ${Math.min(all.length,TS.per||5)}개`:'저항을 채우는 조합을 못 찾았어요',!all.length);
   }catch(e){ if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 찾아 주세요.',true); else tMsg('찾지 못했어요: '+e.message,true); }
   finally{ tBusy=false; tPend.clear(); renderTradeCards(); }
