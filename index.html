@@ -1811,8 +1811,8 @@ const tPick=()=>((TS.pick||{})[stageKey()])||{};
 const T_GREATER=Object.keys(T_AFF).filter(k=>/^Greater /.test(k)).map(k=>k.slice(8)).sort();
 const tGaff=x=>{ const s=(TS.sel||{})[tSelKey(x)]; return (s&&s.gaffv)||''; };
 const tSelKey=x=>stageKey()+'|'+x.key;
-/* 조건마다 목표 수치 대비 몇 %부터 찾을지(-50~+30, 기본 -10) */
-function tPct(x,o){ const s=(TS.pct||{})[tSelKey(x)]; return s&&o.k in s?+s[o.k]:-10; }
+/* 조건마다 목표 수치 대비 몇 %부터 찾을지(-50~+30, 기본 0) */
+function tPct(x,o){ const s=(TS.pct||{})[tSelKey(x)]; return s&&o.k in s?+s[o.k]:0; }
 const tMin=(x,o,f)=>Math.floor(Math.abs(o.v)*(1+tPct(x,o)/100)*f);
 function tSel(x,o){ if(o.nf) return false; if(o.gaff) return !!tGaff(x); const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
 /* 검색 조건. mult = 수치 배율(목표 시세 0.9, 디브 제한은 단계마다 낮춤), 위로는 제한 없음 */
@@ -1842,7 +1842,7 @@ function tQuery(x,mult){
       else { const c=TBCAT[r.b||r.n]||({helmet:'armour.helmet',body:'armour.chest',gloves:'armour.gloves',boots:'armour.boots'})[k]||(/^jewel/.test(k)?'jewel':null); if(c) q.query.filters.type_filters.filters.category={option:c}; else q.query.type=DICTJ.bases[r.b||r.n]||r.b||r.n; } } }
   return {q};
 }
-/* 디브 제한: 정한 수치에서 시작해 단계마다 더 낮춤(기본 -10% 기준 90→75→60→50%) */
+/* 디브 제한: 정한 수치에서 시작해 단계마다 더 낮춤(기본 0% 기준 100→83→67→56%) */
 const tBudgetSteps=x=>[[1,'정한 수치'],[0.833,'정한 수치보다 약 15% 낮게'],[0.667,'약 30% 낮게'],[0.556,'약 45% 낮게']].map(([m,l])=>({mult:m,label:l,...tQuery(x,m)}));
 function tradeLink(q,qid){ const lg=TS.league; if(lg&&qid) return `${TRADE}/search/poe2/${encodeURIComponent(lg)}/${encodeURIComponent(qid)}`;
   return `${TRADE}/search/poe2${lg?'/'+encodeURIComponent(lg):''}?q=${encodeURIComponent(JSON.stringify(q))}`; }
@@ -1863,7 +1863,7 @@ function renderTrade(){
   $('#tStages').innerHTML=stages().map((x,i)=>`<button data-ts="${i}" aria-pressed="${i===stage}">${esc(x.kind)} ${esc(x.v.title)}</button>`).join('');
   document.querySelectorAll('#tMode [data-tm]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tm===TS.mode));
   $('#tHow').textContent=bud?'칸마다 정한 디바인 안에서 목표 장비와 비슷한 걸 찾아요. 체크한 조건을 막대로 정한 수치에서 시작해 약 15%씩 더 낮춰 가며(기본이면 90% → 75% → 60% → 50%) 낮춰 가며, 처음 매물이 나오는 단계에서 멈춰요.'
-    :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건 아래 막대로 목표 대비 몇 %부터 찾을지 정해요(기본 -10%, -50%~+30%, 위로는 제한 없음). 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
+    :'칸을 눌러 펼친 뒤 검색할 조건을 체크하세요(★·☆ 옵션과 방어구의 방어도·회피·에너지 보호막은 기본 체크). 체크한 조건 아래 막대로 목표 대비 몇 %부터 찾을지 정해요(기본 0%, -50%~+30%, 위로는 제한 없음). 싼 매물부터 보여 줘요. 검색은 버튼을 누를 때만 해요.';
   $('#tBudRow').style.display=bud?'':'none'; $('#tBud').value=TS.budget; $('#tRate').value=TS.rate||''; $('#tStatus').value=TS.status; $('#tPer').value=String(TS.per);
   const app=canCollect(); $('#tSearch').hidden=!app; tBtnTxt(); $('#tLogin').hidden=!(APP&&APP.openLogin);
   if(!app&&!$('#tMsg').textContent) tMsg('PC에서는 칸마다 "거래소에서 열기"로 검색 결과를 열어요. 폰 앱에서는 결과가 여기 바로 나와요.');
