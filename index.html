@@ -497,6 +497,10 @@ main{padding-block:20px 60px}
 .tflt span{opacity:.6}
 .tflt span.on{opacity:1;color:#e8d6a8}
 .tflt em{font-style:normal;color:var(--mute)}
+.tch .tnm{font-size:13.5px;line-height:1.35}
+.tch .tnm b{font-size:15px}
+.tch .tnm .tk{display:inline-block;min-width:3.6em;font-size:11px;color:var(--mute);margin-right:4px}
+.tch .tnm.me{color:#a9b4c4}
 .tmy.tgoal{border-top:none;padding-top:0}
 .tmy.tfound>summary{color:var(--gold)}
 .tmy{margin:6px 0 2px;border-top:1px dashed var(--line);padding-top:4px}
@@ -2002,7 +2006,7 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
     const list=r?(r.items.length?r.items.map(o=>tItemHtml(o,tn,x.key)).join(''):`<p class="empty">${r.err?'검색 오류: '+esc(r.err):bud?'예산 안에서는 비슷한 매물이 없어요':'조건에 맞는 매물이 없어요'}</p>`):(app?'<p class="empty">아직 검색 안 함</p>':'');
     const top=r&&r.items[0], topTxt=r?(top?(top.price?esc(top.price.amount)+' '+esc(CUR_SHORT[top.price.cur]||top.price.cur):'가격 없음'):'매물 없음'):'';
     const tt=tTargetNum(tn);
-    return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${tPick()[x.key]?'<em class="tswb">선택함</em> ':''}${topTxt?'최저 '+topTxt:''}</span></summary>
+    return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><div class="tnm"><span class="tk">목표</span><b>${esc(it.n)}</b></div>${(()=>{ const me=myEq(x.key); return me?`<div class="tnm me"><span class="tk">내 장비</span>${esc(itemKo(me.it))}</div>`:''; })()}</div><span class="tlo">${tPick()[x.key]?'<em class="tswb">선택함</em> ':''}${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
       ${goalH}${fresH}${fpopH}${fmyH}${resHtml}
