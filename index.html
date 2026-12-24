@@ -1781,7 +1781,10 @@ function tOpts(x){
       /* 최대치까지: 이 칸을 바꾸면 지금 장비 저항이 빠지니 '지금 장비 + 모자란 양 − 넘친 양'이 이 칸에서 필요한 저항 */
       const need=c&&k!=='chaos'?Math.max(0,(mine[k]||0)+lack-c.over):null;
       const note=c&&k!=='chaos'&&(lack||mine[k])?(lack?`최대치 ${c.max}%까지 ${lack}% 남음 · 이 칸에서 ${need}% 필요`:`이 칸 바꾸면 ${need}% 필요(지금 장비 +${mine[k]||0}%${c.over?` − 넘침 ${c.over}`:''})`):'';
-      if(tg[k]>0||lack>0) L.push({k:'r_'+k,label:ko+' 저항 합계'+(tg[k]?' +'+tg[k]+'%':''),note,id:'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance',alt:[],v:tg[k]||need||0,def:tg[k]>0?1:0}); }); }
+      if(tg[k]>0||lack>0) L.push({k:'r_'+k,grp:'res',label:ko+' 저항 합계'+(tg[k]?' +'+tg[k]+'%':''),note,id:'pseudo.pseudo_total_'+(k==='light'?'lightning':k)+'_resistance',alt:[],v:tg[k]||need||0,def:tg[k]>0?1:0}); });
+    /* 원소 저항 아무거나 합계(화염+냉기+번개, 카오스 뺌): 여러 칸을 바꿀 때 어느 원소부터 잡을지 애매하면 — 기본 해제 */
+    const es=tg.fire+tg.cold+tg.light, en=N?N.slice(0,3).reduce((a,c)=>a+Math.max(0,(mine[c.k]||0)+Math.max(0,c.max-c.cur)-c.over),0):0;
+    L.push({k:'r_ele',grp:'res',label:'원소 저항 아무거나 합계'+(es?' +'+es+'%':''),note:'화염·냉기·번개 어느 쪽이든 합쳐서 (카오스 뺌)'+(en?` · 이 칸에서 필요한 합 ${en}%`:''),id:'pseudo.pseudo_total_elemental_resistance',alt:[],v:es||en||30,def:0}); }
   L.filter(o=>o.mine&&o.dup&&tSel(x,o)).forEach(o=>{ const t=L.find(z=>z.k===o.dup); if(t) t.rep=o.k; });
   if(r.u&&r.n==="Pale Sovereign's Demand"&&!(r.m||[]).some(m=>/^!?Grants Greater \w+ Affinity$/.test(m))) L.push({k:'gaff',label:'Greater 친화력',gaff:1,def:0});
   return L;
@@ -1834,7 +1837,7 @@ function tQuery(x,mult){
   if(Object.keys(EQ).length) q.query.filters.equipment_filters={filters:EQ};
   /* 저항 많은 순(방어구·장신구, TS.sort[칸]='res'): 원소 저항 합계 가중치 묶음(가중치 1, 최소 없음)을 붙이고 그 묶음 값으로 내림차순 */
   /* 저항 많은 순: 원소 저항 합계 유사 스탯을 조건(수치 없음)으로 넣고 그 스탯으로 내림차순 — 카카오 거래소는 statgroup 정렬을 모름 */
-  if(tResSlot(x.key)&&tSortOf(x.key)==='res'){ const sid='pseudo.pseudo_total_elemental_resistance'; if(!q.query.stats.length) q.query.stats.push({type:'and',filters:[]}); q.query.stats[0].filters.push({id:sid}); q.sort={['stat.'+sid]:'desc'}; }
+  if(tResSlot(x.key)&&tSortOf(x.key)==='res'){ const sid='pseudo.pseudo_total_elemental_resistance'; let g=q.query.stats.find(z=>z.type==='and'); if(!g){ g={type:'and',filters:[]}; q.query.stats.unshift(g); } if(!g.filters.some(f=>f.id===sid)) g.filters.push({id:sid}); q.sort={['stat.'+sid]:'desc'}; }
   const k=x.key.split('.')[0];
   if(r.u){ q.query.name=DICTJ.uniques[r.n]||r.n; q.query.filters.type_filters={filters:{rarity:{option:'unique'}}}; }
   else { q.query.filters.type_filters={filters:{rarity:{option:'nonunique'}}};
@@ -1898,10 +1901,12 @@ function renderTradeCards(){ tBtnTxt(); try{ renderResPanel(); }catch(e){ consol
     const Q=bud?tBudgetSteps(x):[{label:'정한 수치 이상',...tQuery(x,1)}];
     const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:1):1;
     const resHtml='';
-    const flt0=opts.filter(o=>!o.res&&!o.mine), fmy=opts.filter(o=>o.mine);
+    const flt0=opts.filter(o=>!o.res&&!o.mine&&!o.grp), fmy=opts.filter(o=>o.mine), fres=opts.filter(o=>o.grp==='res');
     const li=o=>{ if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const on=tSel(x,o), num=o.v!=null&&o.v>0, pc=tPct(x,o), v=num?tMin(x,o,mult):null;
       return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''} ${o.nf||o.rep?'disabled':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${o.dup?`<small class="tnote">목표에도 있음${o.tv!=null&&o.v!=null?` (목표 ${nf(o.tv)} · 내 것 ${nf(o.v)}${o.v>o.tv?', 내 것이 더 높음':''})`:''} — 체크하면 목표 대신 이 수치로 찾아요</small>`:''}${o.rep?'<small class="tnote">내 장비 수치로 대신 찾는 중 (아래 내 장비 옵션)</small>':''}${o.nf?' (거래소 목록에 없어 검색 불가)':''}${o.note?`<small class="tnote">${esc(o.note)}</small>`:''}${on&&v!=null?` <em>(${nf(v)} 이상)</em>`:''}</span></label>${on&&num?`<div class="tpc"><input type="range" min="-50" max="30" step="5" value="${pc}" data-pc="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="목표 대비 %"><b>${pc>0?'+':''}${pc}%</b></div>`:''}</li>`; };
     const flt=flt0.length?`<ul class="tflt">${flt0.map(li).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
+    const resOn=fres.filter(o=>tSel(x,o)), RO=window.__tResO||{};
+    const fresH=fres.length?`<details class="tmy" data-tres="${esc(x.key)}" ${RO[x.key]?'open':''}><summary>저항 조건${resOn.length?' · <b>'+resOn.map(o=>esc((o.k==='r_ele'?'아무거나':o.label.replace(/ 저항.*$/,'')))+' '+nf(tMin(x,o,1))+'+').join(' · ')+'</b>':' · 체크 없음'}</summary><ul class="tflt">${fres.map(li).join('')}</ul></details>`:'';
     const mi=myEq(x.key), myN=fmy.filter(o=>tSel(x,o)).length, MO=window.__tMyO||{};
     const fmyH=mi?`<details class="tmy" data-tmy="${esc(x.key)}" ${(MO[x.key]!=null?MO[x.key]:myN>0)?'open':''}><summary>내 장비 옵션 · ${esc(itemKo(mi.it))} · ${fmy.length}줄${myN?` · <b>${myN}개 체크</b>`:''}</summary>${fmy.length?`<ul class="tflt">${fmy.map(li).join('')}</ul>`:'<p class="tlv">검색할 옵션 없음</p>'}</details>`:'';
     if(r&&r.items&&r.items.length){ const d=toDiv(r.items[0].price); if(d!=null){ sum+=d; got++; } else raw++; } else if(r) miss++;
@@ -1911,7 +1916,7 @@ function renderTradeCards(){ tBtnTxt(); try{ renderResPanel(); }catch(e){ consol
     return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><b>${esc(it.n)}</b></div><span class="tlo">${tPick()[x.key]?'<em class="tswb">선택함</em> ':''}${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${tt}</div>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
-      ${flt}${fmyH}${resHtml}
+      ${flt}${fresH}${fmyH}${resHtml}
       ${tResSlot(x.key)?`<div class="tsort"><span class="small">정렬</span><button data-sort="${esc(x.key)}" data-sv="price" class="${tSortOf(x.key)==='price'?'on':''}">싼 순</button><button data-sort="${esc(x.key)}" data-sv="res" class="${tSortOf(x.key)==='res'?'on':''}">저항 많은 순</button></div>`:''}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r&&r.sortFb?'<span class="cnt">거래소가 저항 정렬을 몰라 싼 순으로 받음</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       <div class="res">${list}</div></details>`; }).join('');
@@ -1926,7 +1931,7 @@ $('#tGrid').addEventListener('change',e=>{
   const pcEl=e.target.closest('[data-pc]'); if(pcEl){ const x=stageItems().find(y=>y.key===pcEl.dataset.pc); if(!x) return; TS.pct=TS.pct||{}; const k=tSelKey(x); TS.pct[k]=TS.pct[k]||{}; TS.pct[k][pcEl.dataset.ok]=+pcEl.value; tSave(); renderTradeCards(); return; }
   const c=e.target.closest('[data-sel]'); if(!c) return; const x=stageItems().find(y=>y.key===c.dataset.sel); if(!x) return;
   TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
-$('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.matches('details[data-tmy]')){ const MO=window.__tMyO||(window.__tMyO={}); MO[d.dataset.tmy]=d.open; return; } if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
+$('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.matches('details[data-tres]')){ const RO=window.__tResO||(window.__tResO={}); RO[d.dataset.tres]=d.open; return; } if(d.matches&&d.matches('details[data-tmy]')){ const MO=window.__tMyO||(window.__tMyO={}); MO[d.dataset.tmy]=d.open; return; } if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
 $('#tGrid').addEventListener('click',e=>{
   const so=e.target.closest('[data-sort]'); if(so){ TS.sort=TS.sort||{}; TS.sort[so.dataset.sort]=so.dataset.sv; tSave(); renderTradeCards(); return; }
   const pk=e.target.closest('[data-pick]'); if(pk){ const sk=stageKey(), key=pk.dataset.pick, r=tRes()[key], o=r&&(r.items||[]).find(z=>z.id===pk.dataset.pid); TS.pick=TS.pick||{}; const P=TS.pick[sk]=TS.pick[sk]||{};
