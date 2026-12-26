@@ -501,6 +501,9 @@ main{padding-block:20px 60px}
 .tch .tnm b{font-size:15px}
 .tch .tnm .tk{display:inline-block;min-width:3.6em;font-size:11px;color:var(--mute);margin-right:4px}
 .tch .tnm.me{color:#a9b4c4}
+.tafft{margin:2px 0 4px}
+.tafft>summary{cursor:pointer;font-size:13px;min-height:30px;display:flex;align-items:center;gap:4px}
+.tafft>summary b{color:var(--gold)}
 .tlegs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin:2px 0 6px}
 .tlegs label{display:flex;flex-direction:column;gap:1px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;font-size:12.5px;position:relative}
 .tlegs label.on{border-color:var(--gold);color:#e8d6a8}
@@ -1791,7 +1794,7 @@ function tOpts(x){
   if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:1}); }); }
   if(n&&n.w){ if(n.pd>0) L.push({k:'pdps',label:'물리 DPS',v:Math.round(n.pd),eq:'pdps',def:0}); if(n.ed>0) L.push({k:'edps',label:'원소 DPS',v:Math.round(n.ed),eq:'edps',def:0}); }
   const resSlot=tResSlot(x.key);
-  (r.m||[]).forEach((m,i)=>{ if(resSlot&&tResOf([m]).any) return; if(r.u&&r.n==='Mageblood'&&/Legacy of /.test(m)) return; /* 방어구·장신구 저항은 아래 '저항' 칸에서 내 캐릭터 기준으로 */
+  (r.m||[]).forEach((m,i)=>{ if(resSlot&&tResOf([m]).any) return; if(r.u&&r.n==='Mageblood'&&/Legacy of /.test(m)) return; if(r.u&&r.n==="Pale Sovereign's Demand"&&/Affinity$/.test(m)) return; /* 방어구·장신구 저항은 아래 '저항' 칸에서 내 캐릭터 기준으로 */
     const st=tStat(m,cls,isImp(i)); if(!st) return;
     if(st.nf){ L.push({k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),nf:1,def:0}); return; }
     if(st.fixed&&r.u&&!st.aff) return; /* 고유 아이템의 고정 문장은 늘 있어서 뺌 (친화력은 무작위라 넣음) */
@@ -1822,7 +1825,7 @@ function tOpts(x){
   tPopOpts(x,L,cls,resSlot).forEach(o=>L.push(o));
   L.filter(o=>o.mine&&o.dup&&tSel(x,o)).forEach(o=>{ const t=L.find(z=>z.k===o.dup); if(t) t.rep=o.k; });
   if(r.u&&r.n==='Mageblood') L.push({k:'mleg',label:'마법사의 유산',mleg:1,def:0});
-  if(r.u&&r.n==="Pale Sovereign's Demand"&&!(r.m||[]).some(m=>/^!?Grants Greater \w+ Affinity$/.test(m))) L.push({k:'gaff',label:'Greater 친화력',gaff:1,def:0});
+  if(r.u&&r.n==="Pale Sovereign's Demand") L.push({k:'paff',label:'친화력',paff:1,def:0});
   return L;
 }
 /* ---- 저항: 방어구·장신구 칸은 목표 장비 저항 대신 '내 캐릭터가 이 칸을 바꿔도 저항이 안 깨지는 수치'로 찾음 ---- */
@@ -1860,6 +1863,13 @@ const T_LEG_EN={Amethyst:1,Basalt:2,Bismuth:3,Diamond:4,Gold:5,Granite:6,Jade:7,
 /* 고른 유산: TS.sel[구간|칸].legv = {l:[번호…], m:'all'|'1'~'4'}; 처음엔 목표 장비의 유산 줄 */
 function tLeg(x){ const s=(TS.sel||{})[tSelKey(x)]; if(s&&s.legv) return s.legv;
   const l=[...new Set((x.r.m||[]).map(m=>{ const a=String(m).match(/Legacy of (\w+)/); return a&&T_LEG_EN[a[1]]; }).filter(Boolean))]; return {l,m:'all'}; }
+/* 창백한 군주의 요구: 친화력을 하위·중위·상위 따로 골라 검색 (마법사의 피 유산처럼). 이름은 tr.js AFF_KO(한국어판) */
+const T_AFF_TIER=[['Lesser','하위'],['Moderate','중위'],['Greater','상위']];
+function tAffList(t){ return Object.keys(T_AFF).filter(k=>k.startsWith(t+' ')).map(k=>({k,n:k.slice(t.length+1),ko:(typeof AFF_KO!=='undefined'&&AFF_KO[k])||k.slice(t.length+1)})).sort((a,b)=>a.ko.localeCompare(b.ko,'ko')); }
+/* 고른 친화력: TS.sel[구간|칸].affv = {Lesser:[영어 키…], Moderate:[…], Greater:[…], m:{Lesser:'all'|'1',…}}; 처음엔 목표 장비의 친화력 */
+function tAffSel(x){ const s=(TS.sel||{})[tSelKey(x)]; if(s&&s.affv) return s.affv;
+  const o={Lesser:[],Moderate:[],Greater:[],m:{Lesser:'all',Moderate:'all',Greater:'all'}};
+  (x.r.m||[]).forEach(m=>{ const a=String(m).replace(/^!/,'').match(/^Grants (Lesser|Moderate|Greater) (\w+) Affinity$/); if(a&&T_AFF[a[1]+' '+a[2]]) o[a[1]].push(a[1]+' '+a[2]); }); return o; }
 const T_GREATER=Object.keys(T_AFF).filter(k=>/^Greater /.test(k)).map(k=>k.slice(8)).sort();
 const tGaff=x=>{ const s=(TS.sel||{})[tSelKey(x)]; return (s&&s.gaffv)||''; };
 const tSelKey=x=>stageKey()+'|'+x.key;
@@ -1903,7 +1913,7 @@ function tMin(x,o,f){ const L=tTiers(x,o); if(L){ return Math.floor(tRowV(L[tTie
 /* 티어 없는 수치: 목표의 ±50% 안에서 숫자로 직접(TS.num[구간|칸][조건]), 없으면 예전 % 설정 → 목표 그대로 */
 const tNumR=o=>{ const v=Math.abs(o.v); return [Math.max(0,Math.floor(v*0.5)),Math.ceil(v*1.5)]; };
 function tNumV(x,o){ const s=(TS.num||{})[tSelKey(x)]; if(s&&o.k in s) return +s[o.k]; return Math.round(Math.abs(o.v)*(1+tPct(x,o)/100)); }
-function tSel(x,o){ if(o.nf||o.rep) return false; if(o.gaff) return !!tGaff(x); if(o.mleg) return tLeg(x).l.length>0; const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
+function tSel(x,o){ if(o.nf||o.rep) return false; if(o.gaff) return !!tGaff(x); if(o.mleg) return tLeg(x).l.length>0; if(o.paff){ const g=tAffSel(x); return T_AFF_TIER.some(([t])=>g[t].length); } const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
 /* 검색 조건. mult = 수치 배율(목표 시세 0.9, 디브 제한은 단계마다 낮춤), 위로는 제한 없음 */
 const tSortOf=key=>((TS.sort||{})[key])||'price';
 function tQuery(x,mult){
@@ -1911,6 +1921,7 @@ function tQuery(x,mult){
   opts.forEach(o=>{
     if(o.base) return;
     if(o.eq){ EQ[o.eq]={min:tMin(x,o,mult)}; return; }
+    if(o.paff){ const g=tAffSel(x); T_AFF_TIER.forEach(([t])=>{ const F=g[t].map(k=>({id:'explicit.'+T_AFF[k][0]+'|'+T_AFF[k][1]})); if(!F.length) return; if((g.m||{})[t]==='1'&&F.length>1) q2.push({type:'count',value:{min:1},filters:F}); else F.forEach(f=>A.push(f)); }); return; }
     if(o.mleg){ const g=tLeg(x), F=g.l.map(n=>({id:T_LEG_ID+'|'+n})); if(!F.length) return; if(g.m==='all') F.forEach(f=>A.push(f)); else q2.push({type:'count',value:{min:Math.min(+g.m,F.length)},filters:F}); return; }
     if(o.gaff){ const g=tGaff(x); if(g==='any') OR.push(T_GREATER.map(n=>({id:'explicit.'+T_AFF['Greater '+n][0]+'|'+T_AFF['Greater '+n][1]}))); else if(T_AFF['Greater '+g]) A.push({id:'explicit.'+T_AFF['Greater '+g][0]+'|'+T_AFF['Greater '+g][1]}); return; }
     const f={id:o.id}; if(o.opt!=null) f.value={option:o.opt}; else if(o.v!=null&&o.v>0&&!tOnly(x,o)) f.value={min:tMin(x,o,mult)};
@@ -2028,7 +2039,7 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
     const opts=tOpts(x), mult=bud?(r&&r.step!=null?Q[r.step].mult:1):1;
     const resHtml='';
     const flt0=opts.filter(o=>!o.res&&!o.mine&&!o.grp), fmy=opts.filter(o=>o.mine), fres=opts.filter(o=>o.grp==='res'), fpop=opts.filter(o=>o.grp==='pop');
-    const li=o=>{ if(o.mleg){ const g=tLeg(x); return `<li class="tleg"><div class="small" style="margin:2px 0 4px">마법사의 유산 — 체크한 유산으로 찾아요 <select data-mlegm="${esc(x.key)}">${[['all','체크한 것 모두 있음'],['1','그중 1개 이상'],['2','그중 2개 이상'],['3','그중 3개 이상']].map(([v,t])=>`<option value="${v}" ${g.m===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="tlegs">${T_LEG.map(([n,ko,ef])=>`<label class="${g.l.includes(n)?'on':''}"><input type="checkbox" data-mleg="${esc(x.key)}" value="${n}" ${g.l.includes(n)?'checked':''}><b>${ko}의 유산</b><small>${ef}</small></label>`).join('')}</div></li>`; } if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const only=tOnly(x,o), on=tSel(x,o), num=o.v!=null&&o.v>0&&!only, pc=tPct(x,o), v=num?tMin(x,o,mult):null, TL=num?tTiers(x,o):null, ti=TL?tTierIdx(x,o,TL):0;
+    const li=o=>{ if(o.paff){ const g=tAffSel(x); return `<li class="tleg">${T_AFF_TIER.map(([t,ko])=>{ const L=tAffList(t), on=g[t]; return `<details class="tafft" ${on.length?'open':''}><summary>${ko} 친화력 · ${L.length}가지${on.length?` · <b>${on.length}개 체크</b>`:''}</summary><div class="small" style="margin:4px 0">체크한 ${ko} 친화력이 <select data-paffm="${esc(x.key)}" data-t="${t}"><option value="all" ${(g.m||{})[t]!=='1'?'selected':''}>모두 있음</option><option value="1" ${(g.m||{})[t]==='1'?'selected':''}>하나라도 있음</option></select></div><div class="tlegs">${L.map(a=>`<label class="${on.includes(a.k)?'on':''}"><input type="checkbox" data-paff="${esc(x.key)}" value="${esc(a.k)}" ${on.includes(a.k)?'checked':''}><b>${esc(a.ko)}</b></label>`).join('')}</div></details>`; }).join('')}</li>`; } if(o.mleg){ const g=tLeg(x); return `<li class="tleg"><div class="small" style="margin:2px 0 4px">마법사의 유산 — 체크한 유산으로 찾아요 <select data-mlegm="${esc(x.key)}">${[['all','체크한 것 모두 있음'],['1','그중 1개 이상'],['2','그중 2개 이상'],['3','그중 3개 이상']].map(([v,t])=>`<option value="${v}" ${g.m===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="tlegs">${T_LEG.map(([n,ko,ef])=>`<label class="${g.l.includes(n)?'on':''}"><input type="checkbox" data-mleg="${esc(x.key)}" value="${n}" ${g.l.includes(n)?'checked':''}><b>${ko}의 유산</b><small>${ef}</small></label>`).join('')}</div></li>`; } if(o.gaff){ const g=tGaff(x); return `<li><label><span class="${g?'on':''}">Greater 친화력</span><select data-gaff="${esc(x.key)}" style="margin-left:auto;max-width:60%"><option value="" ${!g?'selected':''}>조건 없음</option><option value="any" ${g==='any'?'selected':''}>아무거나 있음</option>${T_GREATER.map(n=>`<option value="${n}" ${g===n?'selected':''}>Greater ${n} Affinity 부여</option>`).join('')}</select></label></li>`; } const only=tOnly(x,o), on=tSel(x,o), num=o.v!=null&&o.v>0&&!only, pc=tPct(x,o), v=num?tMin(x,o,mult):null, TL=num?tTiers(x,o):null, ti=TL?tTierIdx(x,o,TL):0;
       return `<li><label><input type="checkbox" data-sel="${esc(x.key)}" data-ok="${esc(o.k)}" ${on?'checked':''} ${o.nf||o.rep?'disabled':''}><span class="${on?'on':''}">${o.def&&!o.eq?'★ ':''}${esc(o.eq?o.label+' '+nf(o.v):o.label)}${o.cnt?`<small class="tnote">상위 ${o.tot}명 중 ${o.cnt}명${only?'':' · 중간값 '+nf(o.v)}</small>`:''}${only?'<small class="tnote">수치 조건 없이 이 옵션이 있는지만 찾아요</small>':''}${o.dup?`<small class="tnote">목표에도 있음${o.tv!=null&&o.v!=null?` (목표 ${nf(o.tv)} · 내 것 ${nf(o.v)}${o.v>o.tv?', 내 것이 더 높음':''})`:''} — 체크하면 목표 대신 이 수치로 찾아요</small>`:''}${o.rep?'<small class="tnote">내 장비 수치로 대신 찾는 중 (아래 내 장비 옵션)</small>':''}${o.nf?' (거래소 목록에 없어 검색 불가)':''}${o.note?`<small class="tnote">${esc(o.note)}</small>`:''}${on&&v!=null?` <em>(${nf(v)} 이상)</em>`:''}</span></label>${on&&num?(TL?`<div class="tpc"><input type="range" min="0" max="${TL.length-1}" step="1" value="${ti}" data-tr="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="티어"><b>T${TL.length-ti} · ${nf(TL[ti][0])}~${nf(TL[ti][1])}${TL[ti][4]?' (중간)':''}</b></div>`:(()=>{ const [a,z]=tNumR(o), nv=tNumV(x,o), st=Math.max(1,Math.round((z-a)/100)); return `<div class="tpc"><input type="range" min="${a}" max="${z}" step="${st}" value="${nv}" data-nm="${esc(x.key)}" data-ok="${esc(o.k)}" aria-label="찾을 최소 수치"><input type="number" class="tnv" min="${a}" max="${z}" value="${nv}" data-nm="${esc(x.key)}" data-ok="${esc(o.k)}" inputmode="numeric" aria-label="찾을 최소 수치"></div>`; })()):''}</li>`; };
     const flt=flt0.length?`<ul class="tflt">${flt0.map(li).join('')}</ul>`:'<p class="tlv">옵션 조건 없음 (이름·베이스로만)</p>';
     const resOn=fres.filter(o=>tSel(x,o)), RO=window.__tResO||{};
@@ -2059,6 +2070,9 @@ $('#tGrid').addEventListener('input',e=>{ const tr=e.target.closest('[data-tr]')
   const li=c.closest('li'), em=li&&li.querySelector('em'), x=stageItems().find(y=>y.key===c.dataset.pc), o=x&&tOpts(x).find(z=>z.k===c.dataset.ok);
   if(em&&o) em.textContent=`(${nf(Math.floor(Math.abs(o.v)*(1+c.value/100)))} 이상)`; });
 $('#tGrid').addEventListener('change',e=>{
+  const pa=e.target.closest('[data-paff],[data-paffm]'); if(pa){ const x=stageItems().find(y=>y.key===(pa.dataset.paff||pa.dataset.paffm)); if(!x) return; const o=tAffSel(x), g={Lesser:[...o.Lesser],Moderate:[...o.Moderate],Greater:[...o.Greater],m:{...(o.m||{})}};
+    if(pa.dataset.paffm) g.m[pa.dataset.t]=pa.value; else { const k=pa.value, t=k.split(' ')[0]; g[t]=pa.checked?[...new Set([...g[t],k])]:g[t].filter(v=>v!==k); }
+    TS.sel=TS.sel||{}; const kk=tSelKey(x); TS.sel[kk]=TS.sel[kk]||{}; TS.sel[kk].affv=g; tSave(); renderTradeCards(); return; }
   const ml=e.target.closest('[data-mleg],[data-mlegm]'); if(ml){ const x=stageItems().find(y=>y.key===(ml.dataset.mleg||ml.dataset.mlegm)); if(!x) return; const g={...tLeg(x)}; g.l=[...g.l];
     if(ml.dataset.mlegm) g.m=ml.value; else { const n=+ml.value; g.l=ml.checked?[...new Set([...g.l,n])]:g.l.filter(v=>v!==n); }
     TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].legv=g; tSave(); renderTradeCards(); return; }
