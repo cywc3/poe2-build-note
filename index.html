@@ -501,6 +501,7 @@ main{padding-block:20px 60px}
 .tch .tnm b{font-size:15px}
 .tch .tnm .tk{display:inline-block;min-width:3.6em;font-size:11px;color:var(--mute);margin-right:4px}
 .tch .tnm.me{color:#a9b4c4}
+.mute{opacity:.45}
 .tafft{margin:2px 0 4px}
 .tafft>summary{cursor:pointer;font-size:13px;min-height:30px;display:flex;align-items:center;gap:4px}
 .tafft>summary b{color:var(--gold)}
@@ -2764,11 +2765,15 @@ function renderStats(){ const box=$('#stats'); if(!box) return; const tg=statTar
     return `<tr class="stg"><th colspan="4">공격 — 스킬 <select id="stSk" aria-label="DPS 볼 스킬">${names.map(n=>`<option value="${esc(n)}" ${n===stSkill?'selected':''}>${esc(TR.tx.gem(n))}</option>`).join('')}</select></th></tr><tr><td>${esc(TR.tx.gem(stSkill))} DPS</td><td>${a!=null?nf(a):'—'}</td><td>${b!=null?nf(b):tg&&tg.ps._main?'<small>PoB엔 '+esc(TR.tx.gem(tg.ps._main))+'만</small>':'—'}</td><td class="${d==null?'':d>=0?'up':'dn'}">${d==null?'':(d>0?'+':'')+nf(d)}</td></tr>`; })():'';
   const mainNote=[mp&&mp._main?`내 캐릭터 ${TR.tx.gem(mp._main)}`:'',tg&&tg.ps._main?`목표 ${TR.tx.gem(tg.ps._main)}`:''].filter(Boolean).join(' · ');
   if(!tg&&!mp&&!mc&&!(RAW&&RAW.link)){ box.innerHTML='<p class="empty">내 캐릭터를 불러오거나, 링크 빌드(PoB·poe.ninja 캐릭터)를 고르면 능력치가 나와요. mobalytics 가이드에는 능력치가 없어요.</p>'; return; }
-  let grp=''; const rows=skRow+ST_ROWS.map(([g,lab,f,fm,cf])=>{ const a=mp?f(mp):(mc&&cf?cf(mc):null), b=tg?f(tg.ps):null; if(a==null&&b==null) return '';
-    const d=a!=null&&b!=null&&isFinite(a)&&isFinite(b)?a-b:null, head=g!==grp?`<tr class="stg"><th colspan="4">${g==='공격'?'공격 (PoB 주 스킬 기준'+(mainNote?': '+esc(mainNote):'')+')':g}</th></tr>`:''; grp=g;
+  /* 공격 줄은 PoB 주 스킬 하나로만 계산돼 있어서, 위에서 고른 스킬과 주 스킬이 다르면 그쪽 칸은 비교하지 않음 (poe.ninja가 만든 PoB 코드의 주 스킬은 poe.ninja가 정함) */
+  const offA=!!(stSkill&&mp&&mp._main&&nk(mp._main)!==nk(stSkill)), offB=!!(stSkill&&tg&&tg.ps._main&&nk(tg.ps._main)!==nk(stSkill));
+  let grp=''; const rows=skRow+ST_ROWS.map(([g,lab,f,fm,cf])=>{ const atk=g==='공격'; let a=mp?f(mp):(mc&&cf?cf(mc):null), b=tg?f(tg.ps):null; if(a==null&&b==null) return '';
+    const ra=a, rb=b; if(atk&&offA) a=null; if(atk&&offB) b=null;
+    const d=a!=null&&b!=null&&isFinite(a)&&isFinite(b)?a-b:null, head=g!==grp?`<tr class="stg"><th colspan="4">${g==='공격'?'공격 (PoB 주 스킬 기준'+(mainNote?': '+esc(mainNote):'')+')'+(offA||offB?`<br><small style="font-weight:400">위에서 고른 ${esc(TR.tx.gem(stSkill))}와 주 스킬이 다른 쪽은 흐리게 — 그 스킬 값이 아니라 비교하지 않아요${offA?' · 내 캐릭터의 주 스킬은 poe.ninja가 정해요(보통 첫 번째 스킬 묶음)':''}</small>`:''):g}</th></tr>`:''; grp=g;
     const good=d==null?'':d>=0?'up':'dn';
     const note=lab==='정신력'&&d!=null&&Math.abs(Math.abs(d)-100)<=5?'<br><small>퀘스트 정신력(+100)이 한쪽만 들어간 것 같아요</small>':'';
-    return head+`<tr><td>${lab}${note}</td><td>${stFmt(a,fm)}</td><td>${stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
+    const cell=(v,raw,off)=>off&&raw!=null?`<span class="mute" title="PoB 주 스킬 기준 값">${stFmt(raw,fm)}</span><br><small>다른 스킬</small>`:stFmt(v,fm);
+    return head+`<tr><td>${lab}${note}</td><td>${atk?cell(a,ra,offA):stFmt(a,fm)}</td><td>${atk?cell(b,rb,offB):stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
   const S=stages(), cv=S[stage]&&S[stage].v, need=RAW&&RAW.link&&cv&&(!(cv.ps&&Object.keys(cv.ps).length)||(cv.dv||0)<3);
   const fix=need?`<div class="stfix">이 구간(${esc(cv.title||'')})은 목표 능력치(스킬별 DPS 포함)를 새로 받아야 해요. ${canCollect()?'<button class="ghost" id="stRef">↻ 지금 받기</button>':'폰 앱에서 받은 뒤 동기화하면 여기에도 나와요.'}<span id="stMsg"></span></div>`:'';
   box.innerHTML=fix+`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?`<div class="stfix">내 캐릭터의 DPS·치명타 같은 수치는 캐릭터를 새 방식으로 다시 받아야 나와요. ${canCollect()?'<button class="ghost" id="stMe">↻ 내 캐릭터 다시 받기</button>':'폰 앱에서 내 캐릭터를 다시 받은 뒤 동기화하면 나와요.'}</div>`:''}`;
