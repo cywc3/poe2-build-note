@@ -799,6 +799,22 @@ details.on>.onote{margin-top:8px}
 #v-end .es ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
 #v-end .es li b{color:var(--ink);font-size:13px;margin-right:4px}
 #v-end .et{display:inline-block;font-size:11.5px;color:#9bbcf0;border:1px solid rgba(95,143,208,.6);border-radius:8px;padding:0 6px;font-weight:500;vertical-align:middle}
+#v-end .enext .eg.doing{border-left:4px solid var(--gold);padding-left:10px}
+#v-end .enext .eg.doing.empty{border-left-style:dashed;opacity:.8}
+#v-end .enext .erecs{display:grid;gap:8px;border:1px dashed #5f8fd0;border-radius:10px;padding:8px 10px;background:rgba(95,143,208,.06)}
+#v-end .enext .erecs .el{background:transparent;color:#8fb3e6;border:1px dashed #5f8fd0}
+#v-end .enext .erecs>.el{border:0;padding-left:0;font-weight:700}
+#v-end .enext .eg.rec b{color:#cfdcf2;font-size:15px}
+.estep>summary{list-style:none;cursor:pointer}.estep>summary::-webkit-details-marker{display:none}
+.estep>summary h2{margin:0}.estep>summary h2::after{content:'▾';margin-left:4px;color:var(--mute);font-size:14px}
+.estep:not([open])>summary h2::after{content:'▸'}
+.estep[open]>summary{margin-bottom:8px}
+.estep.cur{border-color:var(--gold);box-shadow:0 0 0 1px rgba(212,167,82,.35)}
+.estep .eact{margin:0 0 6px}
+.ebadge{font-size:12px;font-family:'Noto Sans KR',sans-serif;font-weight:700;border-radius:999px;padding:2px 8px}
+.ebadge.cur{background:var(--gold);color:#1a1209}
+.ebadge.rec{border:1px dashed #5f8fd0;color:#8fb3e6;font-weight:500}
+.qrow.recn{outline:1px dashed #5f8fd0;outline-offset:-1px;border-radius:8px}
 .esteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
 .estep h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .estep h2 .no{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#1a1209;font-size:15px;font-family:"Noto Sans KR",sans-serif;font-weight:800}
@@ -1270,13 +1286,24 @@ const END_MISS=['지도 보스 경로석 노드를 건너뛰고 메커니즘 노
 function renderEnd(){
   PS.end=PS.end||{}; const all=END.flatMap(s=>s.L), done=all.filter(i=>PS.end[i[0]]).length;
   $('#endTxt').textContent=`${done} / ${all.length}`; $('#endFill').style.width=(all.length?done*100/all.length:0)+'%';
-  const nexts=endNexts(), next=nexts[0]||null;
+  /* 하는 중 = 사용자가 고른 콘텐츠(PS.endCur)의 다음 단계 / 추천 = endNexts(자동, 하는 중과 겹치면 뺌) */
+  const E=PS.end, cur=(PS.endCur||[]).filter(k=>END.some(x=>x.k===k)), nxOf=s=>s.L.find(i=>!E[i[0]]);
+  const doing=cur.map(k=>END.find(x=>x.k===k)).map(s=>({s,i:nxOf(s)}));
+  const recs=endNexts().filter(n=>!cur.includes(n.s.k));
+  const short=s=>esc(s.t.split(' (')[0]);
+  const card=(n,kind)=>n.i?`<div class="eg ${kind}"><span class="el">${kind==='doing'?'하는 중':'추천'} · ${short(n.s)}</span><b>${esc(n.i[1])}</b>${n.i[2]?`<span class="et">${esc(n.i[2])}</span>`:''}${n.i[3]?`<small>${esc(n.i[3])}</small>`:''}<button class="ghost" data-edone="${n.i[0]}">완료 ✓</button>${kind==='rec'?`<button class="ghost" data-ecur="${n.s.k}">이걸 하는 중으로</button>`:''}</div>`
+    :`<div class="eg doing"><span class="el">하는 중 · ${short(n.s)}</span><b>다 끝냈어요 ✓</b><button class="ghost" data-ecur="${n.s.k}">하는 중에서 빼기</button></div>`;
+  const head=doing.length?doing.map(n=>card(n,'doing')).join(''):'<div class="eg doing empty"><span class="el">하는 중</span><small>아래 콘텐츠 제목 옆 \'하는 중으로\'를 누르면 여기 맨 위에 다음 단계가 나와요.</small></div>';
+  const rec=recs.length?`<div class="erecs"><span class="el">추천 순서 (자동)</span>${recs.map(n=>card(n,'rec')).join('')}</div>`:(doing.length?'':'<div class="eg"><b>목표를 전부 체크했어요!</b> 이제 고른 파밍을 굴리면서 장비를 올려요.</div>');
   const side=endSide();
-  $('#endNext').innerHTML=(next?nexts.map(n=>`<div class="eg"><span class="el">지금 목표${n.s.k!=='main'?' · '+esc(n.s.t.split(' (')[0]):''}</span><b>${esc(n.i[1])}</b>${n.i[2]?`<span class="et">${esc(n.i[2])}</span>`:''}${n.i[3]?`<small>${esc(n.i[3])}</small>`:''}<button class="ghost" data-edone="${n.i[0]}">완료 ✓</button></div>`).join(''):'<div class="eg"><b>목표를 전부 체크했어요!</b> 이제 고른 파밍을 굴리면서 장비를 올려요.</div>')
-    +`<div class="es"><span class="el">계속 확인할 것</span><ul>${side.map(x=>`<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join('')}</ul></div>`;
-  const steps=END.map((s,si)=>{ const d=s.L.filter(i=>PS.end[i[0]]).length, full=d===s.L.length;
-    return `<section class="card estep ${full?'done':''}"><h2><span class="no">${si+1}</span>${esc(s.t)}<span class="ep">${full?'✓ 완료':d+' / '+s.L.length}</span></h2><p class="why">${esc(s.why)}</p>${s.L.map(i=>{ const on=!!PS.end[i[0]];
-      return `<label class="qrow ${on?'done':''} ${nexts.some(n=>n.i===i)?'next':''}"><input type="checkbox" data-e="${i[0]}" ${on?'checked':''}><div><div class="qn">${esc(i[1])}${i[2]?` <span class="et">${esc(i[2])}</span>`:''}</div>${i[3]?`<div class="qr">${esc(i[3])}</div>`:''}</div></label>`; }).join('')}</section>`; }).join('');
+  $('#endNext').innerHTML=head+rec+`<div class="es"><span class="el">계속 확인할 것</span><ul>${side.map(x=>`<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join('')}</ul></div>`;
+  PS.endOpen=PS.endOpen||{};
+  const steps=END.map((s,si)=>{ const d=s.L.filter(i=>E[i[0]]).length, full=d===s.L.length, isCur=cur.includes(s.k), isRec=recs.some(n=>n.s===s);
+    const open=PS.endOpen[s.k]!=null?PS.endOpen[s.k]:(isCur||isRec);
+    const nI=isCur?nxOf(s):null, rI=isRec?recs.find(n=>n.s===s).i:null;
+    return `<details class="card estep ${full?'done':''} ${isCur?'cur':''}" data-ek="${s.k}" ${open?'open':''}><summary><h2><span class="no">${si+1}</span>${esc(s.t)}${isCur?'<span class="ebadge cur">하는 중</span>':isRec?'<span class="ebadge rec">추천</span>':''}<span class="ep">${full?'✓ 완료':d+' / '+s.L.length+' 완료'}</span></h2></summary>
+      <div class="eact"><button class="ghost" data-ecur="${s.k}">${isCur?'하는 중에서 빼기':'하는 중으로'}</button></div><p class="why">${esc(s.why)}</p>${s.L.map(i=>{ const on=!!E[i[0]];
+      return `<label class="qrow ${on?'done':''} ${i===nI?'next':''} ${i===rI?'recn':''}"><input type="checkbox" data-e="${i[0]}" ${on?'checked':''}><div><div class="qn">${esc(i[1])}${i[2]?` <span class="et">${esc(i[2])}</span>`:''}${i===rI?' <span class="ebadge rec">추천 다음</span>':''}</div>${i[3]?`<div class="qr">${esc(i[3])}</div>`:''}</div></label>`; }).join('')}</details>`; }).join('');
   const money=`<section class="card estep"><h2><span class="no">₩</span>커런시 버는 법</h2><p class="why">단계별로 맞는 파밍이 달라요. 위에서부터 차례로.</p><ol class="elist">${END_MONEY.map(m=>`<li><b>${esc(m[0])}</b><small>${esc(m[1])}</small></li>`).join('')}</ol><h3 style="font-size:14px;color:var(--gold);margin:14px 0 0;font-family:'Noto Sans KR',sans-serif">팔고 살 때</h3><ul class="elist">${END_SELL.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
   const miss=`<section class="card estep"><h2><span class="no">!</span>자주 하는 실수</h2><ul class="elist">${END_MISS.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3 style="font-size:14px;color:var(--gold);margin:14px 0 4px;font-family:'Noto Sans KR',sans-serif">더 자세히 (원문 가이드)</h3><div class="esrc">
     <a href="https://mobalytics.gg/ko/poe-2/profile/guythatdies/guides/endgame-1-0-plan" target="_blank" rel="noopener">GuyThatDies · 1.0 엔드게임 계획 (한국어)</a>
@@ -1284,7 +1311,11 @@ function renderEnd(){
     <a href="https://dving.net/guides/poe-2-waystone-crafting-guide" target="_blank" rel="noopener">1.0 경로석 유지·굴리기 (영어)</a>
     <a href="https://gamerblurb.com/articles/poe-2-10-money-making-guide-best-currency-farms" target="_blank" rel="noopener">1.0 커런시 파밍 (영어)</a></div></section>`;
   $('#endSteps').innerHTML=steps+money+miss; }
-$('#endNext').addEventListener('click',e=>{ const b=e.target.closest('[data-edone]'); if(!b) return; PS.end=PS.end||{}; PS.end[b.dataset.edone]=1; savePS(); renderEnd(); });
+function endCurToggle(k){ const c=PS.endCur=(PS.endCur||[]).slice(), i=c.indexOf(k); if(i>=0) c.splice(i,1); else { c.push(k); PS.endOpen=PS.endOpen||{}; PS.endOpen[k]=true; } savePS(); renderEnd(); }
+$('#endSteps').addEventListener('click',e=>{ const b=e.target.closest('[data-ecur]'); if(!b) return; e.preventDefault(); endCurToggle(b.dataset.ecur); });
+$('#endSteps').addEventListener('click',e=>{ if(e.target.closest('details[data-ek]>summary')) window.__endUT=Date.now(); },true);
+$('#endSteps').addEventListener('toggle',e=>{ const d=e.target.closest&&e.target.closest('details[data-ek]'); if(!d||e.target!==d||Date.now()-(window.__endUT||0)>800) return; PS.endOpen=PS.endOpen||{}; if(PS.endOpen[d.dataset.ek]===d.open) return; PS.endOpen[d.dataset.ek]=d.open; lsSet('poe2.my',PS); },true);
+$('#endNext').addEventListener('click',e=>{ const c=e.target.closest('[data-ecur]'); if(c){ endCurToggle(c.dataset.ecur); return; } const b=e.target.closest('[data-edone]'); if(!b) return; PS.end=PS.end||{}; PS.end[b.dataset.edone]=1; savePS(); renderEnd(); });
 $('#endSteps').addEventListener('change',e=>{ const c=e.target.closest('[data-e]'); if(!c) return; PS.end=PS.end||{}; if(c.checked) PS.end[c.dataset.e]=1; else delete PS.end[c.dataset.e]; savePS(); renderEnd(); });
 $('#endReset').onclick=()=>{ const b=$('#endReset'); if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='체크 초기화'; },2500); return; } delete b.dataset.arm; b.textContent='체크 초기화'; PS.end={}; savePS(); renderEnd(); };
 $('#endSteps').addEventListener('click',e=>{ const a=e.target.closest('a[target=_blank]'); if(a&&typeof APP!=='undefined'&&APP&&APP.openExternal){ e.preventDefault(); APP.openExternal(a.href); } });
@@ -2669,7 +2700,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto,crate:TS.crate,crateAuto:TS.crateAuto}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},endCur:PS.endCur||[],atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto,crate:TS.crate,crateAuto:TS.crateAuto}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
