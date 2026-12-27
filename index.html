@@ -283,11 +283,11 @@ main{padding-block:20px 60px}
     <div class="notes" id="notes"></div>
   </section>
 </div>
-<section class="card" id="statCard" style="margin-top:20px">
-  <h2>캐릭터 능력치</h2>
-  <p class="hint">내 캐릭터와 목표의 수치를 나란히 봐요. 값은 Path of Building 계산(poe.ninja가 만든 PoB 코드·PoB 링크) 기준이라 게임 화면과 조금 다를 수 있어요. DPS는 PoB에 정해 둔 주 스킬 기준.</p>
-  <div id="stats"></div>
-</section>
+<section class="card" id="playCard" style="margin-top:20px">
+    <h2>스킬 사용법</h2>
+    <p class="hint" id="mePlayHint"></p>
+    <div class="play" id="mePlay"></div>
+  </section>
 <section class="card" id="questCard" style="margin-top:20px" hidden>
   <h2>퀘스트 보상 체크리스트</h2>
   <p class="hint">놓치면 안 되는 영구 보상이에요. <b style="color:var(--ink)">저항·정신력·생명력 같은 스탯 보상은 내 캐릭터(poe.ninja)로 자동 체크</b>돼요(poe.ninja '퀘스트 보상'과 같은 방식). 무기 세트 패시브 포인트 퀘스트는 캐릭터 정보로 알 수 없어서 직접 체크해요. 체크는 동기화를 켜면 PC와 같이 써요.</p>
@@ -744,11 +744,18 @@ details.on>.onote{margin-top:8px}
   <div class="mstages" id="meStages" role="group" aria-label="비교할 가이드 구간"></div>
   <div class="mekpi" id="meKpi"></div>
 
-  <section class="card" style="margin-top:16px">
-    <h2>스킬 사용법</h2>
-    <p class="hint" id="mePlayHint"></p>
-    <div class="play" id="mePlay"></div>
+  <section class="card" id="meShortCard" style="margin-top:16px">
+    <h2>모자란 것</h2>
+    <p class="hint">고른 가이드 구간과 비교해서 아직 못 맞춘 것만 모았어요. 줄을 누르면 아래 자세한 비교로 가요.</p>
+    <div id="meShort"></div>
   </section>
+
+  <section class="card" id="statCard" style="margin-top:16px">
+  <h2>캐릭터 능력치</h2>
+  <p class="hint">내 캐릭터와 목표(위에서 고른 구간의 PoB·링크 빌드)의 수치를 나란히 봐요. 값은 Path of Building 계산(poe.ninja가 만든 PoB 코드·PoB 링크) 기준이라 게임 화면과 조금 다를 수 있어요. DPS는 PoB에 정해 둔 주 스킬 기준.</p>
+  <div id="stats"></div>
+</section>
+
 
   <section class="card" style="margin-top:16px">
     <h2>지금 할 일</h2>
@@ -764,22 +771,21 @@ details.on>.onote{margin-top:8px}
     <div id="trSteps"></div>
   </section>
 
-  <section class="card" style="margin-top:20px">
+  <section class="card" id="meTreeCard" style="margin-top:20px">
     <h2>패시브</h2>
     <p class="hint">지도에서 <b style="color:#7fb069">초록</b>은 가이드대로 찍은 노드, <b style="color:var(--gold)">금색 테두리</b>는 아직 안 찍은 가이드 노드, <b style="color:#5f8fd0">파랑</b>은 가이드에 없는데 찍은 노드예요. 빨간 숫자가 다음에 찍을 주요 노드 순서(흰색 1번이 바로 다음). 아래 이름을 누르면 지도에서 그 노드로 가요.</p>
     <div class="cmp" id="meTree"></div>
     <div id="meMapSlot" style="margin-top:12px"></div>
   </section>
 
-  <section class="card" style="margin-top:20px">
+  <section class="card" id="meSkCard" style="margin-top:20px">
     <h2>스킬 · 보조 젬</h2>
     <p class="hint">가이드 구간의 스킬 순서대로. <span class="st ok">✓</span> 있음 · <span class="st tier">단계</span> 같은 젬인데 단계가 낮음 · <span class="st miss">없음</span></p>
-    <div class="upg" id="meUpg" style="margin:0 0 14px;border:0;padding:0"></div>
     <div class="cmp skg" id="meSkills"></div>
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="ghost" id="meSync">빌드 가이드 탭 장착 표시를 내 캐릭터로 맞추기</button><span class="small" id="meSyncMsg"></span></div>
   </section>
 
-  <section class="card" style="margin-top:20px">
+  <section class="card" id="meGearCard" style="margin-top:20px">
     <h2>장비</h2>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"><button class="ghost" id="meCmp" aria-pressed="false">가이드 장비와 나란히 비교</button><button class="ghost" id="meGearAll">모두 접기</button></div>
     <p class="hint">지금 내 장비와 수치(무기 DPS · 방어도 · 회피 · 에너지 보호막)예요. 비교를 켜면 가이드 구간 장비가 옆에 나오고, 가이드 옵션을 내 장비가 채우는지 표시돼요: ✓ 충족 · △ 있는데 수치가 낮음 · ✗ 없음 · 굵은 글씨는 ★필수 옵션. 저항은 "모든 원소 저항"도 합쳐서 계산해요.</p>
@@ -789,6 +795,15 @@ details.on>.onote{margin-top:8px}
 </div>
 
 <style>
+#meShort .mssum{font-size:15px;font-weight:700;color:#ff8a73;margin:0 0 10px}
+#meShort .msg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;cursor:pointer}
+#meShort .msg:hover{border-color:var(--gold)}
+#meShort .msh{display:flex;align-items:center;gap:8px}
+#meShort .msh .bad{color:#ff8a73;font-weight:700}#meShort .msh .ok{color:var(--green);font-size:13px}
+#meShort .msh .go{margin-left:auto;color:var(--mute);font-size:12px}
+#meShort ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+#meShort li span{color:var(--mute);margin-left:6px;font-size:12px}
+#meShort .okg{opacity:.75}
 #v-end{display:none;padding-block:20px 60px}
 #v-end .ehead{display:grid;gap:10px;margin-bottom:16px}
 #v-end .ehead h1{font-size:clamp(24px,4vw,36px)}
@@ -1174,7 +1189,7 @@ function renderGuide(){
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x||'set3' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1,k+'.set1']); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2,k+'.set2']); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3,k+'.set3']); } else items.push([SLOTS[k]||k,x,k]); });
   Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).forEach((k,n)=>{ const x=v.eq[k]; if(x) items.push(['주얼 '+(n+1),x,k]); });
   $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>`<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
-  $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderStats(); }catch(e){ console.error(e); }
+  $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderPlay(stage); }catch(e){ console.error(e); }
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
   const prevPri=new Set(prev&&prev.tree&&prev.tree.mainTree?prev.tree.mainTree.pri.map(p=>p[0]):[]);
@@ -2396,6 +2411,32 @@ function meTodo(si,S,T,G){
   return L.sort((a,b)=>a.p-b.p);
 }
 
+/* ---- 내 캐릭터: 모자란 것 (젬 → 장비 → 패시브 → 저항). 줄을 누르면 아래 자세한 칸을 펼치고 그리로 이동 ---- */
+function meShortRender(si,S,T,G){ const box=$('#meShort'); if(!box) return;
+  const gMiss=S.rows.filter(r=>!r.best&&(tierOf(r.g.en||r.g.n,false)||['스킬젬'])[0]!=='무기 스킬'), sMiss=[], sTier=[];
+  S.rows.forEach(r=>{ if(!r.best) return; r.sups.forEach(x=>{ if(x.st==='miss') sMiss.push([r.g.n,x.ko]); else if(x.st==='tier') sTier.push([r.g.n,x.ko,x.have]); }); });
+  const gearBad=G.filter(x=>['must','swap','empty','part'].includes(x.st));
+  const tMiss=Math.max(0,T.total-T.done), ascMiss=T.ascP.filter(p=>!p.ok);
+  const st=CH.stats||{}, R=resNow(), RN=['화염','냉기','번개','카오스'], rLack=R.map((r,i)=>[RN[i],r,(st.resMax||[])[i]||75]).filter(x=>x[1]<x[2]);
+  const gemN=gMiss.length+sMiss.length, sum=[];
+  if(gemN) sum.push(`젬 ${gemN}개 없음`); if(sTier.length) sum.push(`단계 낮은 보조 ${sTier.length}개`);
+  if(gearBad.length) sum.push(`장비 ${gearBad.length}칸 목표 미달`);
+  if(tMiss+T.extra.length+ascMiss.length) sum.push(`패시브 ${tMiss+T.extra.length+ascMiss.length}개 다름`);
+  if(rLack.length) sum.push('저항 '+rLack.map(x=>`${x[0]} ${x[1]-x[2]}%`).join(' · '));
+  const li=(t,d)=>`<li><b>${t}</b>${d?`<span>${d}</span>`:''}</li>`;
+  const grp=(id,title,n,items)=>`<div class="msg ${n?'':'okg'}" data-jump="${id}" role="button" tabindex="0"><div class="msh"><b>${title}</b><span class="${n?'bad':'ok'}">${n?n:'✓ 다 맞음'}</span><span class="go">자세히 ›</span></div>${n?`<ul>${items.join('')}</ul>`:''}</div>`;
+  const gemItems=[...gMiss.map(r=>li(esc(r.g.n),'스킬 젬 없음'+(r.sups.length?' · 보조 '+r.sups.length+'개':''))),...sMiss.slice(0,8).map(x=>li(esc(x[1]),esc(x[0])+'에 넣을 보조 젬')),...(sMiss.length>8?[li('…',`보조 젬 ${sMiss.length-8}개 더`)]:[]),...sTier.map(x=>li(esc(x[1]),`${esc(x[0])} · 지금 ${esc(TR.tx.gem(x[2]))} (단계 낮음)`))];
+  const gw={must:'★ 꼭 필요한 옵션 없음',swap:'고유 아이템 다름',empty:'칸 비어 있음',part:'옵션 절반 이상 모자람'};
+  const gearItems=gearBad.map(x=>li(esc(x.slot),gw[x.st]+(x.st==='must'?' — '+x.mods.filter(m=>m.must&&m.st==='miss').map(m=>esc(m.ko)).join(', '):x.st==='swap'||x.st==='empty'?' — 가이드: '+esc(x.g.n):(()=>{ const m=x.mods.filter(m=>m.st==='miss').map(m=>esc(m.ko)); return m.length?' — '+m.slice(0,3).join(', ')+(m.length>3?' 외 '+(m.length-3)+'개':''):''; })())));
+  const treeItems=[...(tMiss?[li(`가이드 노드 ${tMiss}개 안 찍음`,T.pri.filter(p=>!p.ok).slice(0,3).map(p=>esc(p.n)).join(' → ')||'일반 노드만 남음')]:[]),...(T.extra.length?[li(`가이드 밖 노드 ${T.extra.length}개`,'빼면 가이드 노드에 쓸 수 있어요')]:[]),...(ascMiss.length?[li(`전직 노드 ${ascMiss.length}개`,ascMiss.map(p=>esc(p.n)).join(' → '))]:[])];
+  const resItems=rLack.map(x=>li(`${x[0]} ${x[1]}%`,`최대 ${x[2]}%까지 ${x[2]-x[1]}% 모자람`));
+  box.innerHTML=`<div class="mssum">${sum.length?sum.map(esc).join(' · '):'이 구간은 가이드대로 다 맞췄어요 ✓'}</div>`
+    +grp('#meSkCard','스킬 · 보조 젬',gemN+sTier.length,gemItems)+grp('#meGearCard','장비',gearBad.length,gearItems)+grp('#meTreeCard','패시브',tMiss+T.extra.length+ascMiss.length,treeItems)+grp('#meRes','저항',rLack.length,resItems);
+}
+document.addEventListener('click',e=>{ const g=e.target.closest('[data-jump]'); if(!g) return; const t=document.querySelector(g.dataset.jump); if(!t) return; const card=t.closest('section.card');
+  if(card&&card.classList.contains('closed')){ const h=card.querySelector(':scope>h2.fold'); if(h) h.click(); }
+  (card||t).scrollIntoView({behavior:'smooth',block:'start'}); });
+
 function renderMe(){
   if(!D) return;
   const app=canCollect();
@@ -2407,7 +2448,7 @@ function renderMe(){
   $('#meLogin').hidden=!(APP&&APP.canLogin&&APP.canLogin(NINJA+'/'));
   $('#meAcc').value=ME.acc;
   if(!CH){ $('#meTitle').textContent='내 캐릭터'; $('#meSub').textContent=app?'↻ 닌자 새로고침을 누르면 poe.ninja에서 내 캐릭터를 받아 와요.':'아직 받은 캐릭터가 없어요. 폰 앱의 내 캐릭터 탭에서 ↻ 닌자 새로고침을 눌러 주세요.';
-    ['#meStats','#meRes','#meStages','#meKpi','#meTodo','#meSkills','#meTree','#meGear'].forEach(s=>$(s).innerHTML=''); $('#meChar').innerHTML=''; try{ renderTrans(); }catch(e){} return; }
+    ['#meStats','#meRes','#meStages','#meKpi','#meShort','#stats','#meTodo','#meSkills','#meTree','#meGear'].forEach(s=>$(s).innerHTML=''); $('#meChar').innerHTML=''; try{ renderTrans(); }catch(e){} return; }
   const C=CH, st=C.stats||{};
   $('#meTitle').textContent=`${C.name}`;
   const upd=Date.parse(C.updated), old=Date.now()-upd>6*3600e3;
@@ -2429,7 +2470,7 @@ function renderMe(){
   const kp=(t,a,b,extra)=>`<div class="kp"><small>${t}</small><b>${b?Math.round(a*100/b):0}%</b><small>${a} / ${b}${extra?' · '+extra:''}</small><div class="tk"><div class="fl" style="width:${b?a*100/b:0}%"></div></div></div>`;
   $('#meKpi').innerHTML=kp('스킬·보조 젬',skd,sk)+kp('패시브',T.done,T.total,`전직 ${T.ascP.filter(p=>p.ok).length}/${T.ascP.length}`)+kp('장비 옵션',gd,G.filter(x=>x.st!=='extra').length);
   { const box=$('#meStages'), b=box.querySelector('[aria-pressed=true]'); if(b) box.scrollLeft=b.offsetLeft-box.offsetLeft-12; }
-  renderPlay(si); renderUpg(si,'#meUpg',CH);
+  try{ renderStats(si); }catch(e){ console.error(e); } meShortRender(si,S,T,G);
   const todo=meTodo(si,S,T,G);
   $('#meTodo').innerHTML=todo.length?todo.map(x=>`<li><span class="pr p${x.p}">${['','먼저','다음','여유 있을 때'][x.p]}</span><div><b>${esc(x.t)}</b><div class="why">${esc(x.why)}</div></div></li>`).join(''):'<li><span class="pr p3">완료</span><div><b>이 구간은 가이드대로 다 맞췄어요</b><div class="why">다음 구간을 눌러서 미리 준비할 걸 확인해 보세요.</div></div></li>';
   // 스킬
@@ -2791,10 +2832,10 @@ function autoKeys(x,k,P){ if(x.u) return []; const M=(x.m||[]).map(m=>String(m).
 // 내 캐릭터의 같은 칸 장비
 function myEq(key){ if(!CH||!CH.items) return null; const it=CH.items.find(i=>slotKey(i)===key); return it?{it,num:itNums(it)}:null; }
 
-function eqNumHtml(x,key){ const t=numTxt(x.num), me=myEq(key), mt=me&&numTxt(me.num);
-  if(!t&&!mt) return ''; let h='<div class="eqn">';
+function eqNumHtml(x,key){ const t=numTxt(x.num);
+  if(!t) return ''; let h='<div class="eqn">';
   if(t) h+=`<div><span class="eqk">목표</span>${t}${x.num&&x.num.src==='calc'?'<small> (계산값)</small>':''}</div>`;
-  if(me) h+=`<div><span class="eqk me">내 것</span>${mt||'수치 없음'}${x.num&&me.num&&x.num.w&&me.num.w?` <small class="${me.num.pd>=x.num.pd?'up':'dn'}">물리 DPS ${me.num.pd>=x.num.pd?'+':''}${nf(me.num.pd-x.num.pd)}</small>`:''}</div>`;
+  /* 내 장비 수치 비교는 내 캐릭터 탭(장비 · 캐릭터 능력치)으로 옮김 */
   return h+'</div>'; }
 /* ---------- 캐릭터 능력치 (내 캐릭터 vs 목표) ---------- */
 const ST_ROWS=[['공격','평균 피해',p=>p.AverageDamage,'n'],['공격','공격·시전 속도',p=>p.Speed,'s'],['공격','치명타 확률',p=>p.CritChance,'%'],['공격','치명타 피해 배율',p=>p.CritMultiplier,'x'],['공격','명중 확률',p=>p.HitChance,'%'],
@@ -2803,14 +2844,15 @@ const ST_ROWS=[['공격','평균 피해',p=>p.AverageDamage,'n'],['공격','공�
  ['저항','화염 저항',p=>p.FireResist,'%',c=>c.res&&c.res[0]],['저항','냉기 저항',p=>p.ColdResist,'%',c=>c.res&&c.res[1]],['저항','번개 저항',p=>p.LightningResist,'%',c=>c.res&&c.res[2]],['저항','카오스 저항',p=>p.ChaosResist,'%',c=>c.res&&c.res[3]],
  ['기타','이동 속도',p=>p.EffectiveMovementSpeedMod!=null?Math.round((p.EffectiveMovementSpeedMod-1)*100):null,'+%',c=>c.ms!=null?c.ms-100:null],['기타','힘',p=>p.Str,'n',c=>c.str],['기타','민첩',p=>p.Dex,'n',c=>c.dex],['기타','지능',p=>p.Int,'n',c=>c.int]];
 const stFmt=(v,f)=>v==null||!isFinite(v)?'—':f==='%'?(Math.round(v*10)/10)+'%':f==='+%'?(v>=0?'+':'')+v+'%':f==='x'?'×'+(+v).toFixed(2):f==='s'?(+v).toFixed(2)+'/초':nf(v);
-function statTarget(){ const S=stages(); const v=S[stage]&&S[stage].v; if(v&&v.ps&&Object.keys(v.ps).length) return {ps:v.ps,label:S[stage].kind+' '+(v.title||'')};
+function statTarget(si){ if(si==null) si=stage; const S=stages(); const v=S[si]&&S[si].v; if(v&&v.ps&&Object.keys(v.ps).length) return {ps:v.ps,label:S[si].kind+' '+(v.title||'')};
   try{ const T=TRD(); if(T&&T.b&&T.b.ps) return {ps:T.b.ps,label:'빌드 전환 최종 목표 (PoB)'}; }catch(_){ } return null; }
 // 스킬별 DPS: poe.ninja 캐릭터는 스킬마다 계산값(skd)이 있고, PoB 링크는 PoB 주 스킬(ps._main) 하나만 있음
 let stSkill=null;
 function skDps(skd,ps,n){ if(skd&&skd.length){ const x=skd.filter(d=>nk(d.n)===nk(n)); if(x.length) return x.reduce((a,d)=>a+d.dps+d.dot,0); return null; }
   if(ps&&ps._main&&nk(ps._main)===nk(n)) return ps.CombinedDPS||ps.TotalDPS||null; return null; }
-function renderStats(){ const box=$('#stats'); if(!box) return; const tg=statTarget(), mp=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, mc=CH&&CH.stats||null;
-  const S0=stages(), tv=S0[stage]&&S0[stage].v, tskd=tv&&tv.skd||null;
+/* 내 캐릭터 탭에서 고른 구간(si) 기준. 인자 없이 부르면 마지막 구간 그대로 */
+function renderStats(si){ if(si==null) si=window.__stSi??stage; window.__stSi=si; const box=$('#stats'); if(!box) return; const tg=statTarget(si), mp=CH&&CH.ps&&Object.keys(CH.ps).length?CH.ps:null, mc=CH&&CH.stats||null;
+  const S0=stages(), tv=S0[si]&&S0[si].v, tskd=tv&&tv.skd||null;
   const names=[...new Set([...(CH&&CH.skd||[]).map(d=>d.n),...(tskd||[]).map(d=>d.n),mp&&mp._main,tg&&tg.ps._main].filter(Boolean))];
   const want=RAW&&RAW.skill&&RAW.skill[1]; if(!stSkill||!names.some(n=>nk(n)===nk(stSkill))) stSkill=names.find(n=>nk(n)===nk(want))||names[0]||null;
   const skRow=stSkill?(()=>{ const a=skDps(CH&&CH.skd,mp,stSkill), b=tg?skDps(tskd,tg.ps,stSkill):null, d=a!=null&&b!=null?a-b:null;
@@ -2826,7 +2868,7 @@ function renderStats(){ const box=$('#stats'); if(!box) return; const tg=statTar
     const note=lab==='정신력'&&d!=null&&Math.abs(Math.abs(d)-100)<=5?'<br><small>퀘스트 정신력(+100)이 한쪽만 들어간 것 같아요</small>':'';
     const cell=(v,raw,off)=>off&&raw!=null?`<span class="mute" title="PoB 주 스킬 기준 값">${stFmt(raw,fm)}</span><br><small>다른 스킬</small>`:stFmt(v,fm);
     return head+`<tr><td>${lab}${note}</td><td>${atk?cell(a,ra,offA):stFmt(a,fm)}</td><td>${atk?cell(b,rb,offB):stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
-  const S=stages(), cv=S[stage]&&S[stage].v, need=RAW&&RAW.link&&cv&&(!(cv.ps&&Object.keys(cv.ps).length)||(cv.dv||0)<3);
+  const S=stages(), cv=S[si]&&S[si].v, need=RAW&&RAW.link&&cv&&(!(cv.ps&&Object.keys(cv.ps).length)||(cv.dv||0)<3);
   const fix=need?`<div class="stfix">이 구간(${esc(cv.title||'')})은 목표 능력치(스킬별 DPS 포함)를 새로 받아야 해요. ${canCollect()?'<button class="ghost" id="stRef">↻ 지금 받기</button>':'폰 앱에서 받은 뒤 동기화하면 여기에도 나와요.'}<span id="stMsg"></span></div>`:'';
   box.innerHTML=fix+`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?`<div class="stfix">내 캐릭터의 DPS·치명타 같은 수치는 캐릭터를 새 방식으로 다시 받아야 나와요. ${canCollect()?'<button class="ghost" id="stMe">↻ 내 캐릭터 다시 받기</button>':'폰 앱에서 내 캐릭터를 다시 받은 뒤 동기화하면 나와요.'}</div>`:''}`;
   // 예전 방식으로 받아 둔 캐릭터면 앱에서 한 번 자동으로 다시 받음
