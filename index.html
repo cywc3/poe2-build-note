@@ -278,6 +278,7 @@ main{padding-block:20px 60px}
   <section class="card">
     <h2>장비</h2>
     <p class="hint">★ 표시는 가이드가 꼭 필요하다고 찍은 옵션, ☆는 앱이 빌드(방어 종류·치명타·원소 등)에 맞춰 중요하다고 고른 옵션이에요(장비마다 최대 3줄).</p>
+    <p class="hint" style="margin-top:-4px">옵션을 누르면 <b class="gimp">중요</b> 표시가 붙어요. 중요를 찍은 장비는 내 캐릭터 탭에서 그 옵션만 보고 판정해요 — 목표 대비 −15% 미만 <b style="color:#ff8a73">모자람</b> · ±15% <b style="color:var(--green)">충족</b> · +15% 넘으면 <b style="color:#6fc3e8">엑설런트</b>.</p>
     <div class="doll" id="gear"></div>
     <div class="rgx" id="regex"></div>
     <div class="notes" id="notes"></div>
@@ -697,6 +698,11 @@ details.tc:not([open]){gap:0}
 .gc li::before{content:"✗";color:#ff8a73;font-weight:700;flex:none}
 .gc li.ok::before{content:"✓";color:var(--green)}
 .gc li.low::before{content:"△";color:var(--gold)}
+.gc li.ex::before{content:"◎";color:#6fc3e8}
+.gc li.dim{opacity:.45}
+.gl{font-weight:700;font-size:11.5px;margin-left:4px}.gl.miss,.gl.low{color:#ff8a73}.gl.ok{color:var(--green)}.gl.ex{color:#6fc3e8}
+.gimp{font-size:10.5px;background:var(--gold);color:#1a1209;border-radius:4px;padding:0 4px;margin-right:2px;vertical-align:1px}
+#gear li.gi{cursor:pointer}#gear li.imp{color:#f0dca8}
 .gc li.must{font-weight:700}
 .gc li .hv{margin-left:auto;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .gc .want{font-size:12.5px;color:var(--mute)}
@@ -788,7 +794,7 @@ details.on>.onote{margin-top:8px}
   <section class="card" id="meGearCard" style="margin-top:20px">
     <h2>장비</h2>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"><button class="ghost" id="meCmp" aria-pressed="false">가이드 장비와 나란히 비교</button><button class="ghost" id="meGearAll">모두 접기</button></div>
-    <p class="hint">지금 내 장비와 수치(무기 DPS · 방어도 · 회피 · 에너지 보호막)예요. 비교를 켜면 가이드 구간 장비가 옆에 나오고, 가이드 옵션을 내 장비가 채우는지 표시돼요: ✓ 충족 · △ 있는데 수치가 낮음 · ✗ 없음 · 굵은 글씨는 ★필수 옵션. 저항은 "모든 원소 저항"도 합쳐서 계산해요.</p>
+    <p class="hint">지금 내 장비와 수치(무기 DPS · 방어도 · 회피 · 에너지 보호막)예요. 비교를 켜면 가이드 구간 장비가 옆에 나오고, 가이드 옵션을 내 장비가 채우는지 표시돼요: ✓ 충족(목표 ±15%) · ◎ 엑설런트(+15% 넘음) · △ 모자람(−15% 미만) · ✗ 없음. 빌드 가이드 장비에서 <b class="gimp">중요</b>를 찍은 칸은 그 옵션만 보고 판정해요.</p>
     <div class="gearc" id="meGear"></div>
   </section>
   <p class="hint" id="meSrc" style="margin-top:16px"></p>
@@ -1188,7 +1194,7 @@ function renderGuide(){
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x||'set3' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1,k+'.set1']); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2,k+'.set2']); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3,k+'.set3']); } else items.push([SLOTS[k]||k,x,k]); });
   Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).forEach((k,n)=>{ const x=v.eq[k]; if(x) items.push(['주얼 '+(n+1),x,k]); });
-  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>`<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''}">${esc(m.replace(/^!/,''))}</li>`).join('')}</ul></div></div>`).join('');
+  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>{ const im=gimpOf(stage,key).includes(mi); return `<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''} gi ${im?'imp':''}" data-gi="${esc(key)}" data-mi="${mi}" role="button" tabindex="0" title="눌러서 중요 옵션 표시">${im?'<b class="gimp">중요</b> ':''}${esc(m.replace(/^!/,''))}</li>`; }).join('')}</ul></div></div>`).join('');
   $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderPlay(stage); }catch(e){ console.error(e); }
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
@@ -2303,6 +2309,9 @@ function meMsg(t,warn){ $('#meMsg').textContent=t||''; $('#meMsg').className=war
 const CLS_KO=n=>{ try{ return TR.tx.cls(n); }catch(_){ return n; } };
 
 // 가이드 구간: 제목(원문)의 시작 레벨
+document.addEventListener('click',e=>{ const li=e.target.closest('#gear [data-gi]'); if(!li) return; const r=rawEqOf(stage,li.dataset.gi); if(!r) return; const k=gimpKey(stage,li.dataset.gi), t=gimpT((r.m||[])[+li.dataset.mi]);
+  PS.gimp=PS.gimp||{}; const a=(PS.gimp[k]||[]).slice(), j=a.indexOf(t); if(j>=0) a.splice(j,1); else a.push(t); if(a.length) PS.gimp[k]=a; else delete PS.gimp[k];
+  savePS(); renderGuide(); });
 function rawVariant(i){ const s=stages()[i]; const b=RAW&&RAW.builds.find(x=>x.slug===s.b.slug); return b&&b.variants.find(v=>v.id===s.v.id); }
 function stageStart(i){ const t=(rawVariant(i)||{}).title||''; const m=t.match(/(\d+)\s*[-+]/)||t.match(/(\d+)/); return m?+m[1]:0; }
 function autoStage(lv){ let best=0; stages().forEach((_,i)=>{ if(stageStart(i)<=lv) best=i; }); return best; }
@@ -2319,6 +2328,17 @@ function modTotals(it){ const T=new Map(); const add=(k,v)=>T.set(k,(T.get(k)||0
   return T; }
 function itemKo(it){ const u=it.r==='Unique'&&TR.tx.unique(it.n); return u||TR.tx.base(it.b)||it.t; }
 
+/* 장비 옵션 평가 (사용자 요청): 목표 대비 −15% 미만 모자람 · ±15% 충족 · +15% 넘으면 엑설런트. 숫자 없는 옵션은 있으면 충족 */
+const G_TOL=0.15;
+function gGrade(have,need){ if(have==null) return 'miss'; if(!(need>0)) return 'ok'; const r=have/need; return r<1-G_TOL?'low':r>1+G_TOL?'ex':'ok'; }
+/* 사용자가 빌드 가이드 장비에서 찍은 '중요' 옵션: PS.gimp[빌드|구간|칸] = [옵션 번호…] (Gist 동기화). 찍은 게 있으면 그 칸은 중요 옵션만 보고 판정 */
+/* 키 = 빌드|칸, 값 = 영어 옵션 문장(숫자 → #) — 구간이 달라도 같은 옵션이면 그대로 이어짐 */
+function gimpKey(si,key){ const s=stages()[si]; return s?`${s.b.slug}|${key}`:key; }
+function rawEqOf(si,key){ const r=rawVariant(si); if(!r) return null; const [k,set]=key.split('.'); const e=r.eq&&r.eq[k]; return e&&(set?e[set]:e)||null; }
+function gimpT(m){ return tmpl(String(m).replace(/^!/,'')); }
+function gimpOf(si,key){ const L=((PS.gimp||{})[gimpKey(si,key)])||[], r=rawEqOf(si,key); if(!L.length||!r) return []; return (r.m||[]).map((m,i)=>L.includes(gimpT(m))?i:-1).filter(i=>i>=0); }
+function gSlotSt(mods,imp,base){ if(!imp.length) return base; const I=mods.filter((m,i)=>imp.includes(i)); if(!I.length) return base;
+  if(I.some(m=>m.st==='miss'||m.st==='low')) return 'part'; return I.every(m=>m.st==='ex')?'ex':'ok'; }
 function cmpGear(si){
   const v=stages()[si].v, raw=rawVariant(si); if(!raw) return [];
   const mine={}; CH.items.forEach(it=>{ const k=slotKey(it); if(k) mine[k]=it; });
@@ -2328,13 +2348,15 @@ function cmpGear(si){
     const parts=('set1' in gx||'set2' in gx)?['set1','set2','set3'].filter(s=>gx[s]).map(s=>[k+'.'+s,SLOTS[k]+(s==='set1'?' (I 세트)':s==='set2'?' (II 세트)':' (III 세트)'),gx[s],rx[s]]):[[k,SLOTS[k]||k,gx,rx]];
     parts.forEach(([key,slot,g,r])=>{ const it=mine[key]; const T=it?modTotals(it):new Map();
       const mods=(r.m||[]).map((m,i)=>{ const must=m[0]==='!', s=m.replace(/^!/,''), k=tmpl(s), need=num(s), have=T.has(k)?T.get(k):T.get(k+' to attacks');
-        return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:have==null?'miss':have+1e-9>=need?'ok':'low'}; });
+        return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:gGrade(have,need)}; });
+      const imp=gimpOf(si,key); mods.forEach((m,i)=>m.imp=imp.includes(i));
       let st;
       if(!it) st='empty';
       else if(g.u) st=it.n===(g.en||r.n)?'ok':'swap';
       else if(mods.some(x=>x.must&&x.st==='miss')) st='must';
-      else st=!mods.length||mods.filter(x=>x.st==='ok').length*2>=mods.length?'ok':'part';
-      out.push({key,slot,g,r,it,mods,st}); });
+      else st=!mods.length||mods.filter(x=>x.st==='ok'||x.st==='ex').length*2>=mods.length?'ok':'part';
+      if(it&&!g.u) st=gSlotSt(mods,imp,st);
+      out.push({key,slot,g,r,it,mods,st,imp:imp.length}); });
   });
   /* 주얼: 칸이 없어서 짝을 지어 비교 — 고유는 이름이 같은 것, 나머지는 같은 베이스 → 남은 것 순서대로. 가이드에 없는 내 주얼은 뒤에 따로 */
   const myJ=(CH.jewels||[]).slice(), used=new Set();
@@ -2346,9 +2368,11 @@ function cmpGear(si){
   pairs.forEach(p=>{ if(!p.it&&p.r&&!p.r.u) p.it=pick(x=>x.r!=='Unique'); });
   pairs.forEach((p,n)=>{ const {g,r,it}=p; if(!g||!r) return; const T=it?modTotals(it):new Map();
     const mods=(r.m||[]).map((m,i)=>{ const must=m[0]==='!', s=m.replace(/^!/,''), k=tmpl(s), need=num(s), have=T.has(k)?T.get(k):T.get(k+' to attacks');
-      return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:have==null?'miss':have+1e-9>=need?'ok':'low'}; });
-    const st=!it?'empty':g.u?(it.n===(g.en||r.n)?'ok':'swap'):(!mods.length||mods.filter(x=>x.st==='ok').length*2>=mods.length?'ok':'part');
-    out.push({key:p.k,slot:'주얼 '+(n+1),g,r,it,mods,st}); });
+      return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:gGrade(have,need)}; });
+    const imp=gimpOf(si,p.k); mods.forEach((m,i)=>m.imp=imp.includes(i));
+    let st=!it?'empty':g.u?(it.n===(g.en||r.n)?'ok':'swap'):(!mods.length||mods.filter(x=>x.st==='ok'||x.st==='ex').length*2>=mods.length?'ok':'part');
+    if(it&&!g.u) st=gSlotSt(mods,imp,st);
+    out.push({key:p.k,slot:'주얼 '+(n+1),g,r,it,mods,st,imp:imp.length}); });
   myJ.forEach((it,j)=>{ if(!used.has(j)) out.push({key:'myjewel'+j,slot:'주얼 (가이드에 없음)',g:null,r:null,it,mods:[],st:'extra'}); });
   return out;
 }
@@ -2427,7 +2451,7 @@ function meShortRender(si,S,T,G){ const box=$('#meShort'); if(!box) return;
   const grp=(id,title,n,items)=>`<div class="msg ${n?'':'okg'}" data-jump="${id}" role="button" tabindex="0"><div class="msh"><b>${title}</b><span class="${n?'bad':'ok'}">${n?n:'✓ 다 맞음'}</span><span class="go">자세히 ›</span></div>${n?`<ul>${items.join('')}</ul>`:''}</div>`;
   const gemItems=[...gMiss.map(r=>li(esc(r.g.n),'스킬 젬 없음'+(r.sups.length?' · 보조 '+r.sups.length+'개':''))),...sMiss.slice(0,8).map(x=>li(esc(x[1]),esc(x[0])+'에 넣을 보조 젬')),...(sMiss.length>8?[li('…',`보조 젬 ${sMiss.length-8}개 더`)]:[]),...sTier.map(x=>li(esc(x[1]),`${esc(x[0])} · 지금 ${esc(TR.tx.gem(x[2]))} (단계 낮음)`))];
   const gw={must:'★ 꼭 필요한 옵션 없음',swap:'고유 아이템 다름',empty:'칸 비어 있음',part:'옵션 절반 이상 모자람'};
-  const gearItems=gearBad.map(x=>li(esc(x.slot),gw[x.st]+(x.st==='must'?' — '+x.mods.filter(m=>m.must&&m.st==='miss').map(m=>esc(m.ko)).join(', '):x.st==='swap'||x.st==='empty'?' — 가이드: '+esc(x.g.n):(()=>{ const m=x.mods.filter(m=>m.st==='miss').map(m=>esc(m.ko)); return m.length?' — '+m.slice(0,3).join(', ')+(m.length>3?' 외 '+(m.length-3)+'개':''):''; })())));
+  const gearItems=gearBad.map(x=>x.imp&&x.st==='part'?li(esc(x.slot),'중요 옵션 모자람 — '+x.mods.filter(m=>m.imp&&(m.st==='miss'||m.st==='low')).map(m=>esc(m.ko)+(m.st==='low'?' ('+Math.round(m.have*100)/100+')':' (없음)')).join(', ')):li(esc(x.slot),gw[x.st]+(x.st==='must'?' — '+x.mods.filter(m=>m.must&&m.st==='miss').map(m=>esc(m.ko)).join(', '):x.st==='swap'||x.st==='empty'?' — 가이드: '+esc(x.g.n):(()=>{ const m=x.mods.filter(m=>m.st==='miss').map(m=>esc(m.ko)); return m.length?' — '+m.slice(0,3).join(', ')+(m.length>3?' 외 '+(m.length-3)+'개':''):''; })())));
   const treeItems=[...(tMiss?[li(`가이드 노드 ${tMiss}개 안 찍음`,T.pri.filter(p=>!p.ok).slice(0,3).map(p=>esc(p.n)).join(' → ')||'일반 노드만 남음')]:[]),...(T.extra.length?[li(`가이드 밖 노드 ${T.extra.length}개`,'빼면 가이드 노드에 쓸 수 있어요')]:[]),...(ascMiss.length?[li(`전직 노드 ${ascMiss.length}개`,ascMiss.map(p=>esc(p.n)).join(' → '))]:[])];
   const resItems=rLack.map(x=>li(`${x[0]} ${x[1]}%`,`최대 ${x[2]}%까지 ${x[2]-x[1]}% 모자람`));
   box.innerHTML=`<div class="mssum">${sum.length?sum.map(esc).join(' · '):'이 구간은 가이드대로 다 맞췄어요 ✓'}</div>`
@@ -2485,7 +2509,7 @@ function renderMe(){
     <div><div class="small" style="margin-bottom:6px">${todoN.length?'다음에 찍을 주요 노드 (순서대로, 누르면 지도에서 보기)':'이 구간 주요 노드는 다 찍었어요'}</div><div class="ntl">${todoN.map((p,i)=>`<span class="${i===0?'nx':'miss'}" data-node="${esc(p.id)}" role="button" tabindex="0" style="cursor:pointer"><b style="color:${i===0?'var(--ink)':'#ff8a73'};padding-left:6px">${i+1}</b>${img(p.i,p.n)}${esc(p.n)}</span>`).join('')}</div></div>`;
   if(mapHome()==='me') treeSet(guideTreeOf(si),CH.tree);
   // 장비
-  const SN={ok:['ok','충족'],part:['part','일부'],must:['miss','★필수 없음'],swap:['part','교체 추천'],empty:['miss','비어 있음'],extra:['part','가이드에 없음']};
+  const SN={ex:['ok','엑설런트'],ok:['ok','충족'],part:['part','일부'],must:['miss','★필수 없음'],swap:['part','교체 추천'],empty:['miss','비어 있음'],extra:['part','가이드에 없음']};
   const cmp=!!ME.cmp; $('#meCmp').setAttribute('aria-pressed',cmp); $('#meCmp').textContent=cmp?'내 장비만 보기':'가이드 장비와 나란히 비교';
   /* 장비 수치 줄: 무기 = 물리·원소 DPS, 방어구 = 방어도·회피·에너지 보호막 (계산값이면 표시) */
   const gNum=(n,vs)=>{ if(!n) return ''; const d=(a,b)=>vs&&b?` <span class="${a>=b?'up':'dn'}">${a>=b?'+':''}${nf(a-b)}</span>`:''; const P=[];
@@ -2496,11 +2520,11 @@ function renderMe(){
   const GO=window.__meGO||(window.__meGO={}); /* 펼친 칸·옵션 목록 기억 (이번 실행 동안) */
   $('#meGear').innerHTML=G.map(x=>{ const it=x.it, s=SN[x.st]||['part','?'], mn=it?itNums(it):null, gn=(x.g&&x.g.num)||(x.r&&x.r.num)||null, k=x.key;
     const myMods=it?[...(it.im||[]),...(it.rune||[]),...(it.m||[])].map(m=>`<li>${esc(TR.tx.mod(m))}</li>`).join(''):'';
-    const okN=x.mods.filter(m=>m.st==='ok').length;
+    const okN=x.mods.filter(m=>m.st==='ok'||m.st==='ex').length, GL={miss:'없음',low:'모자람',ok:'충족',ex:'엑설런트'};
     const det=(id,sum,body)=>body?`<details class="gdet" data-go="${esc(k+'|'+id)}" ${GO[k+'|'+id]?'open':''}><summary>${sum}</summary>${body}</details>`:'';
     const mineCol=`<div class="gcol"><div class="gtag">내 장비</div>${it?`<div class="mine ${esc(it.r||'')}">${esc(itemKo(it))}</div>${gNum(mn,cmp?gn:null)}${det('my',`내 장비 옵션 ${[...(it.im||[]),...(it.rune||[]),...(it.m||[])].length}줄`,myMods?`<ul class="mym">${myMods}</ul>`:'')}`:'<div class="mine" style="color:var(--mute)">비어 있음</div>'}</div>`;
     const guideCol=x.g?`<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</div>${gNum(gn)}
-      ${det('g',`가이드 옵션 ${x.mods.length}줄 · ✓ ${okN}`,x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''}"><span>${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100):''}</span></li>`).join('')}</ul>`:'')}</div>`:'<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:var(--mute)">이 주얼은 가이드에 없어요</div></div>';
+      ${det('g',`가이드 옵션 ${x.mods.length}줄 · 충족 ${okN}${x.imp?` · 중요 ${x.imp}개로 판정`:''}`,x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''} ${x.imp&&!m.imp?'dim':''}"><span>${m.imp?'<b class="gimp">중요</b> ':''}${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100)+' · ':''}<b class="gl ${m.st}">${GL[m.st]}</b></span></li>`).join('')}</ul>`:'')}</div>`:'<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:var(--mute)">이 주얼은 가이드에 없어요</div></div>';
     const body=cmp?`<div class="g2">${mineCol}${guideCol}</div>`:`${mineCol}${x.g?`<div class="want">가이드: <b style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</b></div>`:''}`;
     const open=GO[k]!==0; /* 칸 자체도 접기 (기본 펼침) */
     return `<details class="gc ${x.st==='must'?'must':''}" data-go="${esc(k)}" ${open?'open':''}><summary class="hd"><span class="sl">${esc(x.slot)}</span><span class="gsm">${it?esc(itemKo(it)):''}</span><span class="st ${s[0]}">${s[1]}</span></summary>${body}</details>`; }).join('');
@@ -2761,7 +2785,7 @@ if(!PS.migrated){ // 예전 저장(빌드 하나) 옮기기
   if(!PS.fav.length) PS.fav=[LEGACY]; PS.cur=PS.cur||LEGACY; PS.migrated=1; lsSet('poe2.my',PS); }
 function savePS(){ lsSet('poe2.my',PS); stateChanged(); }
 function stateChanged(){ PS.updated=Date.now(); lsSet('poe2.my',PS); if(typeof syncSoon==='function'&&tok()) syncSoon({'state.json':stateObj()}); }
-function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},end:PS.end||{},endCur:PS.endCur||[],atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto,crate:TS.crate,crateAuto:TS.crateAuto}}; }
+function stateObj(){ return {updated:PS.updated, ps:{cur:PS.cur,fav:PS.fav,owned:PS.owned,stage:PS.stage,autoSync:!!PS.autoSync,quest:PS.quest||{},gimp:PS.gimp||{},end:PS.end||{},endCur:PS.endCur||[],atlas:PS.atlas||{},trans:PS.trans||{}}, me:ME, trade:{status:TS.status,per:TS.per,league:TS.league,mode:TS.mode,budget:TS.budget,rate:TS.rate,rateAuto:TS.rateAuto,crate:TS.crate,crateAuto:TS.crateAuto}}; }
 
 // 예전 형식(빌드 정보 없는 data.json) → 인필트레이터·파편 덫
 function fixLegacy(raw){ if(raw&&!raw.id){ Object.assign(raw,{id:LEGACY,asc:'infiltrator',ascName:'Infiltrator',ascNinja:'Infiltrator',cls:'shadow',clsName:'Shadow',skill:['shrapnel-trap','Shrapnel Trap']}); raw.builds.forEach((b,i)=>{ b.role=b.role||(i?'endgame':'starter'); }); } return raw; }
