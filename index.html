@@ -2150,11 +2150,8 @@ async function tradeSearch(keys){
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
   const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[]),...(TS.crate>0?[{cur:'chaos',max:Math.floor(TS.budget*TS.crate)}]:[])]:[];
   try{
-    const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:true,budget:bud?TS.budget:0},600000,p=>{
-      if(p.league){ TS.league=p.league; tSave(); }
-      if(p.crate&&(!TS.crate||TS.crateAuto!==false)){ TS.crate=p.crate>=10?Math.round(p.crate):Math.round(p.crate*100)/100; TS.crateAuto=true; tSave(); if($('#tCRate')) $('#tCRate').value=TS.crate; }
-      if(p.crateErr) window.__crErr=p.crateErr; if(p.crateErr&&!TS.crate) tMsg('카오스 시세를 못 받았어요('+p.crateErr+') — 위 칸에 직접 넣어 주세요');
-      if(p.rate&&(!TS.rate||TS.rateAuto!==false)){ TS.rate=Math.round(p.rate); TS.rateAuto=true; tSave(); if($('#tRate')) $('#tRate').value=TS.rate; }
+    const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:!tRateFresh()&&!tRateBusy,budget:bud?TS.budget:0},600000,p=>{
+      tRateProg(p);
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
       if(p.step!=null&&p.try) tMsg(`검색 중… (${n}/${jobs.length}) · 수치 낮춰 다시 찾는 중`);
       if(p.key){ n++; tPend.delete(p.key); tDone.add(p.key); ((TS.res2[sk]=TS.res2[sk]||{})[mode]=TS.res2[sk][mode]||{})[p.key]=p; tSave(); if(stageKey()===sk&&TS.mode===mode) renderTradeCards(); tMsg(`카카오 거래소에서 검색 중… (${n}/${jobs.length})`); }
@@ -2167,7 +2164,24 @@ async function tradeSearch(keys){
     else tMsg('검색하지 못했어요: '+e.message,true);
   }finally{ tBusy=false; $('#tSearch').disabled=false; tPend.clear(); renderTradeCards(); }
 }
-function tradeShown(){ renderTrade(); }
+/* 시세(엑잘·카오스 → 디바인)는 거래소 탭을 열 때 한 번 받고 30분 동안 그대로 씀 (TS.rateAt). 검색 때는 30분 지났을 때만 같이 받음 */
+const T_RATE_MS=30*60*1000;
+function tRateFresh(){ return TS.rateAt&&Date.now()-TS.rateAt<T_RATE_MS; }
+function tRateProg(p){
+  if(p.league){ TS.league=p.league; tSave(); }
+  if(p.crate&&(!TS.crate||TS.crateAuto!==false)){ TS.crate=p.crate>=10?Math.round(p.crate):Math.round(p.crate*100)/100; TS.crateAuto=true; tSave(); if($('#tCRate')) $('#tCRate').value=TS.crate; }
+  if(p.crateErr) window.__crErr=p.crateErr; if(p.crateErr&&!TS.crate) tMsg('카오스 시세를 못 받았어요('+p.crateErr+') — 위 칸에 직접 넣어 주세요');
+  if(p.rate&&(!TS.rate||TS.rateAuto!==false)){ TS.rate=Math.round(p.rate); TS.rateAuto=true; tSave(); if($('#tRate')) $('#tRate').value=TS.rate; }
+  if(p.rate||p.crate||p.crateErr){ TS.rateAt=Date.now(); tSave(); }
+}
+let tRateBusy=false;
+async function tRateLoad(){
+  if(!canCollect()||tBusy||tRateBusy||tRateFresh()) return; tRateBusy=true;
+  try{ await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs:[],rules:[],per:1,rate:true,budget:0},60000,tRateProg); if(!tBusy) tMsg('시세 받음'+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:'')+' (30분 동안 그대로 써요)'); }
+  catch(e){ /* 로그인 전이면 조용히 넘어감 — 검색할 때 다시 받음 */ }
+  finally{ tRateBusy=false; }
+}
+function tradeShown(){ renderTrade(); tRateLoad(); }
 /* ---- 저항 조합 패널 ---- */
 function renderResPanel(){ const box=$('#tResP'); if(!box) return; const N=tResNow(), PK=tPick(), items=stageItems(), nameOf=k=>{ const x=items.find(y=>y.key===k); return x?x.slot:k; };
   if(!N){ box.innerHTML='<h3 style="margin:0 0 4px;font-size:15px">저항</h3><p class="hint" style="margin:0">내 캐릭터를 받아 오면(내 캐릭터 탭) 지금 저항과, 고른 매물로 바꿨을 때의 저항을 보여 줘요.</p>'; return; }

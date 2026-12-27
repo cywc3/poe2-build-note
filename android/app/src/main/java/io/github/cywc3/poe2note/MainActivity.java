@@ -54,6 +54,10 @@ public class MainActivity extends Activity {
     final Handler ui = new Handler(Looper.getMainLooper());
     final ArrayDeque<Job> jobs = new ArrayDeque<>();
     Job cur;
+    // 카카오 거래소 페이지는 검색이 끝나도 닫지 않고 남겨 둠 → 다음 검색 때 다시 안 불러옴 (10분 넘으면 새로 엶)
+    static final String KEEP = "https://poe.kakaogames.com/";
+    static final long KEEP_MS = 10 * 60 * 1000;
+    String keptUrl; long keptAt;
 
     /** 수집 작업 하나: 주소를 열고, 페이지가 뜨면 스크립트를 실행 */
     static class Job {
@@ -157,6 +161,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 Job j = cur;
                 if (j == null || j.done || url == null || url.startsWith("about:")) return;
+                if (url.startsWith(KEEP)) { keptUrl = j.url; keptAt = System.currentTimeMillis(); }
                 // 페이지가 바뀔 때마다(확인 페이지를 지나 실제 페이지가 뜨면) 다시 실행. 먼저 끝난 쪽만 받음
                 ui.postDelayed(() -> inject(j), 1500);
             }
@@ -182,6 +187,9 @@ public class MainActivity extends Activity {
         ensureBot();
         j.timer = () -> finish(j.id, false, "시간 초과 (" + (j.timeout / 1000) + "초)");
         ui.postDelayed(j.timer, j.timeout);
+        // 같은 거래소 주소가 이미 떠 있으면 다시 불러오지 않고 바로 실행
+        if (keptUrl != null && keptUrl.equals(j.url) && System.currentTimeMillis() - keptAt < KEEP_MS) { ui.post(() -> inject(j)); return; }
+        keptUrl = null;
         bot.loadUrl(j.url);
     }
 
@@ -193,7 +201,9 @@ public class MainActivity extends Activity {
         cur = null;
         String js = "window.poe2Scraped && window.poe2Scraped(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(payload == null ? "" : payload) + ")";
         web.evaluateJavascript(js, null);
-        bot.loadUrl("about:blank");
+        // 거래소 페이지는 성공했을 때만 남겨 둠 (로그인 필요·오류면 다음에 새로 엶)
+        if (ok && keptUrl != null && keptUrl.equals(j.url)) keptAt = System.currentTimeMillis();
+        else { keptUrl = null; bot.loadUrl("about:blank"); }
         nextJob();
     }
 
@@ -348,6 +358,7 @@ public class MainActivity extends Activity {
     void closeLogin() {
         if (loginBox == null) return;
         CookieManager.getInstance().flush();
+        keptUrl = null; // 로그인했으면 거래소 페이지를 새로 열어야 쿠키가 반영됨
         closeChildren();
         ((FrameLayout) loginBox.getParent()).removeView(loginBox);
         login.destroy();
