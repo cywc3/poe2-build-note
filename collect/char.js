@@ -47,7 +47,7 @@ const lvOf = d => { const p = (d && d.properties || []).find(p => p.name === 'Le
 const skills = (m.skills || []).map(s => {
   const g = (s.allGems || [])[0]; if (!g) return null;
   const d = g.itemData || {};
-  return { n: g.name, lv: lvOf(d), sup: (d.socketedItems || []).filter(x => x.support).map(x => x.typeLine || x.baseType) };
+  return { n: g.name, lv: lvOf(d), sup: (d.socketedItems || []).filter(x => x.support || (x.typeLine || x.baseType)).map(x => x.typeLine || x.baseType) }; // 신성 모독에 낀 반발처럼 보조젬 칸의 스킬 젬도 넣음
 }).filter(Boolean);
 const item = x => {
   const d = x.itemData || {};

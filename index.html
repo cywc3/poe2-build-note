@@ -2732,7 +2732,8 @@ function keepBuild(raw){ if(lsSet(bKey(raw.id),raw)) return;
   lsSet(bKey(raw.id),raw); }
 async function siteRaw(){ return fixLegacy(await (await fetch('data.json?'+Date.now(),{cache:'no-store'})).json()); }
 
-function lFillIcons(raw){ if(!raw||!raw.link) return; raw.builds.forEach(b=>b.variants.forEach(v=>v.gems.forEach(g=>{ if(!ic(g.i)&&!ic(g.si)) g.i=gIcon(g.n); g.sup.forEach(u=>{ if(!ic(u[1])) u[1]=gIcon(u[2]||gname(u[0])); }); }))); }
+/* 아이콘이 빈 젬(가이드가 아이콘을 안 준 반발 등)은 poe.ninja 아이콘으로 채움 — 링크 빌드·mobalytics 가이드 모두 */
+function lFillIcons(raw){ if(!raw||!raw.builds) return; raw.builds.forEach(b=>b.variants.forEach(v=>v.gems.forEach(g=>{ if(!ic(g.i)&&!ic(g.si)) g.i=gIcon(g.n); g.sup.forEach(u=>{ if(!ic(u[1])) u[1]=gIcon(u[2]||gname(u[0])); }); }))); }
 // 예전에 유틸 스킬(연막 등)이 주 스킬로 잡힌 링크 빌드 바로잡기 (한 번)
 function lFixMain(raw){ if(!raw||!raw.link||raw.mainFixed) return; raw.mainFixed=1; const v=raw.builds[0].variants[0]; if(!v||!L_UTIL.test(raw.skill[1])) return;
   const n=lMain(v,null); if(!n||n===raw.skill[1]) return; const B0=raw.builds[0], old=raw.skill[1];
