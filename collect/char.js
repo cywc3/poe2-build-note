@@ -54,7 +54,7 @@ const item = x => {
   return {
     slot: d.inventoryId, x: d.x, n: d.name || '', b: d.baseType || d.typeLine, t: d.typeLine, r: d.rarity || '',
     im: (d.implicitMods || []).map(clean), m: [...(d.explicitMods || []), ...(d.fracturedMods || []), ...(d.craftedMods || []), ...(d.desecratedMods || [])].map(clean),
-    rune: (d.runeMods || []).map(clean), ench: (d.enchantMods || []).map(clean), cor: !!d.corrupted,
+    rune: (d.runeMods || []).map(clean), so: (d.sockets || []).length, ench: (d.enchantMods || []).map(clean), cor: !!d.corrupted,
     // 아이템 속성(물리 피해·초당 공격 횟수·치명타·방어도·회피·에너지 보호막·퀄리티 등): 이름 → 값 문자열
     p: Object.fromEntries((d.properties || []).filter(p => p.values && p.values.length).map(p => [clean(p.name), p.values.map(v => v[0]).join(', ')])),
   };

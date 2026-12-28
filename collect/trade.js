@@ -91,6 +91,7 @@ const slim = r => {
   return {
     id: r.id, name: clean(it.name), type: clean(it.typeLine || it.baseType), num: nums(it), res: resOf([...(it.implicitMods || []), ...(it.explicitMods || []), ...(it.runeMods || []), ...(it.desecratedMods || []), ...(it.fracturedMods || [])].map(modText)), rarity: it.rarity || '', ilvl: it.ilvl, icon: it.icon,
     mods: [...(it.implicitMods || []).map(modText).map(t => '※ ' + t), ...(it.explicitMods || []).map(modText), ...(it.desecratedMods || []).map(modText), ...(it.fracturedMods || []).map(modText)].map(clean).filter(Boolean),
+    so: (it.sockets || []).length, rune: (it.runeMods || []).map(modText).map(clean).filter(Boolean), // 홈(룬 소켓) 개수·박힌 룬 효과
     mt: mtOf(it), // 일반 옵션 줄마다 티어 정보(거래소 extended: 스탯 번호·그 티어의 범위·거래소 티어 글자)
     corrupted: !!it.corrupted,
     price: ls.price ? { amount: ls.price.amount, cur: ls.price.currency } : null,
