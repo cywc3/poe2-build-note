@@ -2322,14 +2322,18 @@ document.addEventListener('click',e=>{ const li=e.target.closest('#gear [data-gi
 let AFFIX=null, STAT_EN=null;
 function loadAffix(){ return AFFIX?Promise.resolve(AFFIX):fetch('affix.json').then(r=>r.ok?r.json():{}).then(j=>(AFFIX=j)).catch(()=>(AFFIX={})); }
 const coeT=s=>tmpl(String(s).replace(/\s*\((local|특정)\)\s*$/i,'')).replace(/#\.#/g,'#');
-function coeText(o){ const A=AFFIX||{}, L=['Rarity: Rare','Crafted Item',o.base,'--------','Item Level: '+(o.ilvl||82),'--------'];
-  if(o.impl&&o.impl.length) L.push(...o.impl.map(m=>String(m).replace(/^!/,'')+' (implicit)'),'--------');
-  (o.mods||[]).forEach(m=>{ const lines=String(m).replace(/^!/,'').replace(/\s*\(Local\)/gi,'').split('\n').filter(Boolean); if(!lines.length) return; const t=A[coeT(lines.join('\n'))]||A[coeT(lines[0])]||'p';
-    L.push(`{ ${t==='s'?'Suffix':'Prefix'} Modifier }`,...lines); });
+/* 사이트 언어에 따라 아이템 이름·옵션 문장을 그 언어로 맞춰야 함(한국어 화면에서 영어 문장을 넣으면 'Could not find item base') → 한국어(language=kr)로 보냄.
+   o.mods = [{en, ko}] — 접두·접미는 영어 틀(affix.json)로 정하고, 접두·접미를 모르는 옵션(퀄리티 등)·한글이 없는 옵션은 빼고(그대로 넣으면 '일반 CTRL-C' 경고), 고정 옵션도 뺌(베이스에 이미 있음) */
+const COE_LANG='kr';
+function coeText(o){ const A=AFFIX||{}, kr=COE_LANG==='kr', L=['Rarity: Rare','Crafted Item',kr?TR.tx.base(o.base):o.base,'--------','Item Level: '+(o.ilvl||82),'--------']; o.miss=o.miss||0;
+  (o.mods||[]).forEach(m=>{ const en=String(m.en||'').replace(/^!/,'').replace(/\s*\(Local\)/gi,''), lines=en.split('\n').filter(Boolean); if(!lines.length){ o.miss++; return; }
+    const t=A[coeT(lines.join('\n'))]||A[coeT(lines[0])]; if(!t){ o.miss++; return; }
+    const out=kr?String(m.ko||lines.map(l=>TR.tx.mod(l)).join('\n')).split('\n').filter(Boolean):lines; if(kr&&out.some(l=>/^[\x20-\x7e]+$/.test(l))){ o.miss++; return; }
+    L.push(`{ ${t==='s'?'Suffix':'Prefix'} Modifier }`,...out); });
   return L.join('\n'); }
 /* 새 버전(beta.craftofexile.com, 한국어·시뮬레이터)으로 연결. 시뮬레이터에 바로 넣는 주소는 없음(개발자 문서: eimport 만, API 없음) → 제작 화면으로 불러오고 아이템 문장을 클립보드에도 복사 — 시뮬레이터 '아이템 변경 → 제작 인터페이스에서 불러오기' 또는 '아이템 가져오기'에 붙여넣기 */
 const COE_HOST='https://beta.craftofexile.com/';
-const coeUrl=o=>COE_HOST+'?game=poe2&eimport='+encodeURIComponent(coeText(o));
+const coeUrl=o=>COE_HOST+'?game=poe2&language='+COE_LANG+'&eimport='+encodeURIComponent(coeText(o));
 function coeToast(msg){ let t=document.getElementById('coeToast'); if(!t){ t=document.createElement('div'); t.id='coeToast'; document.body.appendChild(t); } t.innerHTML=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),7000); }
 loadAffix();
 function statEn(id){ if(!STAT_EN){ STAT_EN={}; Object.entries(TSTAT||{}).forEach(([t,L])=>(L||[]).forEach(x=>{ if(x&&x[1]&&!STAT_EN[x[1]]) STAT_EN[x[1]]=t; })); } return STAT_EN[id]||null; }
@@ -2337,14 +2341,14 @@ function coeKoToEn(s){ const toks=String(s).match(/[+-]?\d+(?:\.\d+)?/g)||[]; co
   const ids=TTIER&&TTIER.k&&TTIER.k[key]; if(!ids||!ids.length) return null; for(const id of ids){ const en=statEn(id); if(!en) continue; const n=(en.match(/#/g)||[]).length; if(n!==toks.length) continue;
     let i=0; return en.replace(/(\+)?#/g,(m,p)=>{ const v=toks[i++]; return p&&!/^[+-]/.test(v)?'+'+v:v; }); } return null; }
 function coeFromListing(o){ const base=TR.tx.baseFind&&(TR.tx.baseFind(o.type)||TR.tx.baseFind(o.name)); if(!base||String(o.rarity).toLowerCase()==='unique') return null; const impl=[], mods=[]; let miss=0;
-  (o.mods||[]).forEach(t=>{ const im=t.startsWith('※ '), en=coeKoToEn(im?t.slice(2):t); if(!en){ miss++; return; } (im?impl:mods).push(en); });
+  (o.mods||[]).forEach(t=>{ if(t.startsWith('※ ')) return; const en=coeKoToEn(t); if(!en){ miss++; return; } mods.push({en,ko:t}); });
   return {base,ilvl:o.ilvl||82,impl,mods,miss}; }
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-coe]'); if(!b) return; e.preventDefault(); await loadAffix();
-  let o=null, nm=''; if(b.dataset.coe==='g'){ const r=rawEqOf(stage,b.dataset.k), f=TR.tx.baseFind; nm=r?(r.b||r.n||''):''; const base=r&&!r.u&&f&&(f(r.b)||f(r.n)); if(base){ const n=r.imn||0, M=r.m||[]; o={base,ilvl:82,impl:[...(r.impl||[]),...M.slice(0,n)],mods:M.slice(n)}; } }
+  let o=null, nm=''; if(b.dataset.coe==='g'){ const r=rawEqOf(stage,b.dataset.k), f=TR.tx.baseFind; nm=r?(r.b||r.n||''):''; const base=r&&!r.u&&f&&(f(r.b)||f(r.n)); if(base){ const n=r.imn||0, M=r.m||[]; o={base,ilvl:82,mods:M.slice(n).map(en=>({en}))}; } }
   else { await loadTStat(); const L0=(TS.res2&&Object.values(TS.res2).flatMap(v=>Object.values(v||{}))).flatMap(r=>Object.values(r||{}).flatMap(c=>(c&&c.items)||[])); const it=L0.find(x=>x&&x.id===b.dataset.id); if(it){ nm=[it.name,it.type].filter(Boolean).join(' '); o=coeFromListing(it); } }
   if(!o||!o.base){ alert(`이 아이템은 크래프트 오브 엑자일로 보낼 수 없어요 — 고유 아이템이거나 베이스를 못 찾았어요${nm?` (이름: ${nm})`:''}`); return; }
-  const url=coeUrl(o); copyText(coeText(o)); window.open(url,'_blank','noopener');
-  coeToast(`크래프트 오브 엑자일 제작 화면으로 열었어요${o.miss?` (옵션 ${o.miss}줄은 영어로 못 바꿔서 뺌)`:''}.<br>아이템 문장도 복사해 뒀어요 — <b>시뮬레이터</b>에선 '아이템 변경 → 제작 인터페이스에서 불러오기' 또는 '아이템 가져오기'에 붙여넣기.`); });
+  const txt=coeText(o), url=COE_HOST+'?game=poe2&language='+COE_LANG+'&eimport='+encodeURIComponent(txt); copyText(txt); window.open(url,'_blank','noopener');
+  coeToast(`크래프트 오브 엑자일 제작 화면으로 열었어요${o.miss?` (옵션 ${o.miss}줄은 크래프트 오브 엑자일이 모르는 옵션이라 뺌)`:''}.<br>아이템 문장도 복사해 뒀어요 — <b>시뮬레이터</b>에선 '아이템 변경 → 제작 인터페이스에서 불러오기' 또는 '아이템 가져오기'에 붙여넣기.`); });
 function rawVariant(i){ const s=stages()[i]; const b=RAW&&RAW.builds.find(x=>x.slug===s.b.slug); return b&&b.variants.find(v=>v.id===s.v.id); }
 function stageStart(i){ const t=(rawVariant(i)||{}).title||''; const m=t.match(/(\d+)\s*[-+]/)||t.match(/(\d+)/); return m?+m[1]:0; }
 function autoStage(lv){ let best=0; stages().forEach((_,i)=>{ if(stageStart(i)<=lv) best=i; }); return best; }
