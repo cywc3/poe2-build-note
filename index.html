@@ -1864,7 +1864,7 @@ function tOpts(x){
   const r=x.r, it=x.it, cls=tClasses(x.key,r), imn=r.imn, L=[], seen={};
   const isImp=i=>imn!=null?i<imn:false;
   const n=r.num;
-  if(!r.u&&(r.b||r.n)&&!/^(amulet|leftRing|rightRing|extraRing|belt)/.test(x.key)) L.push({k:'base',label:'베이스 고정: '+(DICTJ.bases[r.b||r.n]||r.b||r.n),base:1,def:0});
+  if(!r.u&&(r.b||r.n)&&!/^(amulet|leftRing|rightRing|extraRing|belt)/.test(x.key)) L.push({k:'base',label:'베이스 고정: '+(DICTJ.bases[r.b||r.n]||r.b||r.n),base:1,def:x.src?1:0});
   if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:x.src&&r.u?0:1}); }); }
   if(n&&n.w){ if(n.pd>0) L.push({k:'pdps',label:'물리 DPS',v:Math.round(n.pd),eq:'pdps',def:0}); if(n.ed>0) L.push({k:'edps',label:'원소 DPS',v:Math.round(n.ed),eq:'edps',def:0}); }
   const resSlot=tResSlot(x.key);
