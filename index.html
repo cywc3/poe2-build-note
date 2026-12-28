@@ -278,7 +278,7 @@ main{padding-block:20px 60px}
   <section class="card">
     <h2>장비</h2>
     <p class="hint">★ 표시는 가이드가 꼭 필요하다고 찍은 옵션, ☆는 앱이 빌드(방어 종류·치명타·원소 등)에 맞춰 중요하다고 고른 옵션이에요(장비마다 최대 3줄).</p>
-    <p class="hint" style="margin-top:-4px">옵션을 누르면 <b class="gimp">중요</b> 표시가 붙어요. 중요를 찍은 장비는 내 캐릭터 탭에서 그 옵션만 보고 판정해요 — 목표 대비 −15% 미만 <b style="color:#ff8a73">모자람</b> · ±15% <b style="color:var(--green)">충족</b> · +15% 넘으면 <b style="color:#6fc3e8">엑설런트</b>.</p>
+    <p class="hint" style="margin-top:-4px">옵션 줄이나 베이스·방어도·회피·에너지 보호막(무기는 물리·원소 DPS·치명타·초당 공격) 칸을 누르면 <b class="gimp">중요</b> 표시가 붙어요. 베이스는 같은 베이스면 충족. 중요를 찍은 장비는 내 캐릭터 탭에서 그 옵션만 보고 판정해요 — 목표 대비 −15% 미만 <b style="color:#ff8a73">모자람</b> · ±15% <b style="color:var(--green)">충족</b> · +15% 넘으면 <b style="color:#6fc3e8">엑설런트</b>.</p>
     <div class="doll" id="gear"></div>
     <div class="rgx" id="regex"></div>
     <div class="notes" id="notes"></div>
@@ -702,6 +702,7 @@ details.tc:not([open]){gap:0}
 .gc li.dim{opacity:.45}
 .gl{font-weight:700;font-size:11.5px;margin-left:4px}.gl.miss,.gl.low{color:#ff8a73}.gl.ok{color:var(--green)}.gl.ex{color:#6fc3e8}
 .gimp{font-size:10.5px;background:var(--gold);color:#1a1209;border-radius:4px;padding:0 4px;margin-right:2px;vertical-align:1px}
+#gear .gchs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}#gear .gch{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;cursor:pointer;color:var(--mute)}#gear .gch.imp{border-color:var(--gold);color:#f0dca8}
 #gear li.gi{cursor:pointer}#gear li.imp{color:#f0dca8}
 .gc li.must{font-weight:700}
 .gc li .hv{margin-left:auto;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -2309,7 +2310,7 @@ function meMsg(t,warn){ $('#meMsg').textContent=t||''; $('#meMsg').className=war
 const CLS_KO=n=>{ try{ return TR.tx.cls(n); }catch(_){ return n; } };
 
 // 가이드 구간: 제목(원문)의 시작 레벨
-document.addEventListener('click',e=>{ const li=e.target.closest('#gear [data-gi]'); if(!li) return; const r=rawEqOf(stage,li.dataset.gi); if(!r) return; const k=gimpKey(stage,li.dataset.gi), t=gimpT((r.m||[])[+li.dataset.mi]);
+document.addEventListener('click',e=>{ const li=e.target.closest('#gear [data-gi]'); if(!li) return; const r=rawEqOf(stage,li.dataset.gi); if(!r) return; const k=gimpKey(stage,li.dataset.gi), t=li.dataset.gt||gimpT((r.m||[])[+li.dataset.mi]);
   PS.gimp=PS.gimp||{}; const a=(PS.gimp[k]||[]).slice(), j=a.indexOf(t); if(j>=0) a.splice(j,1); else a.push(t); if(a.length) PS.gimp[k]=a; else delete PS.gimp[k];
   savePS(); renderGuide(); });
 function rawVariant(i){ const s=stages()[i]; const b=RAW&&RAW.builds.find(x=>x.slug===s.b.slug); return b&&b.variants.find(v=>v.id===s.v.id); }
@@ -2336,8 +2337,18 @@ function gGrade(have,need){ if(have==null) return 'miss'; if(!(need>0)) return '
 function gimpKey(si,key){ const s=stages()[si]; return s?`${s.b.slug}|${key}`:key; }
 function rawEqOf(si,key){ const r=rawVariant(si); if(!r) return null; const [k,set]=key.split('.'); const e=r.eq&&r.eq[k]; return e&&(set?e[set]:e)||null; }
 function gimpT(m){ return tmpl(String(m).replace(/^!/,'')); }
-function gimpOf(si,key){ const L=((PS.gimp||{})[gimpKey(si,key)])||[], r=rawEqOf(si,key); if(!L.length||!r) return []; return (r.m||[]).map((m,i)=>L.includes(gimpT(m))?i:-1).filter(i=>i>=0); }
-function gSlotSt(mods,imp,base){ if(!imp.length) return base; const I=mods.filter((m,i)=>imp.includes(i)); if(!I.length) return base;
+function gimpL(si,key){ return ((PS.gimp||{})[gimpKey(si,key)])||[]; }
+function gimpOf(si,key){ const L=gimpL(si,key), r=rawEqOf(si,key); if(!L.length||!r) return []; return (r.m||[]).map((m,i)=>L.includes(gimpT(m))?i:-1).filter(i=>i>=0); }
+/* 옵션 말고 찍을 수 있는 것: 계산 수치('#n:ar' 방어도 · ev 회피 · es 에너지 보호막 · pd 물리 DPS · ed 원소 DPS · cr 치명타 · aps 초당 공격)와 베이스('#base') */
+const G_NUM={ar:'방어도',ev:'회피',es:'에너지 보호막',pd:'물리 DPS',ed:'원소 DPS',cr:'치명타 확률',aps:'초당 공격'};
+function gBaseEn(r){ return r&&(r.b||(!r.u&&r.n))||''; }
+function gExtraMods(L,r,g,it){ const out=[], gn=(g&&g.num)||(r&&r.num)||null, mn=it?itNums(it):null;
+  L.filter(t=>t[0]==='#').forEach(t=>{ if(t==='#base'){ const b=gBaseEn(r); if(!b) return; const ok=it&&(it.b===b||it.t===b);
+      out.push({ko:'베이스: '+TR.tx.base(b),imp:true,extra:1,have:null,need:null,st:it?(ok?'ok':'miss'):'miss',txt:it?(ok?'같음':'다름 — 지금 '+TR.tx.base(it.b||'')):''}); return; }
+    const k=t.slice(3); if(!G_NUM[k]||!gn||gn[k]==null) return; const have=mn&&mn[k]!=null?mn[k]:null;
+    out.push({ko:G_NUM[k]+' '+(k==='cr'?gn[k].toFixed(1)+'%':k==='aps'?gn[k].toFixed(2):nf(gn[k])),imp:true,extra:1,have:have!=null?Math.round(have*100)/100:null,need:gn[k],st:gGrade(have,gn[k])}); });
+  return out; }
+function gSlotSt(mods,base){ const I=mods.filter(m=>m.imp); if(!I.length) return base;
   if(I.some(m=>m.st==='miss'||m.st==='low')) return 'part'; return I.every(m=>m.st==='ex')?'ex':'ok'; }
 function cmpGear(si){
   const v=stages()[si].v, raw=rawVariant(si); if(!raw) return [];
@@ -2349,14 +2360,14 @@ function cmpGear(si){
     parts.forEach(([key,slot,g,r])=>{ const it=mine[key]; const T=it?modTotals(it):new Map();
       const mods=(r.m||[]).map((m,i)=>{ const must=m[0]==='!', s=m.replace(/^!/,''), k=tmpl(s), need=num(s), have=T.has(k)?T.get(k):T.get(k+' to attacks');
         return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:gGrade(have,need)}; });
-      const imp=gimpOf(si,key); mods.forEach((m,i)=>m.imp=imp.includes(i));
+      const imp=gimpOf(si,key); mods.forEach((m,i)=>m.imp=imp.includes(i)); mods.unshift(...gExtraMods(gimpL(si,key),r,g,it));
       let st;
       if(!it) st='empty';
       else if(g.u) st=it.n===(g.en||r.n)?'ok':'swap';
       else if(mods.some(x=>x.must&&x.st==='miss')) st='must';
       else st=!mods.length||mods.filter(x=>x.st==='ok'||x.st==='ex').length*2>=mods.length?'ok':'part';
-      if(it&&!g.u) st=gSlotSt(mods,imp,st);
-      out.push({key,slot,g,r,it,mods,st,imp:imp.length}); });
+      if(it&&!g.u) st=gSlotSt(mods,st);
+      out.push({key,slot,g,r,it,mods,st,imp:mods.filter(m=>m.imp).length}); });
   });
   /* 주얼: 칸이 없어서 짝을 지어 비교 — 고유는 이름이 같은 것, 나머지는 같은 베이스 → 남은 것 순서대로. 가이드에 없는 내 주얼은 뒤에 따로 */
   const myJ=(CH.jewels||[]).slice(), used=new Set();
@@ -2369,10 +2380,10 @@ function cmpGear(si){
   pairs.forEach((p,n)=>{ const {g,r,it}=p; if(!g||!r) return; const T=it?modTotals(it):new Map();
     const mods=(r.m||[]).map((m,i)=>{ const must=m[0]==='!', s=m.replace(/^!/,''), k=tmpl(s), need=num(s), have=T.has(k)?T.get(k):T.get(k+' to attacks');
       return {ko:(g.m[i]||s).replace(/^!/,''),must,have,need,st:gGrade(have,need)}; });
-    const imp=gimpOf(si,p.k); mods.forEach((m,i)=>m.imp=imp.includes(i));
+    const imp=gimpOf(si,p.k); mods.forEach((m,i)=>m.imp=imp.includes(i)); mods.unshift(...gExtraMods(gimpL(si,p.k),r,g,it));
     let st=!it?'empty':g.u?(it.n===(g.en||r.n)?'ok':'swap'):(!mods.length||mods.filter(x=>x.st==='ok'||x.st==='ex').length*2>=mods.length?'ok':'part');
-    if(it&&!g.u) st=gSlotSt(mods,imp,st);
-    out.push({key:p.k,slot:'주얼 '+(n+1),g,r,it,mods,st,imp:imp.length}); });
+    if(it&&!g.u) st=gSlotSt(mods,st);
+    out.push({key:p.k,slot:'주얼 '+(n+1),g,r,it,mods,st,imp:mods.filter(m=>m.imp).length}); });
   myJ.forEach((it,j)=>{ if(!used.has(j)) out.push({key:'myjewel'+j,slot:'주얼 (가이드에 없음)',g:null,r:null,it,mods:[],st:'extra'}); });
   return out;
 }
@@ -2524,7 +2535,7 @@ function renderMe(){
     const det=(id,sum,body)=>body?`<details class="gdet" data-go="${esc(k+'|'+id)}" ${GO[k+'|'+id]?'open':''}><summary>${sum}</summary>${body}</details>`:'';
     const mineCol=`<div class="gcol"><div class="gtag">내 장비</div>${it?`<div class="mine ${esc(it.r||'')}">${esc(itemKo(it))}</div>${gNum(mn,cmp?gn:null)}${det('my',`내 장비 옵션 ${[...(it.im||[]),...(it.rune||[]),...(it.m||[])].length}줄`,myMods?`<ul class="mym">${myMods}</ul>`:'')}`:'<div class="mine" style="color:var(--mute)">비어 있음</div>'}</div>`;
     const guideCol=x.g?`<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</div>${gNum(gn)}
-      ${det('g',`가이드 옵션 ${x.mods.length}줄 · 충족 ${okN}${x.imp?` · 중요 ${x.imp}개로 판정`:''}`,x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''} ${x.imp&&!m.imp?'dim':''}"><span>${m.imp?'<b class="gimp">중요</b> ':''}${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.have!=null?'지금 '+(Math.round(m.have*100)/100)+' · ':''}<b class="gl ${m.st}">${GL[m.st]}</b></span></li>`).join('')}</ul>`:'')}</div>`:'<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:var(--mute)">이 주얼은 가이드에 없어요</div></div>';
+      ${det('g',`가이드 옵션 ${x.mods.filter(m=>!m.extra).length}줄${x.mods.some(m=>m.extra)?' + 수치·베이스 '+x.mods.filter(m=>m.extra).length:''} · 충족 ${okN}${x.imp?` · 중요 ${x.imp}개로 판정`:''}`,x.mods.length?`<ul>${x.mods.map(m=>`<li class="${m.st} ${m.must?'must':''} ${x.imp&&!m.imp?'dim':''}"><span>${m.imp?'<b class="gimp">중요</b> ':''}${m.must?'★':''}${esc(m.ko)}</span><span class="hv">${m.txt?`<b class="gl ${m.st}">${esc(m.txt)}</b>`:`${m.have!=null?'지금 '+(Math.round(m.have*100)/100)+' · ':''}<b class="gl ${m.st}">${GL[m.st]}</b>`}</span></li>`).join('')}</ul>`:'')}</div>`:'<div class="gcol"><div class="gtag">가이드</div><div class="mine" style="color:var(--mute)">이 주얼은 가이드에 없어요</div></div>';
     const body=cmp?`<div class="g2">${mineCol}${guideCol}</div>`:`${mineCol}${x.g?`<div class="want">가이드: <b style="color:${x.g.u?'#e0893e':'var(--ink)'}">${esc(x.g.n)}</b></div>`:''}`;
     const open=GO[k]!==0; /* 칸 자체도 접기 (기본 펼침) */
     return `<details class="gc ${x.st==='must'?'must':''}" data-go="${esc(k)}" ${open?'open':''}><summary class="hd"><span class="sl">${esc(x.slot)}</span><span class="gsm">${it?esc(itemKo(it)):''}</span><span class="st ${s[0]}">${s[1]}</span></summary>${body}</details>`; }).join('');
@@ -2856,9 +2867,13 @@ function autoKeys(x,k,P){ if(x.u) return []; const M=(x.m||[]).map(m=>String(m).
 // 내 캐릭터의 같은 칸 장비
 function myEq(key){ if(!CH||!CH.items) return null; const it=CH.items.find(i=>slotKey(i)===key); return it?{it,num:itNums(it)}:null; }
 
-function eqNumHtml(x,key){ const t=numTxt(x.num);
-  if(!t) return ''; let h='<div class="eqn">';
+function eqNumHtml(x,key){ const t=numTxt(x.num), r=key&&rawEqOf(stage,key), L=key?gimpL(stage,key):[], b=gBaseEn(r);
+  const chip=(tok,lab)=>`<span class="gch gi ${L.includes(tok)?'imp':''}" data-gi="${esc(key)}" data-gt="${tok}" role="button" tabindex="0">${L.includes(tok)?'<b class="gimp">중요</b> ':''}${lab}</span>`;
+  const n=x.num||{}, ch=[]; if(b&&key&&!x.u) ch.push(chip('#base','베이스 '+esc(TR.tx.base(b))));
+  if(key) (n.w?['pd','ed','cr','aps']:['ar','ev','es']).forEach(k=>{ const v=n[k]; if(!v) return; ch.push(chip('#n:'+k,G_NUM[k]+' '+(k==='cr'?v.toFixed(1)+'%':k==='aps'?v.toFixed(2):nf(v)))); });
+  if(!t&&!ch.length) return ''; let h='<div class="eqn">';
   if(t) h+=`<div><span class="eqk">목표</span>${t}${x.num&&x.num.src==='calc'?'<small> (계산값)</small>':''}</div>`;
+  if(ch.length) h+=`<div class="gchs">${ch.join('')}</div>`;
   /* 내 장비 수치 비교는 내 캐릭터 탭(장비 · 캐릭터 능력치)으로 옮김 */
   return h+'</div>'; }
 /* ---------- 캐릭터 능력치 (내 캐릭터 vs 목표) ---------- */
