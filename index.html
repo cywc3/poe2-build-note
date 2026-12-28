@@ -2336,13 +2336,13 @@ function statEn(id){ if(!STAT_EN){ STAT_EN={}; Object.entries(TSTAT||{}).forEach
 function coeKoToEn(s){ const toks=String(s).match(/[+-]?\d+(?:\.\d+)?/g)||[]; const key=String(s).replace(/[+-]?\d+(?:\.\d+)?/g,'#').replace(/\+#/g,'#').replace(/\s+/g,' ').trim();
   const ids=TTIER&&TTIER.k&&TTIER.k[key]; if(!ids||!ids.length) return null; for(const id of ids){ const en=statEn(id); if(!en) continue; const n=(en.match(/#/g)||[]).length; if(n!==toks.length) continue;
     let i=0; return en.replace(/(\+)?#/g,(m,p)=>{ const v=toks[i++]; return p&&!/^[+-]/.test(v)?'+'+v:v; }); } return null; }
-function coeFromListing(o){ const base=TR.tx.baseEn&&TR.tx.baseEn(o.type); if(!base||String(o.rarity).toLowerCase()==='unique') return null; const impl=[], mods=[]; let miss=0;
+function coeFromListing(o){ const base=TR.tx.baseFind&&(TR.tx.baseFind(o.type)||TR.tx.baseFind(o.name)); if(!base||String(o.rarity).toLowerCase()==='unique') return null; const impl=[], mods=[]; let miss=0;
   (o.mods||[]).forEach(t=>{ const im=t.startsWith('※ '), en=coeKoToEn(im?t.slice(2):t); if(!en){ miss++; return; } (im?impl:mods).push(en); });
   return {base,ilvl:o.ilvl||82,impl,mods,miss}; }
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-coe]'); if(!b) return; e.preventDefault(); await loadAffix();
-  let o=null; if(b.dataset.coe==='g'){ const r=rawEqOf(stage,b.dataset.k); if(r&&!r.u) o={base:gBaseEn(r),ilvl:82,impl:r.impl||[],mods:r.m||[]}; }
-  else { await loadTStat(); const L=(TS.res2&&Object.values(TS.res2).flatMap(v=>Object.values(v||{}))).flatMap(r=>Object.values(r||{}).flatMap(c=>(c&&c.items)||[])); const it=L.find(x=>x&&x.id===b.dataset.id); if(it) o=coeFromListing(it); }
-  if(!o||!o.base){ alert('이 아이템은 크래프트 오브 엑자일로 보낼 수 없어요 (고유 아이템이거나 베이스를 못 찾음)'); return; }
+  let o=null, nm=''; if(b.dataset.coe==='g'){ const r=rawEqOf(stage,b.dataset.k), f=TR.tx.baseFind; nm=r?(r.b||r.n||''):''; const base=r&&!r.u&&f&&(f(r.b)||f(r.n)); if(base){ const n=r.imn||0, M=r.m||[]; o={base,ilvl:82,impl:[...(r.impl||[]),...M.slice(0,n)],mods:M.slice(n)}; } }
+  else { await loadTStat(); const L0=(TS.res2&&Object.values(TS.res2).flatMap(v=>Object.values(v||{}))).flatMap(r=>Object.values(r||{}).flatMap(c=>(c&&c.items)||[])); const it=L0.find(x=>x&&x.id===b.dataset.id); if(it){ nm=[it.name,it.type].filter(Boolean).join(' '); o=coeFromListing(it); } }
+  if(!o||!o.base){ alert(`이 아이템은 크래프트 오브 엑자일로 보낼 수 없어요 — 고유 아이템이거나 베이스를 못 찾았어요${nm?` (이름: ${nm})`:''}`); return; }
   const url=coeUrl(o); copyText(coeText(o)); window.open(url,'_blank','noopener');
   coeToast(`크래프트 오브 엑자일 제작 화면으로 열었어요${o.miss?` (옵션 ${o.miss}줄은 영어로 못 바꿔서 뺌)`:''}.<br>아이템 문장도 복사해 뒀어요 — <b>시뮬레이터</b>에선 '아이템 변경 → 제작 인터페이스에서 불러오기' 또는 '아이템 가져오기'에 붙여넣기.`); });
 function rawVariant(i){ const s=stages()[i]; const b=RAW&&RAW.builds.find(x=>x.slug===s.b.slug); return b&&b.variants.find(v=>v.id===s.v.id); }
@@ -2373,7 +2373,7 @@ function gimpL(si,key){ return ((PS.gimp||{})[gimpKey(si,key)])||[]; }
 function gimpOf(si,key){ const L=gimpL(si,key), r=rawEqOf(si,key); if(!L.length||!r) return []; return (r.m||[]).map((m,i)=>L.includes(gimpT(m))?i:-1).filter(i=>i>=0); }
 /* 옵션 말고 찍을 수 있는 것: 계산 수치('#n:ar' 방어도 · ev 회피 · es 에너지 보호막 · pd 물리 DPS · ed 원소 DPS · cr 치명타 · aps 초당 공격)와 베이스('#base') */
 const G_NUM={ar:'방어도',ev:'회피',es:'에너지 보호막',pd:'물리 DPS',ed:'원소 DPS',cr:'치명타 확률',aps:'초당 공격'};
-function gBaseEn(r){ return r&&(r.b||(!r.u&&r.n))||''; }
+function gBaseEn(r){ if(!r) return ''; const f=TR&&TR.tx&&TR.tx.baseFind; return (f&&(f(r.b)||(!r.u&&f(r.n))))||r.b||(!r.u&&r.n)||''; }
 function gExtraMods(L,r,g,it){ const out=[], gn=(g&&g.num)||(r&&r.num)||null, mn=it?itNums(it):null;
   L.filter(t=>t[0]==='#').forEach(t=>{ if(t==='#base'){ const b=gBaseEn(r); if(!b) return; const ok=it&&(it.b===b||it.t===b);
       out.push({ko:'베이스: '+TR.tx.base(b),imp:true,extra:1,have:null,need:null,st:it?(ok?'ok':'miss'):'miss',txt:it?(ok?'같음':'다름 — 지금 '+TR.tx.base(it.b||'')):''}); return; }

@@ -117,6 +117,10 @@ const AFF_FX = {"Lesser Molten":["화염",["화염 피해 10% 증가","화염 �
       mod: tmod,
       item: n0 => { const n = String(n0).replace(/[\u2018\u2019]/g, "'"); return DICT.uniques[n] || DICT.bases[n] || magicBase(n) || n0; },
       base: n => DICT.bases[n] || n,
+      // 아무 이름(영어·한글, 마법 아이템 접두·접미 붙은 것 포함)에서 영어 베이스 찾기
+      baseFind: n0 => { if (!n0) return null; const n = String(n0).trim(); if (DICT.bases[n]) return n; baseInv = baseInv || Object.fromEntries(Object.entries(DICT.bases).map(([e, v]) => [v, e])); if (baseInv[n]) return baseInv[n];
+        baseKeys = baseKeys || Object.keys(DICT.bases).sort((a, b) => b.length - a.length); const e = baseKeys.find(b => b.length > 3 && (' ' + n + ' ').includes(' ' + b + ' ')); if (e) return e;
+        const ko = Object.keys(baseInv).sort((a, b) => b.length - a.length).find(k => k.length > 1 && n.includes(k)); return ko ? baseInv[ko] : null; },
       baseEn: k => { if (!k) return null; baseInv = baseInv || Object.fromEntries(Object.entries(DICT.bases).map(([e, v]) => [v, e])); return DICT.bases[k] ? k : (baseInv[k] || null); }, // 한글 베이스 → 영어 (크래프트 오브 엑자일 보내기)
       unique: n => DICT.uniques[n] || null,
       node: n => DICT.nodes[n] || n,
