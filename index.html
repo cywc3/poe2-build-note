@@ -518,6 +518,12 @@ main{padding-block:20px 60px}
 .tlegs input{position:absolute;opacity:0;pointer-events:none}
 .tlegs small{color:var(--mute);font-size:11px}
 .tmy.tgoal{border-top:none;padding-top:0}
+.flist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.flist li{border-top:1px dashed var(--line);padding-top:6px}
+.flist .fp{font-size:13.5px;margin:2px 0}
+.fdn{color:#4caf7a}.fup{color:#e0645a}
+.tfol>summary{cursor:pointer;list-style:none}
+.tact button.on{border-color:var(--gold);color:var(--gold)}
 .tsrcl li.tsrc{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
 .tsrcl li.tsrc.on{background:rgba(212,175,55,.08)}
 .tsrcl li.tsrc .u{color:var(--gold)}
@@ -616,6 +622,7 @@ details.tc:not([open]){gap:0}
       <div id="tMsg" role="status"></div>
     </div>
   </section>
+  <div class="card trp" id="tFollow" style="margin:12px 0"></div>
   <div class="card trp" id="tResP" style="margin:12px 0"></div>
   <div class="tgrid" id="tGrid"></div>
 </div>
@@ -2082,7 +2089,7 @@ function tPopOpts(x,L,cls,resSlot){ const P=popsAll()[popKey()]; if(!P||x.r.u) r
     out.push({k:'p:'+t,grp:'pop',label:TR.tx.mod(e.s.replace(/[+-]?\d+(?:\.\d+)?/g,m=>m)),cnt:e.c,tot:P.n,id:st.id,alt:st.alt,v:Math.round(med*10)/10,def:0}); });
   return out; }
 /* 거래소 검색 결과·조건(구간별)을 Gist 'trade-res.json'으로 — 웹(PC)도 받아서 '거래소에서 이 매물'로 바로 은신처 방문 */
-const T_SYNC=['src','res2','sel','pct','tier','num','pick','sort','league','rate','crate','status'];
+const T_SYNC=['follow','fInt','fAt','src','res2','sel','pct','tier','num','pick','sort','league','rate','crate','status'];
 function tPushRes(){ if(!tok()) return; TS.resAt=Date.now(); tSave(); const o={updated:TS.resAt}; T_SYNC.forEach(k=>{ if(TS[k]!=null) o[k]=TS[k]; }); syncSoon({'trade-res.json':o}); }
 const toDiv=p=>{ if(!p) return null; if(p.cur==='divine') return +p.amount; if(p.cur==='exalted'&&TS.rate>0) return p.amount/TS.rate; if(p.cur==='chaos'&&TS.crate>0) return p.amount/TS.crate; return null; };
 const divTxt=n=>n==null?'':n>=10?Math.round(n)+'':n>=1?(Math.round(n*10)/10)+'':(Math.round(n*100)/100)+'';
@@ -2132,7 +2139,7 @@ function tSrcHtml(x){ const L=tSrcList(x), S=x.src, O=window.__tSrcO||{};
     return `<li class="tsrc ${on?'on':''}"><div><b>${c.rk}위</b> ${esc(c.n)} <small>Lv${c.l||''}</small> · <span class="${u?'u':''}">${esc(itemKo(it))}</span>${it.so?` <small>홈 ${it.so}</small>`:''}<div class="small">${ml.map(esc).join(' · ')}${(it.m||[]).length>3?' …':''}</div></div><button data-src="${esc(x.key)}" data-rk="${c.rk}" data-ik="${esc(k)}" class="${on?'on':''}">${on?'시작 장비 ✓':'이걸로 시작'}</button></li>`; }).join('');
   return `<details class="tmy" data-tsrc="${esc(x.key)}" ${O[x.key]?'open':''}><summary>상위 캐릭터 장비로 시작 · ${L.length}개${S?` · <b>${S.rk}위 ${esc(S.who)}</b>`:''}</summary>${S?`<div class="tact" style="margin:4px 0"><button data-src="${esc(x.key)}" data-rk="0">목표 장비로 되돌리기</button></div>`:''}<ul class="tflt tsrcl">${rows}</ul></details>`; }
 function tBtnTxt(){ const bud=TS.mode==='budget'; $('#tSearch').textContent=bud?'예산 안에서 전체 찾기':'목표 장비 전체 시세'; }
-function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(e){ console.error('저항 패널',e); }
+function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderFollow(); }catch(e){ console.error('시세 추적',e); } try{ renderResPanel(); }catch(e){ console.error('저항 패널',e); }
   if(!TSTAT){ loadTStat().then(()=>renderTradeCards()); $('#tGrid').innerHTML='<p class="empty">불러오는 중…</p>'; return; }
   const items=tItems(), res=tRes(), app=canCollect(), bud=TS.mode==='budget';
   if(!items.length){ $('#tGrid').innerHTML=`<p class="empty">이 구간에는 검색할 장비가 없어요.</p>`; $('#tSum').innerHTML=''; return; }
@@ -2169,7 +2176,7 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
       ${srcH}${goalH}${fmorH}${fresH}${fsockH}${fpopH}${fmyH}${resHtml}
       ${tResSlot(x.key)?`<div class="tsort"><span class="small">정렬</span><button data-sort="${esc(x.key)}" data-sv="price" class="${tSortOf(x.key)==='price'?'on':''}">싼 순</button><button data-sort="${esc(x.key)}" data-sv="res" class="${tSortOf(x.key)==='res'?'on':''}">저항 많은 순</button></div>`:''}
-      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r&&r.sortFb?'<span class="cnt">거래소가 저항 정렬을 몰라 싼 순으로 받음</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
+      <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${(()=>{ const f=fOf(x), same=f&&JSON.stringify(f.q)===JSON.stringify(tQuery(x,1).q); return `<button data-follow="${esc(x.key)}" class="${f?'on':''}" title="지금 체크한 조건으로 최저가를 주기적으로 다시 찾아, 싸지면 알려 줘요">${!f?'☆ 시세 추적':same?'★ 추적 중':'★ 추적 조건 바꾸기'}</button>`; })()}${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r&&r.sortFb?'<span class="cnt">거래소가 저항 정렬을 몰라 싼 순으로 받음</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       ${r?`<details class="tmy tfound" data-tfound="${esc(x.key)}" ${(window.__tFoundO||{})[x.key]===false?'':'open'}><summary>찾은 매물 · ${r.items.length}개${topTxt&&top?' · 최저 '+topTxt:''}</summary><div class="res">${list}</div></details>`:`<div class="res">${list}</div>`}</details>`; }).join('');
   const n=Object.keys(res).length;
   $('#tSum').innerHTML=n?`${bud?'예산 안 최저가':'목표 장비 최저가'} 합계 <b>${divTxt(sum)} 디바인</b> (${got}칸${raw?` · 디바인으로 못 바꾼 ${raw}칸 제외`:''}${miss?` · 매물 없음 ${miss}칸`:''})${!TS.rate?' — 엑잘 가격을 디바인으로 바꾸려면 위에 시세를 넣거나 한 번 검색해 주세요':''}`:'';
@@ -2195,6 +2202,7 @@ $('#tGrid').addEventListener('change',e=>{
   TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k][c.dataset.ok]=c.checked?1:0; tSave(); renderTradeCards(); });
 $('#tGrid').addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.matches('details[data-tsrc]')){ const O=window.__tSrcO||(window.__tSrcO={}); O[d.dataset.tsrc]=d.open; return; } if(d.matches&&d.matches('details[data-tsock]')){ const O=window.__tSockO||(window.__tSockO={}); O[d.dataset.tsock]=d.open; return; } if(d.matches&&d.matches('details[data-tgoal]')){ const O=window.__tGoalO||(window.__tGoalO={}); O[d.dataset.tgoal]=d.open; return; } if(d.matches&&d.matches('details[data-tfound]')){ const O=window.__tFoundO||(window.__tFoundO={}); O[d.dataset.tfound]=d.open; return; } if(d.matches&&d.matches('details[data-tpop]')){ const PO=window.__tPopO||(window.__tPopO={}); PO[d.dataset.tpop]=d.open; return; } if(d.matches&&d.matches('details[data-tres]')){ const RO=window.__tResO||(window.__tResO={}); RO[d.dataset.tres]=d.open; return; } if(d.matches&&d.matches('details[data-tmy]')){ const MO=window.__tMyO||(window.__tMyO={}); MO[d.dataset.tmy]=d.open; return; } if(!d.matches||!d.matches('details[data-tk]')) return; TS.open=TS.open||{}; if(d.open) TS.open[d.dataset.tk]=1; else delete TS.open[d.dataset.tk]; try{ localStorage.setItem('poe2app.trade',JSON.stringify(TS)); }catch(_){ } },true);
 $('#tGrid').addEventListener('click',e=>{
+  const fo=e.target.closest('[data-follow]'); if(fo){ const x=tItems().find(y=>y.key===fo.dataset.follow); if(x) fToggle(x); return; }
   const sr=e.target.closest('[data-src]'); if(sr){ const key=sr.dataset.src, kk=stageKey()+'|'+key, rk=+sr.dataset.rk; TS.src=TS.src||{};
     if(!rk||(TS.src[kk]&&TS.src[kk].rk===rk&&TS.src[kk].ik===sr.dataset.ik)) delete TS.src[kk];
     else { const P=popsAll()[popKey()], c=P&&P.chars&&P.chars.find(z=>z.rk===rk), it=c&&c.eq[sr.dataset.ik]; if(!it) return; TS.src[kk]={rk,ik:sr.dataset.ik,who:c.n,acc:c.a,lv:c.l,it};
@@ -2250,6 +2258,58 @@ async function tradeSearch(keys){
     else tMsg('검색하지 못했어요: '+e.message,true);
   }finally{ tBusy=false; $('#tSearch').disabled=false; tPend.clear(); renderTradeCards(); }
 }
+/* ---- 시세 추적 (사용자 요청): 칸의 '☆ 시세 추적'으로 지금 조건(목표 시세 보기의 검색 조건)을 저장 → 앱이 켜져 있는 동안 주기적으로 최저가를 다시 찾고, 싸지면 휴대폰 알림 ----
+   TS.follow = [{id, sk(구간|칸), name, slot, build, q, min(디바인), raw(가격 문자열), prev, best, at, hist:[[시각, 디바인]], target(알림 가격, 디바인), cnt}] · TS.fInt 분(0 = 끔) · TS.fAt 마지막 확인 */
+TS.follow=TS.follow||[]; if(TS.fInt==null) TS.fInt=60;
+const fKey=x=>stageKey()+'|'+x.key;
+const fOf=x=>TS.follow.find(f=>f.sk===fKey(x));
+let fBusy=false, fSt='';
+function fToggle(x){ const q=JSON.parse(JSON.stringify(tQuery(x,1).q)), f=fOf(x), S=stages()[stage];
+  if(f){ f.q=q; f.name=x.it.n; f.prev=null; f.min=null; f.hist=[]; f.best=null; f.at=0; tMsg('추적 조건을 지금 체크한 조건으로 바꿨어요. 다음 확인부터 새 조건으로 찾아요.'); }
+  else { TS.follow.push({id:'f'+Date.now().toString(36),sk:fKey(x),name:x.it.n,slot:x.slot,build:S.kind+' '+S.v.title,q,min:null,prev:null,best:null,at:0,hist:[],target:null}); tMsg(`'${x.it.n}' 시세 추적을 시작했어요. 위 '시세 추적'에서 확인 주기·알림 가격을 정할 수 있어요.`);
+    if(APP&&APP.notifyPerm) try{ APP.notifyPerm(); }catch(_){ } }
+  tSave(); tPushRes(); renderFollow(); renderTradeCards(); if(canCollect()&&!f) setTimeout(()=>fCheck([TS.follow[TS.follow.length-1].id]),300); }
+function fNotify(title,body){ if(APP&&APP.notify) try{ APP.notify(title,body); }catch(_){ } coeToast(`<b>${esc(title)}</b><br>${esc(body)}`); }
+const divS=d=>d==null?'—':divTxt(d)+' 디브';
+async function fCheck(ids){ if(fBusy||!canCollect()) return; const L=TS.follow.filter(f=>!ids||ids.includes(f.id)); if(!L.length) return;
+  if(tBusy){ fSt='거래소 검색이 끝난 뒤에 확인해요'; renderFollow(); return; }
+  fBusy=true; if(!ids) TS.fAt=Date.now(); let n=0; fSt=`확인 중… (0/${L.length})`; renderFollow(); const notes=[];
+  try{
+    await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs:L.map(f=>({key:f.id,steps:[f.q]})),rules:[],per:3,rate:!tRateFresh()&&!tRateBusy,budget:0},600000,p=>{ tRateProg(p);
+      if(p.wait){ fSt=`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${L.length})`; renderFollow(); }
+      if(!p.key) return; n++; const f=TS.follow.find(z=>z.id===p.key); if(!f) return;
+      const its=(p.items||[]).map(o=>({o,d:toDiv(o.price)})).filter(z=>z.d!=null).sort((a,b)=>a.d-b.d), top=its[0];
+      f.at=Date.now(); f.cnt=p.total||0; f.err=p.err||null;
+      if(p.err){ fSt=`확인 중… (${n}/${L.length})`; renderFollow(); return; }
+      const d=top?Math.round(top.d*100)/100:null, old=f.min;
+      f.prev=old; f.min=d; f.raw=top&&top.o.price?top.o.price.amount+' '+(CUR_SHORT[top.o.price.cur]||top.o.price.cur):''; f.seller=top&&top.o.seller||'';
+      if(d!=null){ f.best=f.best==null?d:Math.min(f.best,d); f.hist=[...(f.hist||[]),[f.at,d]].slice(-30); }
+      if(d!=null&&old!=null&&d<old*0.99) notes.push(`${f.name}: ${divS(old)} → ${divS(d)}`+(f.target!=null&&d<=f.target?' (알림 가격 이하)':''));
+      else if(d!=null&&f.target!=null&&d<=f.target&&!(old!=null&&old<=f.target)) notes.push(`${f.name}: ${divS(d)} — 알림 가격 ${divS(f.target)} 이하`);
+      fSt=`확인 중… (${n}/${L.length})`; tSave(); renderFollow(); });
+    fSt=`확인 완료 ✓ · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
+    if(notes.length) fNotify(notes.length>1?`목표 장비 ${notes.length}개가 싸졌어요`:'목표 장비가 싸졌어요',notes.join('\n'));
+  }catch(e){ fSt=/LOGIN/.test(e.message)?'카카오 거래소 로그인(사람 확인)이 필요해요 — "카카오 거래소 로그인"을 눌러 주세요':'확인 못 함: '+e.message; }
+  finally{ fBusy=false; tSave(); tPushRes(); renderFollow(); } }
+function fTick(){ if(!canCollect()||!TS.follow.length||!(TS.fInt>0)||fBusy||tBusy) return; if(Date.now()-(TS.fAt||0)>=TS.fInt*60000) fCheck(); }
+setInterval(fTick,60000); setTimeout(fTick,8000); /* 앱이 켜져 있는(뒤로 가 있어도 살아 있는) 동안만 — 앱을 열 때 주기가 지났으면 바로 확인 */
+function renderFollow(){ const box=$('#tFollow'); if(!box) return; const F=TS.follow, app=canCollect(), O=window.__fOpen!=null?window.__fOpen:true;
+  if(!F.length){ box.innerHTML='<h3 style="margin:0 0 4px;font-size:15px">시세 추적</h3><p class="hint" style="margin:0">칸마다 \'☆ 시세 추적\'을 누르면 그 조건의 최저가를 주기적으로 다시 찾아, 싸지면 알려 줘요.</p>'; return; }
+  const drop=F.filter(f=>f.min!=null&&f.prev!=null&&f.min<f.prev).length;
+  box.innerHTML=`<details class="tfol" ${O?'open':''}><summary><h3 style="display:inline;margin:0;font-size:15px">시세 추적 · ${F.length}개</h3>${drop?` <b class="fdn">▼ ${drop}개 싸짐</b>`:''} <span class="small">${esc(fSt|| (TS.fAt?'마지막 확인 '+ago(TS.fAt):''))}</span></summary>
+    <div class="trow" style="margin:6px 0">${app?`<label class="small">확인 주기 <select id="fInt">${[[0,'끔'],[30,'30분'],[60,'1시간'],[120,'2시간'],[360,'6시간']].map(([v,t])=>`<option value="${v}" ${+TS.fInt===v?'selected':''}>${t}</option>`).join('')}</select></label><button class="tbtn out" id="fNow" ${fBusy||tBusy?'disabled':''}>지금 확인</button>`:'<span class="small">확인은 폰 앱에서 해요 (여기서는 결과만 받아 봐요)</span>'}</div>
+    <p class="hint" style="margin:0 0 6px">앱이 켜져 있는 동안(뒤로 가 있어도) 주기마다 다시 찾아요. 지난번보다 싸지거나 알림 가격 이하가 되면 휴대폰 알림을 띄워요.</p>
+    <ul class="flist">${F.map(f=>{ const ch=f.min!=null&&f.prev!=null?f.min-f.prev:null, h=(f.hist||[]).slice(-6).map(z=>divTxt(z[1])).join(' → ');
+      return `<li><div class="fh"><b>${esc(f.name)}</b> <small>${esc(f.slot)} · ${esc(f.build)}</small></div>
+        <div class="fp">${f.min!=null?`최저 <b>${divS(f.min)}</b>${f.raw&&!/디바인/.test(f.raw)?` <small>(${esc(f.raw)})</small>`:''}`:f.at?(f.err?'오류: '+esc(f.err):'매물 없음'):'아직 확인 안 함'}${ch!=null&&Math.abs(ch)>=0.01?` <b class="${ch<0?'fdn':'fup'}">${ch<0?'▼':'▲'} ${divTxt(Math.abs(ch))}</b>`:''}${f.best!=null?` <small>· 지금까지 최저 ${divS(f.best)}</small>`:''}${f.at?` <small>· ${esc(ago(f.at))}${f.cnt?` · 매물 ${f.cnt}개`:''}</small>`:''}</div>
+        ${h?`<div class="small">${esc(h)}</div>`:''}
+        <div class="tact"><label class="small">알림 가격 <input type="number" step="0.1" min="0" inputmode="decimal" data-ftg="${esc(f.id)}" value="${f.target!=null?f.target:''}" placeholder="디브" style="width:5em"></label><a href="${esc(tradeLink(f.q,null))}" target="_blank" rel="noopener">거래소에서 열기 ↗</a>${app?`<button data-fnow="${esc(f.id)}" ${fBusy?'disabled':''}>이것만 확인</button>`:''}<button data-fdel="${esc(f.id)}">빼기</button></div></li>`; }).join('')}</ul></details>`; }
+$('#tFollow').addEventListener('click',e=>{ const n=e.target.closest('#fNow'); if(n){ fCheck(); return; }
+  const o=e.target.closest('[data-fnow]'); if(o){ fCheck([o.dataset.fnow]); return; }
+  const d=e.target.closest('[data-fdel]'); if(d){ if(!d.dataset.arm){ d.dataset.arm=1; d.textContent='한 번 더'; setTimeout(()=>{ delete d.dataset.arm; d.textContent='빼기'; },2500); return; } TS.follow=TS.follow.filter(f=>f.id!==d.dataset.fdel); tSave(); tPushRes(); renderFollow(); renderTradeCards(); } });
+$('#tFollow').addEventListener('change',e=>{ if(e.target.id==='fInt'){ TS.fInt=+e.target.value; tSave(); tPushRes(); renderFollow(); return; }
+  const t=e.target.closest('[data-ftg]'); if(t){ const f=TS.follow.find(z=>z.id===t.dataset.ftg); if(f){ f.target=t.value===''?null:Math.max(0,+t.value); tSave(); tPushRes(); } } });
+$('#tFollow').addEventListener('toggle',e=>{ if(e.target.matches('details.tfol')) window.__fOpen=e.target.open; },true);
 /* 시세(엑잘·카오스 → 디바인)는 거래소 탭을 열 때 한 번 받고 30분 동안 그대로 씀 (TS.rateAt). 검색 때는 30분 지났을 때만 같이 받음 */
 const T_RATE_MS=30*60*1000;
 function tRateFresh(){ return TS.rateAt&&Date.now()-TS.rateAt<T_RATE_MS; }

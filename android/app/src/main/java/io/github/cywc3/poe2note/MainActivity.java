@@ -1,6 +1,11 @@
 package io.github.cywc3.poe2note;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
@@ -503,6 +508,31 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openExternal(String url) {
             if (url != null && url.startsWith("https://")) runOnUiThread(() -> openOutside(url));
+        }
+
+        /** 알림 권한 (안드로이드 13+): 없으면 묻고 false. 시세 추적을 켤 때 부름 */
+        @JavascriptInterface
+        public boolean notifyPerm() {
+            if (Build.VERSION.SDK_INT < 33) return true;
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return true;
+            runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77));
+            return false;
+        }
+
+        /** 휴대폰 알림 띄우기 (시세 추적: 목표 장비가 싸졌을 때). 누르면 앱의 거래소 탭 */
+        @JavascriptInterface
+        public void notify(String title, String text) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("price", "시세 추적", NotificationManager.IMPORTANCE_DEFAULT));
+                Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse("poe2note://open?v=trade"), MainActivity.this, MainActivity.class);
+                PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 0, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(MainActivity.this, "price") : new Notification.Builder(MainActivity.this);
+                b.setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle(title).setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(pi);
+                nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+            } catch (Exception ignored) { }
         }
 
         @JavascriptInterface

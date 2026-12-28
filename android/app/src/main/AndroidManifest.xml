@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 시세 추적: 목표 장비가 싸지면 알림 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 새 버전 APK 를 받아 바로 설치 화면 띄우기 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
