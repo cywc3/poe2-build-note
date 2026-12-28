@@ -703,6 +703,7 @@ details.tc:not([open]){gap:0}
 .gl{font-weight:700;font-size:11.5px;margin-left:4px}.gl.miss,.gl.low{color:#ff8a73}.gl.ok{color:var(--green)}.gl.ex{color:#6fc3e8}
 .gimp{font-size:10.5px;background:var(--gold);color:#1a1209;border-radius:4px;padding:0 4px;margin-right:2px;vertical-align:1px}
 #gear .gchs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}#gear .gch{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;cursor:pointer;color:var(--mute)}#gear .gch.imp{border-color:var(--gold);color:#f0dca8}
+a.coe{font-size:11.5px;color:#9fd18b;text-decoration:none;border:1px solid #4e6b45;border-radius:999px;padding:0 7px;margin-left:4px;white-space:nowrap}
 #gear li.gi{cursor:pointer}#gear li.imp{color:#f0dca8}
 .gc li.must{font-weight:700}
 .gc li .hv{margin-left:auto;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1195,7 +1196,7 @@ function renderGuide(){
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x||'set3' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1,k+'.set1']); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2,k+'.set2']); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3,k+'.set3']); } else items.push([SLOTS[k]||k,x,k]); });
   Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).forEach((k,n)=>{ const x=v.eq[k]; if(x) items.push(['주얼 '+(n+1),x,k]); });
-  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>{ const im=gimpOf(stage,key).includes(mi); return `<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''} gi ${im?'imp':''}" data-gi="${esc(key)}" data-mi="${mi}" role="button" tabindex="0" title="눌러서 중요 옵션 표시">${im?'<b class="gimp">중요</b> ':''}${esc(m.replace(/^!/,''))}</li>`; }).join('')}</ul></div></div>`).join('');
+  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}${!x.u&&key?` <a class="coe" href="#" data-coe="g" data-k="${esc(key)}" title="크래프트 오브 엑자일 2에서 이 아이템 열기">⚒ 크래프트</a>`:''}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>{ const im=gimpOf(stage,key).includes(mi); return `<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''} gi ${im?'imp':''}" data-gi="${esc(key)}" data-mi="${mi}" role="button" tabindex="0" title="눌러서 중요 옵션 표시">${im?'<b class="gimp">중요</b> ':''}${esc(m.replace(/^!/,''))}</li>`; }).join('')}</ul></div></div>`).join('');
   $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderPlay(stage); }catch(e){ console.error(e); }
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
@@ -2081,7 +2082,7 @@ function tNumCmp(o,tn){ const n=o.num; if(!n) return '';
 function tItemHtml(o,tn,key){ const d=toDiv(o.price), picked=key&&tPick()[key]&&tPick()[key].id===o.id;
   const X=key&&stageItems().find(y=>y.key===key), nImp=(o.mods||[]).filter(m=>/^※/.test(m)).length;
   const imps=(o.mods||[]).filter(m=>/^※/.test(m)).map(m=>tClean(m.replace(/^※\s*/,''))), mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
-  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=tModTier(X,o.mt&&o.mt[i],m); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}${X&&o.acc?`<a class="tgo" href="${esc(tItemLink(X,o))}" target="_blank" rel="noopener">거래소에서 이 매물 ↗</a>`:''}</div></div>`; }
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=tModTier(X,o.mt&&o.mt[i],m); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}${X&&o.acc?`<a class="tgo" href="${esc(tItemLink(X,o))}" target="_blank" rel="noopener">거래소에서 이 매물 ↗</a>`:''}${String(o.rarity).toLowerCase()!=='unique'?`<a class="tgo coe" href="#" data-coe="t" data-id="${esc(o.id)}">⚒ 크래프트</a>`:''}</div></div>`; }
 /* 이 매물만 거래소에서: 같은 칸 검색 조건 + 판매자 계정 → 거래소 화면에서 '은신처 방문'으로 바로 이동(게임이 켜져 있으면) */
 function tItemLink(x,o){ const q=JSON.parse(JSON.stringify(tQuery(x,1).q)); q.query.filters.trade_filters={filters:{account:{input:o.acc}}}; return tradeLink(q,null); }
 function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;
@@ -2313,6 +2314,32 @@ const CLS_KO=n=>{ try{ return TR.tx.cls(n); }catch(_){ return n; } };
 document.addEventListener('click',e=>{ const li=e.target.closest('#gear [data-gi]'); if(!li) return; const r=rawEqOf(stage,li.dataset.gi); if(!r) return; const k=gimpKey(stage,li.dataset.gi), t=li.dataset.gt||gimpT((r.m||[])[+li.dataset.mi]);
   PS.gimp=PS.gimp||{}; const a=(PS.gimp[k]||[]).slice(), j=a.indexOf(t); if(j>=0) a.splice(j,1); else a.push(t); if(a.length) PS.gimp[k]=a; else delete PS.gimp[k];
   savePS(); renderGuide(); });
+/* ---------- 크래프트 오브 엑자일 2로 보내기 (사용자 요청) ----------
+   craftofexile.com/?game=poe2&eimport=<게임 아이템 문장(ALT+CTRL+C 형식)> 로 열면 그 아이템이 바로 불러와짐.
+   옵션마다 '{ Prefix Modifier }'/'{ Suffix Modifier }' 머리가 있어야 옵션까지 들어가서 affix.json(tools/build_affix.py: RePoE 접두·접미)으로 붙임.
+   고유 아이템은 크래프트 오브 엑자일이 안 받음. 거래소 매물(한국어)은 tiers.json k(한국어 문장 → 스탯) + trade_stats.json(영어 문장 ← 스탯)으로 영어로 바꿈 */
+let AFFIX=null, STAT_EN=null;
+function loadAffix(){ return AFFIX?Promise.resolve(AFFIX):fetch('affix.json').then(r=>r.ok?r.json():{}).then(j=>(AFFIX=j)).catch(()=>(AFFIX={})); }
+const coeT=s=>tmpl(String(s).replace(/\s*\((local|특정)\)\s*$/i,'')).replace(/#\.#/g,'#');
+function coeText(o){ const A=AFFIX||{}, L=['Rarity: Rare','Crafted Item',o.base,'--------','Item Level: '+(o.ilvl||82),'--------'];
+  if(o.impl&&o.impl.length) L.push(...o.impl.map(m=>String(m).replace(/^!/,'')+' (implicit)'),'--------');
+  (o.mods||[]).forEach(m=>{ const lines=String(m).replace(/^!/,'').replace(/\s*\(Local\)/gi,'').split('\n').filter(Boolean); if(!lines.length) return; const t=A[coeT(lines.join('\n'))]||A[coeT(lines[0])]||'p';
+    L.push(`{ ${t==='s'?'Suffix':'Prefix'} Modifier }`,...lines); });
+  return L.join('\n'); }
+const coeUrl=o=>'https://www.craftofexile.com/?game=poe2&eimport='+encodeURIComponent(coeText(o));
+function statEn(id){ if(!STAT_EN){ STAT_EN={}; Object.entries(TSTAT||{}).forEach(([t,L])=>(L||[]).forEach(x=>{ if(x&&x[1]&&!STAT_EN[x[1]]) STAT_EN[x[1]]=t; })); } return STAT_EN[id]||null; }
+function coeKoToEn(s){ const toks=String(s).match(/[+-]?\d+(?:\.\d+)?/g)||[]; const key=String(s).replace(/[+-]?\d+(?:\.\d+)?/g,'#').replace(/\+#/g,'#').replace(/\s+/g,' ').trim();
+  const ids=TTIER&&TTIER.k&&TTIER.k[key]; if(!ids||!ids.length) return null; for(const id of ids){ const en=statEn(id); if(!en) continue; const n=(en.match(/#/g)||[]).length; if(n!==toks.length) continue;
+    let i=0; return en.replace(/(\+)?#/g,(m,p)=>{ const v=toks[i++]; return p&&!/^[+-]/.test(v)?'+'+v:v; }); } return null; }
+function coeFromListing(o){ const base=TR.tx.baseEn&&TR.tx.baseEn(o.type); if(!base||String(o.rarity).toLowerCase()==='unique') return null; const impl=[], mods=[]; let miss=0;
+  (o.mods||[]).forEach(t=>{ const im=t.startsWith('※ '), en=coeKoToEn(im?t.slice(2):t); if(!en){ miss++; return; } (im?impl:mods).push(en); });
+  return {base,ilvl:o.ilvl||82,impl,mods,miss}; }
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-coe]'); if(!b) return; e.preventDefault(); await loadAffix();
+  let o=null; if(b.dataset.coe==='g'){ const r=rawEqOf(stage,b.dataset.k); if(r&&!r.u) o={base:gBaseEn(r),ilvl:82,impl:r.impl||[],mods:r.m||[]}; }
+  else { await loadTStat(); const L=(TS.res2&&Object.values(TS.res2).flatMap(v=>Object.values(v||{}))).flatMap(r=>Object.values(r||{}).flatMap(c=>(c&&c.items)||[])); const it=L.find(x=>x&&x.id===b.dataset.id); if(it) o=coeFromListing(it); }
+  if(!o||!o.base){ alert('이 아이템은 크래프트 오브 엑자일로 보낼 수 없어요 (고유 아이템이거나 베이스를 못 찾음)'); return; }
+  if(o.miss) tMsg&&tMsg(`옵션 ${o.miss}줄은 영어로 못 바꿔서 빼고 보냈어요`);
+  window.open(coeUrl(o),'_blank','noopener'); });
 function rawVariant(i){ const s=stages()[i]; const b=RAW&&RAW.builds.find(x=>x.slug===s.b.slug); return b&&b.variants.find(v=>v.id===s.v.id); }
 function stageStart(i){ const t=(rawVariant(i)||{}).title||''; const m=t.match(/(\d+)\s*[-+]/)||t.match(/(\d+)/); return m?+m[1]:0; }
 function autoStage(lv){ let best=0; stages().forEach((_,i)=>{ if(stageStart(i)<=lv) best=i; }); return best; }
