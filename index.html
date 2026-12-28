@@ -1865,10 +1865,10 @@ function tOpts(x){
   const isImp=i=>imn!=null?i<imn:false;
   const n=r.num;
   if(!r.u&&(r.b||r.n)&&!/^(amulet|leftRing|rightRing|extraRing|belt)/.test(x.key)) L.push({k:'base',label:'베이스 고정: '+(DICTJ.bases[r.b||r.n]||r.b||r.n),base:1,def:0});
-  if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:1}); }); }
+  if(n&&!n.w){ [['ar','방어도'],['ev','회피'],['es','에너지 보호막']].forEach(([k,l])=>{ if(n[k]>0) L.push({k,label:l,v:n[k],eq:k,def:x.src&&r.u?0:1}); }); }
   if(n&&n.w){ if(n.pd>0) L.push({k:'pdps',label:'물리 DPS',v:Math.round(n.pd),eq:'pdps',def:0}); if(n.ed>0) L.push({k:'edps',label:'원소 DPS',v:Math.round(n.ed),eq:'edps',def:0}); }
   const resSlot=tResSlot(x.key);
-  (r.m||[]).forEach((m,i)=>{ if(resSlot&&tResOf([m]).any) return; if(r.u&&r.n==='Mageblood'&&/Legacy of /.test(m)) return; if(r.u&&r.n==="Pale Sovereign's Demand"&&/Affinity$/.test(m)) return; /* 방어구·장신구 저항은 아래 '저항' 칸에서 내 캐릭터 기준으로 */
+  (r.m||[]).forEach((m,i)=>{ if(resSlot&&tResOf([m]).any) return; if(r.u&&r.n==='Mageblood'&&/Legacy of /.test(m)) return; if(r.u&&r.n==="Pale Sovereign's Demand"&&/Affinity$/.test(m)) return; if(r.u&&r.n===T_MOR_N&&tMorOf(m)) return; /* 방어구·장신구 저항은 아래 '저항' 칸에서 내 캐릭터 기준으로 */
     const st=tStat(m,cls,isImp(i)); if(!st) return;
     if(st.nf){ L.push({k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),nf:1,def:0}); return; }
     if(st.fixed&&r.u&&!st.aff) return; /* 고유 아이템의 고정 문장은 늘 있어서 뺌 (친화력은 무작위라 넣음) */
@@ -1899,13 +1899,16 @@ function tOpts(x){
   tPopOpts(x,L,cls,resSlot).forEach(o=>L.push(o));
   /* 홈(룬 소켓) 개수와 홈에 박힌 룬 효과: 무기·방어구만. 개수는 equipment_filters.rune_sockets, 룬 효과는 'rune.' 스탯 (기본 해제, 시작 장비에 홈이 있으면 개수만 기본 체크) */
   if(tSockSlot(x.key)){ const so=r.so||((me&&me.it.so)||0);
-    L.push({k:'sock',grp:'sock',label:'홈(룬 소켓)',eq:'rune_sockets',sock:1,v:Math.max(1,r.so||so||1),rng:[1,3],note:(r.so?`시작 장비 홈 ${r.so}개`:'')+(me&&me.it.so!=null?(r.so?' · ':'')+`내 장비 홈 ${me.it.so}개`:''),def:x.src&&r.so>0?1:0});
+    L.push({k:'sock',grp:'sock',label:'홈(룬 소켓)',eq:'rune_sockets',sock:1,v:Math.max(1,r.so||so||1),rng:[1,3],note:(r.so?`시작 장비 홈 ${r.so}개`:'')+(me&&me.it.so!=null?(r.so?' · ':'')+`내 장비 홈 ${me.it.so}개`:''),def:x.src&&r.so>0&&!r.u?1:0});
     const rl=[...(r.rune||[]).map(m=>[m,'s']),...((me&&me.it.rune)||[]).map(m=>[m,'y'])], rs={};
     rl.forEach(([m,w],j)=>{ const st=tStat(m,cls,false,true); if(!st||st.nf) return; if(rs[st.id]){ if(st.v!=null&&rs[st.id].v!=null&&w===rs[st.id].w) rs[st.id].v+=st.v; return; }
       const o={k:'rn'+j,grp:'sock',label:TR.tx.mod(String(m)),id:st.id,alt:[],v:st.fixed?null:st.v,note:w==='s'?'시작 장비 룬':'내 장비 룬',w,def:0}; rs[st.id]=o; L.push(o); }); }
   L.filter(o=>o.mine&&o.dup&&tSel(x,o)).forEach(o=>{ const t=L.find(z=>z.k===o.dup); if(t) t.rep=o.k; });
   if(r.u&&r.n==='Mageblood') L.push({k:'mleg',label:'마법사의 유산',mleg:1,def:0});
   if(r.u&&r.n==="Pale Sovereign's Demand") L.push({k:'paff',label:'친화력',paff:1,def:0});
+  if(r.u&&r.n===T_MOR_N){ const have={}; (r.m||[]).forEach(m=>{ const o=tMorOf(m); if(o) have[o.i]=o.v; });
+    T_MOR.forEach(([en,sid,a,z],i)=>{ const mid=Math.round((a+z)/2), ko=TR.tx.mod(en.replace('#',mid)), lab=a===z?ko:ko.replace(String(mid),a+'~'+z);
+      L.push({k:'mo'+i,grp:'mor',label:lab,id:'explicit.'+sid,alt:[],v:have[i]!=null?have[i]:a,rng:[a,z],note:have[i]!=null?`${x.src?'시작':'목표'} 장비 ${have[i]} · 홈 4개면 ×4 = ${have[i]*4}`:'',def:have[i]!=null?1:0}); }); }
   return L;
 }
 /* ---- 저항: 방어구·장신구 칸은 목표 장비 저항 대신 '내 캐릭터가 이 칸을 바꿔도 저항이 안 깨지는 수치'로 찾음 ---- */
@@ -1944,6 +1947,10 @@ const T_LEG_EN={Amethyst:1,Basalt:2,Bismuth:3,Diamond:4,Gold:5,Granite:6,Jade:7,
 /* 고른 유산: TS.sel[구간|칸].legv = {l:[번호…], m:'all'|'1'~'4'}; 처음엔 목표 장비의 유산 줄 */
 function tLeg(x){ const s=(TS.sel||{})[tSelKey(x)]; if(s&&s.legv) return s.legv;
   const l=[...new Set((x.r.m||[]).map(m=>{ const a=String(m).match(/Legacy of (\w+)/); return a&&T_LEG_EN[a[1]]; }).filter(Boolean))]; return {l,m:'all'}; }
+/* 모리오르 인빅투스(Morior Invictus): 채운 홈(룬·영혼 핵) 하나당 붙는 무작위 옵션 14가지(RePoE poe2 mods.json Unique…PerSocketable1, 2~3개 붙음) → 골라서 홈마다 수치 이상으로 (사용자 요청) */
+const T_MOR_N='Morior Invictus';
+const T_MOR=[['+# to Spirit per Socket filled','stat_4163415912',10,14],['+# to maximum Life per Socket filled','stat_150391334',45,60],['#% increased Maximum Life per Socket filled','stat_2702182380',5,5],['+#% to all Elemental Resistances per Socket filled','stat_2593651571',8,10],['+#% to Chaos Resistance per Socket filled','stat_1123023256',10,13],['#% increased Global Armour, Evasion and Energy Shield per Socket filled','stat_933768533',9,12],['+# to maximum Mana per Socket filled','stat_1036267537',50,60],['#% increased Maximum Mana per Socket filled','stat_911712882',5,5],['+# to all Attributes per Socket filled','stat_3474271079',5,7],['#% increased Attributes per Socket filled','stat_2513318031',5,5],['+# to Stun Threshold per Socket filled','stat_3679769182',70,90],['# Life Regeneration per second per Socket filled','stat_332337290',8,12],['Hits against you have #% reduced Critical Damage Bonus per Socket filled','stat_701923421',15,20],['#% increased Rarity of Items found per Socket filled','stat_313223231',10,10]];
+function tMorOf(m){ const t=String(m).replace(/^!/,'').trim(), k=t.replace(/\d+(?:\.\d+)?/g,'#'); const i=T_MOR.findIndex(r=>r[0]===k); return i<0?null:{i,v:+(t.match(/\d+(?:\.\d+)?/)||[0])[0]}; }
 /* 창백한 군주의 요구: 친화력을 하위·중위·상위 따로 골라 검색 (마법사의 피 유산처럼). 이름은 tr.js AFF_KO(한국어판) */
 const T_AFF_TIER=[['Lesser','하위'],['Moderate','중위'],['Greater','상위']];
 function tAffList(t){ return Object.keys(T_AFF).filter(k=>k.startsWith(t+' ')).map(k=>({k,n:k.slice(t.length+1),ko:(typeof AFF_KO!=='undefined'&&AFF_KO[k])||k.slice(t.length+1)})).sort((a,b)=>a.ko.localeCompare(b.ko,'ko')); }
@@ -1996,11 +2003,14 @@ const tNumR=o=>{ if(o.rng) return o.rng; const v=Math.abs(o.v); return [Math.max
 function tNumV(x,o){ const s=(TS.num||{})[tSelKey(x)]; if(s&&o.k in s) return +s[o.k]; return Math.round(Math.abs(o.v)*(1+tPct(x,o)/100)); }
 function tSel(x,o){ if(o.nf||o.rep) return false; if(o.gaff) return !!tGaff(x); if(o.mleg) return tLeg(x).l.length>0; if(o.paff){ const g=tAffSel(x); return T_AFF_TIER.some(([t])=>g[t].length); } const s=(TS.sel||{})[tSelKey(x)]; return s&&o.k in s?!!s[o.k]:!!o.def; }
 /* 검색 조건. mult = 수치 배율(목표 시세 0.9, 디브 제한은 단계마다 낮춤), 위로는 제한 없음 */
+const tMorM=x=>{ const s=(TS.sel||{})[tSelKey(x)]; return (s&&s.morm)||'all'; };
 const tSortOf=key=>((TS.sort||{})[key])||'price';
 function tQuery(x,mult){
   const r=x.r, opts=tOpts(x).filter(o=>tSel(x,o)), A=[], OR=[], EQ={}, q2=[];
+  const morO=opts.filter(o=>o.grp==='mor'), morM=tMorM(x);
+  if(morO.length&&morM!=='all'){ q2.push({type:'count',value:{min:Math.min(+morM,morO.length)},filters:morO.map(o=>({id:o.id,value:{min:tNumV(x,o)}}))}); }
   opts.forEach(o=>{
-    if(o.base) return;
+    if(o.base) return; if(o.grp==='mor'&&morM!=='all') return;
     if(o.sock){ EQ.rune_sockets={min:tNumV(x,o)}; return; }
     if(o.eq){ EQ[o.eq]={min:tMin(x,o,mult)}; return; }
     if(o.paff){ const g=tAffSel(x); T_AFF_TIER.forEach(([t])=>{ const F=g[t].map(k=>({id:'explicit.'+T_AFF[k][0]+'|'+T_AFF[k][1]})); if(!F.length) return; if(F.length>1) q2.push({type:'count',value:{min:1},filters:F}); else F.forEach(f=>A.push(f)); }); return; }
@@ -2143,6 +2153,8 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
     const fpopH=fpop.length?`<details class="tmy" data-tpop="${esc(x.key)}" ${(PO[x.key]!=null?PO[x.key]:popOn>0)?'open':''}><summary>인기 옵션 · 상위 ${PP?PP.n:''}명 기준 · ${fpop.length}개${popOn?` · <b>${popOn}개 체크</b>`:''}</summary><ul class="tflt">${fpop.map(li).join('')}</ul></details>`:'';
     const fsock=opts.filter(o=>o.grp==='sock'), sockOn=fsock.filter(o=>tSel(x,o)), SO=window.__tSockO||{};
     const fsockH=fsock.length?`<details class="tmy" data-tsock="${esc(x.key)}" ${(SO[x.key]!=null?SO[x.key]:sockOn.length>0)?'open':''}><summary>홈·룬 조건${sockOn.length?' · <b>'+sockOn.map(o=>o.sock?'홈 '+tNumV(x,o)+'개 이상':esc(o.label)).join(' · ')+'</b>':' · 체크 없음'}</summary><ul class="tflt">${fsock.map(li).join('')}</ul></details>`:'';
+    const fmor=opts.filter(o=>o.grp==='mor'), morOn=fmor.filter(o=>tSel(x,o)), MM=tMorM(x);
+    const fmorH=fmor.length?`<details class="tmy" data-tmor="${esc(x.key)}" open><summary>모리오르 홈 옵션 (채운 홈 하나당)${morOn.length?' · <b>'+morOn.length+'개 체크'+(MM!=='all'?` · 그중 ${MM}개 이상`:'')+'</b>':' · 체크 없음'}</summary><div class="small" style="margin:4px 0">2~3개가 무작위로 붙어요. 체크한 옵션을 막대로 정한 수치(홈 하나당) 이상으로 찾아요 <select data-morm="${esc(x.key)}">${[['all','체크한 것 모두 있음'],['1','그중 1개 이상'],['2','그중 2개 이상'],['3','그중 3개 이상']].map(([v,t])=>`<option value="${v}" ${MM===v?'selected':''}>${t}</option>`).join('')}</select></div><ul class="tflt">${fmor.map(li).join('')}</ul></details>`:'';
     const srcH=tSrcHtml(x);
     const GO=window.__tGoalO||{}, goalOn=flt0.filter(o=>tSel(x,o)).length;
     const goalH=`<details class="tmy tgoal" data-tgoal="${esc(x.key)}" ${GO[x.key]||x.src?'open':''}><summary>${x.src?`시작 장비 옵션 (${x.src.rk}위 ${esc(x.src.who)})`:'목표 장비 옵션'} · ${flt0.length}개${goalOn?` · <b>${goalOn}개 체크</b>`:''}</summary>${flt}</details>`;
@@ -2155,7 +2167,7 @@ function renderTradeCards(){ tBtnTxt(); tPopSt(); try{ renderResPanel(); }catch(
     return `<details class="tc ${it.u?'u':''}" data-tk="${esc(x.key)}" ${TS.open&&TS.open[x.key]?'open':''}><summary class="tch">${img(it.i,it.n)}<div><div class="sl">${esc(x.slot)}</div><div class="tnm"><span class="tk">${x.src?'시작':'목표'}</span><b>${esc(it.n)}</b>${x.src?` <small>(${x.src.rk}위 ${esc(x.src.who)})</small>`:''}</div>${(()=>{ const me=myEq(x.key); return me?`<div class="tnm me"><span class="tk">내 장비</span>${esc(itemKo(me.it))}</div>`:''; })()}</div><span class="tlo">${tPick()[x.key]?'<em class="tswb">선택함</em> ':''}${topTxt?'최저 '+topTxt:''}</span></summary>
       ${tt?`<div class="tnum tgt">${x.src?tt.replace(/^목표 /,'시작 장비 '):tt}</div>`:''}
       <div class="tlv">${bud&&r&&r.step!=null?`찾은 단계: <b>${esc(Q[r.step].label)}</b>`:esc(bud?'정한 수치부터 낮춰 가며':'체크한 조건을 정한 수치 이상으로')} · 체크한 것만 검색해요</div>
-      ${srcH}${goalH}${fresH}${fsockH}${fpopH}${fmyH}${resHtml}
+      ${srcH}${goalH}${fmorH}${fresH}${fsockH}${fpopH}${fmyH}${resHtml}
       ${tResSlot(x.key)?`<div class="tsort"><span class="small">정렬</span><button data-sort="${esc(x.key)}" data-sv="price" class="${tSortOf(x.key)==='price'?'on':''}">싼 순</button><button data-sort="${esc(x.key)}" data-sv="res" class="${tSortOf(x.key)==='res'?'on':''}">저항 많은 순</button></div>`:''}
       <div class="tact"><a href="${esc(tradeLink(bud?Q[r&&r.step!=null?r.step:0].q:Q[0].q,null))}" target="_blank" rel="noopener" data-open>거래소에서 열기 ↗</a>${app?`<button data-one="${esc(x.key)}" ${tBusy?'disabled':''}>이 칸만 검색</button>`:''}${tPend.has(x.key)?'<span class="tst run">갱신 중…</span>':tDone.has(x.key)?'<span class="tst ok">갱신 완료 ✓</span>':''}${r&&r.sortFb?'<span class="cnt">거래소가 저항 정렬을 몰라 싼 순으로 받음</span>':''}${r?`<span class="cnt">${r.total?r.total.toLocaleString()+'개 중 · ':''}${esc(ago(r.at))}</span>`:''}</div>
       ${r?`<details class="tmy tfound" data-tfound="${esc(x.key)}" ${(window.__tFoundO||{})[x.key]===false?'':'open'}><summary>찾은 매물 · ${r.items.length}개${topTxt&&top?' · 최저 '+topTxt:''}</summary><div class="res">${list}</div></details>`:`<div class="res">${list}</div>`}</details>`; }).join('');
@@ -2171,6 +2183,7 @@ $('#tGrid').addEventListener('change',e=>{
   const pa=e.target.closest('[data-paff],[data-paffm]'); if(pa){ const x=tItems().find(y=>y.key===(pa.dataset.paff||pa.dataset.paffm)); if(!x) return; const o=tAffSel(x), g={Lesser:[...o.Lesser],Moderate:[...o.Moderate],Greater:[...o.Greater],m:{...(o.m||{})}};
     { const k=pa.value, t=k.split(' ')[0]; g[t]=pa.checked?[...new Set([...g[t],k])]:g[t].filter(v=>v!==k); }
     TS.sel=TS.sel||{}; const kk=tSelKey(x); TS.sel[kk]=TS.sel[kk]||{}; TS.sel[kk].affv=g; tSave(); renderTradeCards(); return; }
+  const mm=e.target.closest('[data-morm]'); if(mm){ const x=tItems().find(y=>y.key===mm.dataset.morm); if(!x) return; TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].morm=mm.value; tSave(); renderTradeCards(); return; }
   const ml=e.target.closest('[data-mleg],[data-mlegm]'); if(ml){ const x=tItems().find(y=>y.key===(ml.dataset.mleg||ml.dataset.mlegm)); if(!x) return; const g={...tLeg(x)}; g.l=[...g.l];
     if(ml.dataset.mlegm) g.m=ml.value; else { const n=+ml.value; g.l=ml.checked?[...new Set([...g.l,n])]:g.l.filter(v=>v!==n); }
     TS.sel=TS.sel||{}; const k=tSelKey(x); TS.sel[k]=TS.sel[k]||{}; TS.sel[k].legv=g; tSave(); renderTradeCards(); return; }
