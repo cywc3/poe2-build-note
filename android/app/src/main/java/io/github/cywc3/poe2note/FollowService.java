@@ -127,10 +127,39 @@ public class FollowService extends Service {
         return PendingIntent.getActivity(this, 1, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    Notification ongoing(String text) {
+    Notification ongoing(String text) { return ongoing(text, null); }
+
+    /** 상단 고정 알림: 한 줄 요약 + 펼치면 추적 중인 장비마다 가장 최근 최저가 (사용자 요청) */
+    Notification ongoing(String text, String big) {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "follow_bg") : new Notification.Builder(this);
-        return b.setSmallIcon(android.R.drawable.stat_notify_sync_noanim).setContentTitle("시세 추적 중").setContentText(text)
-                .setOngoing(true).setContentIntent(openApp()).build();
+        b.setSmallIcon(android.R.drawable.stat_notify_sync_noanim).setContentTitle("시세 추적 중").setContentText(text)
+                .setOngoing(true).setContentIntent(openApp());
+        if (big != null) b.setStyle(new Notification.BigTextStyle().bigText(big));
+        return b.build();
+    }
+
+    /** 장비마다 '이름: 2.5디브 ▼0.3' 줄 (서비스가 본 값, 없으면 웹이 넘긴 값) + 보유 디브 */
+    String priceLines(JSONObject c) {
+        StringBuilder sb = new StringBuilder();
+        JSONArray items = c.optJSONArray("items"); JSONObject s = loadState(this);
+        double have = c.optDouble("myDiv", -1);
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject f = items.optJSONObject(i); if (f == null) continue;
+            JSONObject x = s.optJSONObject(f.optString("id"));
+            boolean svc = x != null && x.optLong("at") >= f.optLong("at");
+            double m = svc ? x.optDouble("min", -1) : f.optDouble("min", -1);
+            double pv = svc ? x.optDouble("prev", -1) : f.optDouble("prev", -1);
+            if (sb.length() > 0) sb.append("\n");
+            sb.append(f.optString("name")).append(": ");
+            if (m < 0) sb.append(svc && x.optString("err").length() > 0 ? "확인 못 함" : (f.optLong("at") > 0 || svc ? "매물 없음" : "아직 확인 안 함"));
+            else {
+                sb.append(fmt(m)).append("디브");
+                if (pv >= 0 && Math.abs(m - pv) >= 0.01) sb.append(m < pv ? " ▼" : " ▲").append(fmt(Math.abs(m - pv)));
+                if (have >= 0) sb.append(have >= m ? " (살 수 있음)" : " (" + fmt(m - have) + " 모자람)");
+            }
+        }
+        if (have >= 0) sb.append(sb.length() > 0 ? "\n" : "").append("보유 ").append(fmt(have)).append("디브");
+        return sb.toString();
     }
 
     static String hm(long t) { return new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date(t)); }
@@ -139,7 +168,8 @@ public class FollowService extends Service {
         int n = loadCfg().optJSONArray("items") == null ? 0 : loadCfg().optJSONArray("items").length();
         String t = n + "개 · " + (busy ? "확인 중…" : (lastAt > 0 ? "마지막 " + hm(lastAt) + " · " : "") + "다음 " + hm(nextAt)) + (lastMsg.isEmpty() ? "" : " · " + lastMsg);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm != null) nm.notify(NID, ongoing(t));
+        String lines = priceLines(loadCfg());
+        if (nm != null) nm.notify(NID, ongoing(t, lines.isEmpty() ? t : lines + "\n" + t));
     }
 
     void schedule() {
@@ -316,7 +346,7 @@ public class FollowService extends Service {
             lastMsg = ""; ed.putBoolean("loginWarned", false);
         }
         ed.putString("lastErr", err == null ? "" : err).apply();
-        if (!notes.isEmpty()) push(notes.size() > 1 ? "목표 장비 " + notes.size() + "개가 싸졌어요" : "목표 장비가 싸졌어요", String.join("\n", notes));
+        if (!notes.isEmpty()) push(notes.size() > 1 ? "목표 장비 " + notes.size() + "개가 싸졌어요" : "목표 장비가 싸졌어요", String.join("\n", notes) + "\n\n지금 최저가\n" + priceLines(cfg));
         releaseWake();
         // 앱이 열려 있으면 바로 화면에 반영
         MainActivity a = MainActivity.inst;
