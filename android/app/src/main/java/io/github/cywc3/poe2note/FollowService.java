@@ -12,6 +12,8 @@ import android.content.pm.ServiceInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -90,12 +92,19 @@ public class FollowService extends Service {
         Notification n = ongoing("시세 추적 준비 중");
         if (Build.VERSION.SDK_INT >= 34) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(NID, n);
+        // 알람으로 깨어난 경우: 주기가 지났으면 바로 확인 (휴대폰이 잠들면 Handler 시계가 멈춰서 알람으로 깨움)
+        if (intent != null && "tick".equals(intent.getAction())) {
+            updateOngoing();
+            if (System.currentTimeMillis() >= nextAt - 60000) { ui.removeCallbacks(tickR); tick(); }
+            return START_STICKY;
+        }
         ui.removeCallbacks(tickR);
         // 앱을 열 때마다 다시 불리므로, 주기가 안 지났으면 남은 시간만큼 기다림
         long iv = intervalMs(), wait = Math.max(5000, lastAt + iv - System.currentTimeMillis());
         if (lastAt == 0) wait = 15000;
         nextAt = System.currentTimeMillis() + wait;
         ui.postDelayed(tickR, wait);
+        setAlarm(nextAt);
         updateOngoing();
         return START_STICKY;
     }
@@ -104,6 +113,7 @@ public class FollowService extends Service {
     public void onDestroy() {
         running = false;
         ui.removeCallbacksAndMessages(null);
+        try { AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE); if (am != null) am.cancel(alarmPi()); } catch (Exception e) { }
         if (wv != null) { wv.destroy(); wv = null; }
         releaseWake();
         super.onDestroy();
@@ -176,7 +186,26 @@ public class FollowService extends Service {
         ui.removeCallbacks(tickR);
         nextAt = System.currentTimeMillis() + intervalMs();
         ui.postDelayed(tickR, intervalMs());
+        setAlarm(nextAt);
         updateOngoing();
+    }
+
+    /* Handler.postDelayed 는 휴대폰이 깊이 잠들면(Doze) 시계가 멈춰 제때 안 돎(사용자: 22:59 예정이 23:28까지 안 됨)
+       → AlarmManager 로 그 시각에 서비스를 깨움. setAndAllowWhileIdle 은 잠든 상태에서도 울림(몇 분 늦을 수 있음) */
+    PendingIntent alarmPi() {
+        Intent i = new Intent(this, FollowService.class).setAction("tick");
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        return Build.VERSION.SDK_INT >= 26 ? PendingIntent.getForegroundService(this, 7, i, fl) : PendingIntent.getService(this, 7, i, fl);
+    }
+    void setAlarm(long at) {
+        try {
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = alarmPi();
+            am.cancel(pi);
+            if (Build.VERSION.SDK_INT >= 31 && am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (Exception e) { /* 알람 실패해도 Handler 예약은 남아 있음 */ }
     }
 
     void tick() {
