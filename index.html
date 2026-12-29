@@ -522,6 +522,8 @@ main{padding-block:20px 60px}
 .tanoc button{font-size:12.5px;border:1px solid var(--gold);color:var(--gold);background:none;border-radius:6px;padding:3px 8px;min-height:32px;cursor:pointer}
 .tanoq{width:100%;box-sizing:border-box;font:14px inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px;margin:4px 0}
 .tanol{max-height:320px;overflow:auto}
+.mtier.hy{background:rgba(120,170,255,.18);color:#9cc0ff;border-radius:4px;padding:0 4px}
+li.hy{border-left:2px solid rgba(120,170,255,.6);padding-left:4px}
 .flist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .flist li{border-top:1px dashed var(--line);padding-top:6px}
 .flist .fp{font-size:13.5px;margin:2px 0}
@@ -1213,7 +1215,7 @@ function renderGuide(){
   const order=['mainHand','offHand','helmet','body','gloves','boots','amulet','leftRing','rightRing','extraRing','belt','flask1','flask2','charm1','charm2','charm3'];
   const items=[]; order.forEach(k=>{ const x=v.eq[k]; if(!x) return; if('set1' in x||'set2' in x||'set3' in x){ if(x.set1) items.push([SLOTS[k]+' (I 세트)',x.set1,k+'.set1']); if(x.set2) items.push([SLOTS[k]+' (II 세트)',x.set2,k+'.set2']); if(x.set3) items.push([SLOTS[k]+' (III 세트)',x.set3,k+'.set3']); } else items.push([SLOTS[k]||k,x,k]); });
   Object.keys(v.eq).filter(k=>/^jewel\d+$/.test(k)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).forEach((k,n)=>{ const x=v.eq[k]; if(x) items.push(['주얼 '+(n+1),x,k]); });
-  $('#gear').innerHTML=items.map(([sl,x,key])=>`<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}${!x.u&&key?` <a class="coe" href="#" data-coe="g" data-k="${esc(key)}" title="크래프트 오브 엑자일 2에서 이 아이템 열기">⚒ 크래프트</a>`:''}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>{ const im=gimpOf(stage,key).includes(mi); return `<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''} gi ${im?'imp':''}" data-gi="${esc(key)}" data-mi="${mi}" role="button" tabindex="0" title="눌러서 중요 옵션 표시">${im?'<b class="gimp">중요</b> ':''}${esc(m.replace(/^!/,''))}</li>`; }).join('')}</ul></div></div>`).join('');
+  $('#gear').innerHTML=items.map(([sl,x,key])=>{ const rq=key&&!x.u?rawEqOf(stage,key):null, ghp=rq?tHyPairs((rq.m||[]).map(tLineSV),tTagsBase(rq.b||rq.n)):{}; return `<div class="it ${x.u?'u':''}">${img(x.i,x.n)}<div><div class="sl">${esc(sl)}</div><div class="in">${esc(x.n)}${!x.u&&key?` <a class="coe" href="#" data-coe="g" data-k="${esc(key)}" title="크래프트 오브 엑자일 2에서 이 아이템 열기">⚒ 크래프트</a>`:''}</div>${eqNumHtml(x,key)}<ul>${x.m.map((m,mi)=>{ const im=gimpOf(stage,key).includes(mi); return `<li class="${m[0]==='!'?'must':(x.ak||[]).includes(mi)?'auto':''} gi ${im?'imp':''}" data-gi="${esc(key)}" data-mi="${mi}" role="button" tabindex="0" title="눌러서 중요 옵션 표시">${im?'<b class="gimp">중요</b> ':''}${esc(m.replace(/^!/,''))}${ghp[mi]?` <small class="mtier hy" title="한 옵션에 두 수치">혼합 ${esc(ghp[mi].t)}</small>`:''}</li>`; }).join('')}</ul></div></div>`; }).join('');
   $('#notes').innerHTML=notesHtml(s,v); renderRegex(); renderQuests(); try{ renderPlay(stage); }catch(e){ console.error(e); }
   // tree
   const t=v.tree||{}; const main={nodes:[],pri:[],...(t.mainTree||{})}; const asc={nodes:[],pri:[],...(t.ascendancyTree||{})};
@@ -1899,6 +1901,9 @@ function tOpts(x){
     if(!st.fixed&&seen[st.id]&&seen[st.id].v!=null){ seen[st.id].v+=st.v; return; } /* 같은 스탯 두 줄(PoB가 나눠 적은 혼합 옵션)은 게임처럼 합침 */
     const o={k:'m'+i,label:String((it.m||[])[i]||m).replace(/^!/,''),id:st.id,alt:st.alt,opt:st.opt,v:st.fixed?null:st.v,def:(st.aff||String(m)[0]==='!'||(r.ak||[]).includes(i))?1:0};
     seen[st.id]=o; L.push(o); });
+  /* 혼합 옵션(두 줄이 한 옵션)이면 그 옵션의 티어표로 막대 + 메모 */
+  if(!r.u){ const G=L.filter(o=>!o.mine&&o.id&&/^explicit\.stat_\d+$/.test(o.id)&&o.v!=null&&!o.nf), hp=tHyPairs(G.map(o=>({ids:[o.id.slice(9)],v:Math.abs(o.v)})),tTagsOf(x,{}));
+    Object.entries(hp).forEach(([i,h])=>{ const o=G[i], p=G[h.j]; o.hy=h; o.note=(o.note?o.note+' · ':'')+`혼합 옵션 ${h.t} — '${String(p.label).slice(0,24)}'와 한 옵션`; }); }
   /* 지금 낀 내 장비(poe.ninja)의 옵션도 후보로 — 기본 해제, 목표와 같은 스탯은 중복이라 막음 (방어구·장신구의 저항 줄은 아래 저항 합계로) */
   const me=myEq(x.key);
   if(me){ const mi=me.it; [...(mi.im||[]).map(m=>[m,1]),...(mi.m||[]).map(m=>[m,0])].forEach(([m,imp],j)=>{
@@ -1995,7 +2000,7 @@ const T_RESID={fire:'stat_3372524247',cold:'stat_4220027924',lightning:'stat_167
 function tTagsOf(x,o){ const T=TTIER; if(!T) return null; const it=o.mine?(myEq(x.key)||{}).it:x.r; if(!it) return null;
   const b=it.b||it.n, i=T.b[b]; if(i!=null) return T.t[i];
   const k=x.key.split('.')[0]; return {amulet:['amulet'],leftRing:['ring'],rightRing:['ring'],extraRing:['ring'],belt:['belt'],helmet:['helmet','armour'],body:['body_armour','armour'],gloves:['gloves','armour'],boots:['boots','armour']}[k]||null; }
-function tTiers(x,o){ if(!TTIER||!o.id||o.v==null||o.eq) return null; if(!o.mine&&x.r.u) return null; if(o.mine&&((myEq(x.key)||{}).it||{}).r==='Unique') return null;
+function tTiers(x,o){ if(o&&o.hy) return o.hy.rows; if(!TTIER||!o.id||o.v==null||o.eq) return null; if(!o.mine&&x.r.u) return null; if(o.mine&&((myEq(x.key)||{}).it||{}).r==='Unique') return null;
   let id=o.id; const pr=id.match(/^pseudo\.pseudo_total_(fire|cold|lightning|chaos)_resistance$/);
   if(pr) id=T_RESID[pr[1]]; else if(/^explicit\.stat_\d+$/.test(id)) id=id.slice(9); else return null;
   const L=tTierRows(id,tTagsOf(x,o)); if(!L) return null;
@@ -2008,6 +2013,32 @@ function tTierRows(id,tags){ const rows=TTIER&&TTIER.s[id]; if(!rows||!tags) ret
   const ok=rows.filter(r=>{ const sw=TTIER.w[r[3]]; const f=sw.find(([t])=>tags.includes(t)||t==='default'); return f&&f[1]>0; });
   if(!ok.length) return null; const m={}; ok.forEach(r=>{ if(!m[r[0]]||m[r[0]][1]<r[1]) m[r[0]]=r; });
   return Object.values(m).sort((a,b)=>a[0]-b[0]); }
+/* 혼합 옵션(두 스탯이 한 옵션 — 단검의 물리 피해 % 증가 + 정확도, 방어구의 방어도 % + 생명력/기절 한계치/마나 등): tiers.json h ('A|B' → [A최소,A최대,B최소,B최대,필요 레벨,w]) */
+function tHyRows(a,b,tags){ const H=TTIER&&TTIER.h; if(!H||!tags) return null; let rows=H[a+'|'+b], sw=0; if(!rows){ rows=H[b+'|'+a]; sw=1; } if(!rows) return null;
+  const ok=rows.filter(r=>{ const w=TTIER.w[r[5]]; const f=w.find(([t])=>tags.includes(t)||t==='default'); return f&&f[1]>0; }).map(r=>sw?[r[2],r[3],r[0],r[1],r[4],r[5]]:r);
+  return ok.length?ok.sort((x,y)=>x[0]-y[0]):null; }
+const tInPure=(id,v,tags)=>{ const L=tTierRows(id,tags); return !!L&&L.some(r=>v>=r[0]-0.01&&v<=r[1]+0.01); };
+/* 줄들([{ids,v}]) 중 둘이 한 혼합 옵션인지: 두 수치가 같은 혼합 티어에 들고, 적어도 하나는 단독 옵션 티어로는 설명이 안 될 때만 (겹치는 범위는 단독으로 봄) */
+function tHyPairs(S,tags){ const out={}; if(!tags) return out;
+  for(let i=0;i<S.length;i++) for(let j=i+1;j<S.length;j++){ if(out[i]||out[j]||!S[i]||!S[j]||S[i].v==null||S[j].v==null) continue;
+    for(const a of S[i].ids) for(const b of S[j].ids){ if(out[i]) break; const R=tHyRows(a,b,tags); if(!R) continue;
+      const k=R.findIndex(r=>S[i].v>=r[0]-0.01&&S[i].v<=r[1]+0.01&&S[j].v>=r[2]-0.01&&S[j].v<=r[3]+0.01); if(k<0) continue;
+      if(tInPure(a,S[i].v,tags)&&tInPure(b,S[j].v,tags)) continue;
+      const t='T'+(R.length-k); out[i]={t,j,rows:R.map(r=>[r[0],r[1],r[4],r[5]])}; out[j]={t,j:i,rows:R.map(r=>[r[2],r[3],r[4],r[5]])}; } }
+  return out; }
+/* 매물: 거래소가 옵션 묶음(extended)을 주면 그걸로 정확히(같은 g = 한 옵션), 없으면 수치로 추정(tHyPairs) */
+function tHyListing(o,mods,X){ const mt=o.mt||[], out={}, by={};
+  /* 같은 옵션 번호가 두 줄 이상에 나오면 그 옵션은 혼합 옵션 */
+  mt.forEach((m,li)=>{ if(m&&m.ms&&mods[li]!=null) m.ms.forEach(x=>{ if(x.i!=null) (by[x.i]=by[x.i]||[]).push([li,x]); }); });
+  Object.values(by).forEach(L=>{ if(L.length<2) return; const t=String(L[0][1].t||'').replace(/^[PS]/,'T');
+    L.forEach(([li],k)=>{ const p=L[(k+1)%L.length][0], merged=(mt[li].ms||[]).length>1; out[li]={t,j:p,merged}; }); });
+  if(Object.keys(out).length||mt.some(m=>m&&m.ms)) return out;
+  return tHyPairs(mods.map(tLineSV),X&&tTagsOf(X,{})); }
+/* 옵션 문장 → {ids(거래소 스탯 번호), v(수치, 범위면 평균)} — tiers.json k (한국어·영어 문장) */
+function tLineSV(text){ if(!TTIER||!TTIER.k) return null; const t=String(text).replace(/^!/,''), ids=TTIER.k[t.replace(/[+-]?\d+(?:\.\d+)?/g,'#').replace(/\+#/g,'#').replace(/\s+/g,' ').trim()];
+  const n=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number); if(!ids||!n.length) return null;
+  return {ids, v:/#~#|# to #/.test(t.replace(/\d+(?:\.\d+)?/g,'#'))&&n.length>=2?(n[0]+n[1])/2:n[0]}; }
+function tTagsBase(b){ const T=TTIER; if(!T||!b) return null; const i=T.b[b]; return i!=null?T.t[i]:null; }
 /* 매물 옵션 줄의 티어: 거래소가 준 그 티어 범위를 티어표에서 찾아 T번호(1 = 가장 높음), 못 찾으면 거래소 티어 글자 */
 function tModTier(x,m,text){ const tags=x&&tTagsOf(x,{});
   if(m&&m.s){ const L=tTierRows(m.s,tags); if(L&&m.lo!=null){ const i=L.findIndex(r=>Math.abs(r[0]-m.lo)<0.01); if(i>=0) return 'T'+(L.length-i); } }
@@ -2016,7 +2047,7 @@ function tModTier(x,m,text){ const tags=x&&tTagsOf(x,{});
     const n=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
     if(ids&&n.length){ const v=/#~#|# to #/.test(t.replace(/\d+(?:\.\d+)?/g,'#'))&&n.length>=2?(n[0]+n[1])/2:n[0];
       for(const id of ids){ const L=tTierRows(id,tags); if(!L) continue; let k=-1; L.forEach((r,i)=>{ if(v>=r[0]-0.01&&v<=r[1]+0.01) k=i; }); if(k>=0) return 'T'+(L.length-k); } } }
-  return (m&&m.t)||''; }
+  return m&&m.t?String(m.t).replace(/^[PS](\d+)$/,'T$1'):(m&&m.ms&&m.ms.length>1?m.ms.map(x=>String(x.t).replace(/^[PS]/,'T')).join('+'):''); }
 /* 고른 티어(최소 수치, TS.tier[구간|칸][조건]) — 기본은 목표 수치가 들어가는 티어 */
 function tTierIdx(x,o,L){ const s=(TS.tier||{})[tSelKey(x)], v=s&&o.k in s?+s[o.k]:null; const tv=Math.abs(o.v);
   if(v!=null){ const i=L.findIndex(r=>r[0]===v); if(i>=0) return i; }
@@ -2144,7 +2175,7 @@ function tNumCmp(o,tn){ const n=o.num; if(!n) return '';
 function tItemHtml(o,tn,key){ const d=toDiv(o.price), picked=key&&tPick()[key]&&tPick()[key].id===o.id;
   const X=key&&tItems().find(y=>y.key===key), nImp=(o.mods||[]).filter(m=>/^※/.test(m)).length;
   const imps=(o.mods||[]).filter(m=>/^※/.test(m)).map(m=>tClean(m.replace(/^※\s*/,''))), mods=(o.mods||[]).filter(m=>!/^※/.test(m)).map(tClean);
-  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${mods.map((m,i)=>{ const tt=tModTier(X,o.mt&&o.mt[i],m); return `<li>${esc(m)}${tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join('')}</ul>${o.so||(o.rune&&o.rune.length)?`<div class="tnum">홈 ${o.so||0}개${o.rune&&o.rune.length?' · 룬: '+o.rune.map(m=>esc(tClean(m))).join(' · '):''}</div>`:''}${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}${X&&o.acc?`<a class="tgo" href="${esc(tItemLink(X,o))}" target="_blank" rel="noopener">거래소에서 이 매물 ↗</a>`:''}${String(o.rarity).toLowerCase()!=='unique'?`<a class="tgo coe" href="#" data-coe="t" data-id="${esc(o.id)}">⚒ 크래프트</a>`:''}</div></div>`; }
+  return `<div class="ri ${esc(String(o.rarity).toLowerCase())}"><div class="top"><span class="nm">${esc(tClean([o.name,o.type].filter(Boolean).join(' ')))}${o.corrupted?' <small class="cor">타락</small>':''}</span><span class="pr">${o.price?esc(o.price.amount)+' '+esc(CUR_SHORT[o.price.cur]||o.price.cur)+(o.price.cur!=='divine'&&d!=null?` <small>(≈${divTxt(d)} 디바인)</small>`:''):'가격 없음'}</span></div>${tNumCmp(o,tn)}<ul>${imps.map(m=>`<li class="imp">${esc(m)} <small>기본</small></li>`).join('')}${(()=>{ const hp=tHyListing(o,mods,X); return mods.map((m,i)=>{ const h=hp[i], tt=h?'':tModTier(X,o.mt&&o.mt[i],m); return `<li class="${h?'hy':''}">${esc(m)}${h?` <small class="mtier hy" title="'${esc(tClean(mods[h.j]))}'와 한 옵션">${h.merged?'단독+혼합 '+esc((o.mt[i].ms||[]).map(x=>String(x.t).replace(/^[PS]/,'T')).join('+')):'혼합 '+esc(h.t)}</small>`:tt?` <small class="mtier">${esc(tt)}</small>`:''}</li>`; }).join(''); })()}</ul>${o.so||(o.rune&&o.rune.length)?`<div class="tnum">홈 ${o.so||0}개${o.rune&&o.rune.length?' · 룬: '+o.rune.map(m=>esc(tClean(m))).join(' · '):''}</div>`:''}${o.res&&tResSlot(key||'')?`<div class="tnum">저항 ${T_RES.filter(([e])=>o.res[e]).map(([e,ko])=>ko+' '+o.res[e]).join(' · ')||'없음'}</div>`:''}<div class="ft"><span>${esc(o.seller||'')}${o.online?' · 온라인':''}</span>${key?`<button data-pick="${esc(key)}" data-pid="${esc(o.id)}" class="${picked?'on':''}">${picked?'선택함 ✓':'이걸로 선택'}</button>`:''}${o.whisper?`<button data-wh="${esc(o.whisper)}">귓속말 복사</button>`:''}${X&&o.acc?`<a class="tgo" href="${esc(tItemLink(X,o))}" target="_blank" rel="noopener">거래소에서 이 매물 ↗</a>`:''}${String(o.rarity).toLowerCase()!=='unique'?`<a class="tgo coe" href="#" data-coe="t" data-id="${esc(o.id)}">⚒ 크래프트</a>`:''}</div></div>`; }
 /* 이 매물만 거래소에서: 같은 칸 검색 조건 + 판매자 계정 → 거래소 화면에서 '은신처 방문'으로 바로 이동(게임이 켜져 있으면) */
 function tItemLink(x,o){ const q=JSON.parse(JSON.stringify(tQuery(x,1).q)); q.query.filters.trade_filters={filters:{account:{input:o.acc}}}; return tradeLink(q,null); }
 function tTargetNum(tn){ if(!tn) return ''; if(tn.w) return `목표 물리 DPS <b>${nf(tn.pd)}</b>${tn.ed?` · 원소 DPS <b>${nf(tn.ed)}</b>`:''}${tn.src==='calc'?' <small>(계산값)</small>':''}`;

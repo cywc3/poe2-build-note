@@ -19,6 +19,7 @@ for o in ee2rows():
     if o.get('id'): g2t.setdefault(o['id'], set()).update(ex)
     ref2t[o['ref'].lower()] = ex
 W, Wi, S, H = [], {}, {}, {}
+HY = {}  # 두 스탯이 한 옵션인 '혼합 옵션'(예: 물리 피해 % + 정확도): 'A|B' → [[A최소,A최대,B최소,B최대,필요 레벨,w 번호]]
 def widx(sw):
     k = json.dumps(sw)
     if k not in Wi: Wi[k] = len(W); W.append(sw)
@@ -38,6 +39,11 @@ for k, m in M.items():
         loc, el = PAIR.match(st[0]['id']).groups()
         ref = ('adds # to # %s damage' % el) + {'local_': '', 'attack_': ' to attacks', 'spell_': ' to spells', None: ''}[loc]
         tids = ref2t.get(ref); lo, hi = (st[0]['min'] + st[1]['min']) / 2, (st[0]['max'] + st[1]['max']) / 2
+    if len(st) == 2 and not PAIR.match(st[0]['id']):
+        dv = lambda i: 100 if i.endswith('permyriad') else 10 if i.endswith('permille') else 1
+        for ta in g2t.get(st[0]['id'], ()):
+            for tb in g2t.get(st[1]['id'], ()):
+                HY.setdefault(ta + '|' + tb, []).append([st[0]['min'] / dv(st[0]['id']), st[0]['max'] / dv(st[0]['id']), st[1]['min'] / dv(st[1]['id']), st[1]['max'] / dv(st[1]['id']), m.get('required_level', 1), widx(sw)])
     if not tids:
         if len(st) >= 2:  # 섞인 옵션(예: 방어도% + 생명력): 단독 옵션이 없는 스탯용으로 따로 모아 둠
             for x in st:
@@ -71,7 +77,9 @@ for lang in ('ko', 'en'):
                     L = K.setdefault(k, [])
                     for e in ex:
                         if e not in L: L.append(e)
-json.dump({'w': W, 't': T, 'b': Bm, 's': S, 'k': K}, open('tiers.json', 'w'), separators=(',', ':'))
+for k in HY:
+    u = {json.dumps(r): r for r in HY[k]}; HY[k] = sorted(u.values(), key=lambda r: (r[5], r[0]))
+json.dump({'w': W, 't': T, 'b': Bm, 's': S, 'k': K, 'h': HY}, open('tiers.json', 'w'), separators=(',', ':'))
 miss = sorted({x['id'] for m in M.values() if m.get('domain') == 'item' and m.get('generation_type') in ('prefix', 'suffix') for x in m['stats'] if x['id'] not in g2t})
 print('티어표에 못 넣은 게임 스탯', len(miss), miss[:40])
-print('스탯', len(S), '붙는 태그', len(W), '베이스', len(Bm))
+print('혼합 옵션', len(HY)); print('스탯', len(S), '붙는 태그', len(W), '베이스', len(Bm))
