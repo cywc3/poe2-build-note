@@ -837,12 +837,6 @@ details.on>.onote{margin-top:8px}
     <p class="hint">지금 내 장비와 수치(무기 DPS · 방어도 · 회피 · 에너지 보호막)예요. 비교를 켜면 가이드 구간 장비가 옆에 나오고, 가이드 옵션을 내 장비가 채우는지 표시돼요: ✓ 충족(목표 ±15%) · ◎ 엑설런트(+15% 넘음) · △ 모자람(−15% 미만) · ✗ 없음. 빌드 가이드 장비에서 <b class="gimp">중요</b>를 찍은 칸은 그 옵션만 보고 판정해요.</p>
     <div class="gearc" id="meGear"></div>
   </section>
-  <section class="card" id="crCard" style="margin-top:20px">
-    <h2>크래프팅</h2>
-    <p class="hint">직접 만들 장비의 제작 순서예요. 단계를 끝내면 체크해 두세요(폰·PC 동기화). 가격은 정리한 날의 카카오 거래소 시세라 지금과 다를 수 있어요.</p>
-    <div class="crpick" id="crPick" role="group" aria-label="크래프팅 방안"></div>
-    <div id="crBody"></div>
-  </section>
   <p class="hint" id="meSrc" style="margin-top:16px"></p>
 </div>
 
@@ -1023,7 +1017,7 @@ details.on>.onote{margin-top:8px}
 #agList .qrow .kind{font-size:11px;color:var(--gold);margin-left:4px}
 </style>
 <div id="v-end" class="wrap">
-  <div class="eseg" role="group" aria-label="엔드게임 보기"><button data-ev="plan" aria-pressed="true">진행 순서</button><button data-ev="atlas" aria-pressed="false">아틀라스 패시브</button></div>
+  <div class="eseg" role="group" aria-label="엔드게임 보기"><button data-ev="plan" aria-pressed="true">진행 순서</button><button data-ev="atlas" aria-pressed="false">아틀라스 패시브</button><button data-ev="craft" aria-pressed="false">크래프팅</button></div>
   <div id="endPlan">
   <section class="ehead">
     <div><h1>엔드게임</h1><p>1.0 기준, 딱 떨어지는 목표만 순서대로 모았어요. 깬 것을 체크하면 저장되고, Gist를 켰으면 폰↔PC로 같이 맞춰져요.</p></div>
@@ -1031,6 +1025,14 @@ details.on>.onote{margin-top:8px}
     <div class="enext" id="endNext"></div>
   </section>
   <div class="esteps" id="endSteps"></div>
+  </div>
+  <div id="endCraft" hidden>
+  <section class="card" id="crCard">
+    <h1 style="margin:0 0 6px">크래프팅</h1>
+    <p class="hint">직접 만들 장비의 제작 순서예요. 단계를 끝내면 체크해 두세요(폰·PC 동기화). 가격은 정리한 날의 카카오 거래소 시세라 지금과 다를 수 있어요.</p>
+    <div class="crpick" id="crPick" role="group" aria-label="크래프팅 방안"></div>
+    <div id="crBody"></div>
+  </section>
   </div>
   <div id="endAtlas" hidden>
     <section class="ehead">
@@ -1290,7 +1292,7 @@ document.addEventListener('click',e=>{
 });
 $('#resetBtn').onclick=()=>{ stageKeys(stages()[stage].v).forEach(k=>delete owned[k]); renderGuide(); save(); };
 
-function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; $('#v-end').style.display=v==='end'?'block':'none'; if(v==='end'){ renderEnd(); endView(PS.endView==='atlas'?'atlas':'plan'); } if(v==='trade') tradeShown(); if(v==='me'||v==='guide') moveMap(v); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
+function show(v){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v)); $('#v-guide').style.display=v==='guide'?'':'none'; $('#v-guide-hero').style.display=v==='guide'?'':'none'; $('#v-meta').style.display=v==='meta'?'block':'none'; $('#v-trade').style.display=v==='trade'?'block':'none'; $('#v-me').style.display=v==='me'?'block':'none'; $('#v-end').style.display=v==='end'?'block':'none'; if(v==='end'){ renderEnd(); endView(['atlas','craft'].includes(PS.endView)?PS.endView:'plan'); } if(v==='trade') tradeShown(); if(v==='me'||v==='guide') moveMap(v); if(v==='me') meShown(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); }
 // 엔드게임 탭 — 1.0 진행 순서(여러 가이드를 한글판 이름으로 정리). 체크는 PS.end(캐릭터 진행이라 빌드 공통, Gist 동기화)
 // 엔드게임 진행: 딱 떨어지는 목표만 (poe2db 한국어판 퀘스트 '선도자의 유산'·'실라스의 군주' 단계 이름 기준, 등급 기준은 1.0 진행 가이드들)
 // 항목 = [id, 목표, 언제/어디(등급), 설명]
@@ -1502,7 +1504,7 @@ async function renderAtlas(){ await atlasLoad(); const P=aPS(); const GU=aGuide(
   renderAtlasHead(GU); if(!AT.vb) aFit(); renderAtlasMap(GU); renderAtlasInfo(GU); renderAtlasList(GU);
   $('#agRe').hidden=$('#agLink').hidden=!canCollect(); if(!canCollect()) $('#agLinkRow').hidden=true; }
 function aSet(id,on){ const P=aPS(); if(aRoot(id)) return; if(on) P.sel[id]=1; else delete P.sel[id]; savePS(); renderAtlas(); }
-function endView(v){ $$('.eseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ev===v)); $('#endPlan').hidden=v!=='plan'; $('#endAtlas').hidden=v!=='atlas'; PS.endView=v; lsSet('poe2.my',PS);
+function endView(v){ $$('.eseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ev===v)); $('#endPlan').hidden=v!=='plan'; $('#endAtlas').hidden=v!=='atlas'; $('#endCraft').hidden=v!=='craft'; PS.endView=v; if(v==='craft'){ try{ renderCraft(); }catch(e){ console.error('크래프팅',e); } } lsSet('poe2.my',PS);
   if(v==='atlas'){ AT.vb=null; renderAtlas().catch(e=>{ $('#aload').textContent='아틀라스를 불러오지 못했어요: '+e.message; }); } }
 $$('.eseg button').forEach(b=>b.onclick=()=>endView(b.dataset.ev));
 $('#agVars').addEventListener('click',e=>{ const b=e.target.closest('[data-av]'); if(!b) return; aPS().v=b.dataset.av; savePS(); renderAtlas(); });
@@ -2900,9 +2902,9 @@ function renderCraft(){ const box=$('#crBody'); if(!box) return; const P=crPS(),
 $('#crCard').addEventListener('click',e=>{ const k=e.target.closest('[data-crk]'); if(k){ crPS().cur=k.dataset.crk; savePS(); renderCraft(); return; }
   const b=e.target.closest('#crReset'); if(!b) return; if(!b.dataset.arm){ b.dataset.arm=1; b.textContent='한 번 더 누르면 지워요'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent='체크 초기화'; } },2500); return; }
   const P=crPS(); Object.keys(P.done).forEach(i=>{ if(i.startsWith(P.cur+'.')) delete P.done[i]; }); savePS(); renderCraft(); });
+try{ if(PS.endView==='craft') renderCraft(); }catch(e){}
 $('#crCard').addEventListener('change',e=>{ const c=e.target.closest('[data-crs]'); if(!c) return; const P=crPS(); if(c.checked) P.done[c.dataset.crs]=1; else delete P.done[c.dataset.crs]; savePS(); renderCraft(); });
 function renderMe(){
-  try{ renderCraft(); }catch(e){ console.error('크래프팅',e); }
   if(!D) return;
   const app=canCollect();
   $('#meRef').hidden=false; $('#meRef').textContent=app?'↻ 닌자 새로고침':'↻ 폰에서 받은 캐릭터 가져오기 (Gist)';
