@@ -80,11 +80,13 @@ function nums(it) {
 const mtOf = it => {
   const ex = it.extended || {}, H = (ex.hashes || {}).explicit || [], MD = (ex.mods || {}).explicit || [];
   return (it.explicitMods || []).map((em, i) => {
-    const h = H[i], idx = (h && h[1]) || [];
+    // hashes 순서가 explicitMods 순서와 다를 수 있음(사용자: 치명타+물리 피해 혼합으로 잘못 나옴) → 스탯 번호로 짝을 찾음
+    const hk = em && typeof em === 'object' && em.hash ? String(em.hash).replace(/^stat\./, '') : null;
+    const h = (hk && H.find(x => x[0] === hk)) || (hk ? null : H[i]), idx = (h && h[1]) || [];
     // 카카오 거래소: 줄마다 그 줄을 만든 옵션(이름·티어 'P7'·범위)이 들어 있고, hashes 의 옵션 번호가 같으면 한 옵션(혼합 옵션: 물리 피해 % + 정확도 등)
     if (em && typeof em === 'object' && Array.isArray(em.mods)) {
       const mav = (m, key) => { const g = m.magnitudes || []; return g.length ? g.reduce((a, x) => a + (+x[key] || 0), 0) / g.length : null; };
-      const ms = em.mods.map((m, k) => ({ i: idx[k] != null ? idx[k] : null, t: m.tier || '', n: m.name || '', lo: mav(m, 'min'), hi: mav(m, 'max') })), one = em.mods.length === 1 ? em.mods[0] : null;
+      const ms = em.mods.map((m, k) => ({ i: m.name ? m.name + '|' + (m.tier || '') : idx[k] != null ? idx[k] : null /* 한 아이템에 같은 옵션(이름·티어)은 하나뿐 → 이름+티어가 같으면 한 옵션 */, t: m.tier || '', n: m.name || '', lo: mav(m, 'min'), hi: mav(m, 'max') })), one = em.mods.length === 1 ? em.mods[0] : null;
       const mg = (one && one.magnitudes) || [], av = k => mg.length ? mg.reduce((a, m) => a + (+m[k] || 0), 0) / mg.length : null;
       return { t: one ? one.tier || '' : '', s: String(em.hash || (h && h[0]) || '').replace(/^(stat\.)?explicit\./, ''), lo: av('min'), hi: av('max'), ms };
     }
