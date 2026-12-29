@@ -225,6 +225,8 @@ public class FollowService extends Service {
             long rateAt = prefs(this).getLong("rateAt", 0);
             JSONObject args = new JSONObject().put("league", cfg.optString("league", "")).put("jobs", jobs).put("rules", new JSONArray())
                     .put("per", 3).put("budget", 0).put("rate", System.currentTimeMillis() - rateAt > 30 * 60000L);
+            // 공개 창고 화폐도 같이 셈(웹에서 한 번 불러온 적이 있으면 acct 가 옴)
+            if (cfg.optString("acct", "").length() > 0) args.put("wallet", new JSONObject().put("account", cfg.optString("acct")));
             final String script = "const ARGS=" + args + ";\n" + src;
             st = loadState(this);
             job = "bg" + System.currentTimeMillis();
@@ -289,6 +291,17 @@ public class FollowService extends Service {
             if (p.has("rate")) ed.putLong("rate", Double.doubleToLongBits(p.getDouble("rate"))).putLong("rateAt", System.currentTimeMillis());
             if (p.has("crate")) ed.putLong("crate", Double.doubleToLongBits(p.getDouble("crate")));
             ed.apply();
+            if (p.has("wallet")) {
+                JSONObject w = p.getJSONObject("wallet");
+                double rate = Double.longBitsToDouble(prefs(this).getLong("rate", Double.doubleToLongBits(cfg.optDouble("rate", 0))));
+                double crate = Double.longBitsToDouble(prefs(this).getLong("crate", Double.doubleToLongBits(cfg.optDouble("crate", 0))));
+                double d = w.optDouble("divine", 0) + (rate > 0 ? w.optDouble("exalted", 0) / rate : 0) + (crate > 0 ? w.optDouble("chaos", 0) / crate : 0);
+                d = Math.round(d * 10) / 10.0;
+                prefs(this).edit().putString("wallet", w.toString()).apply();
+                cfg.put("myDiv", d);
+                prefs(this).edit().putString("cfg", cfg.toString()).apply();
+                return;
+            }
             if (!p.has("key")) return;
             String key = p.getString("key");
             JSONObject f = null; JSONArray items = cfg.optJSONArray("items");

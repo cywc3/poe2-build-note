@@ -2316,12 +2316,14 @@ function fToggle(x){ const q=JSON.parse(JSON.stringify(tQuery(x,1).q)), f=fOf(x)
 /* 공개 창고에서 디브 불러오기: 거래소에 올라온 내 계정 매물 중 화폐 묶음 개수 (창고 API가 없어서 — 공개 탭에 둔 것만) */
 const tAcct=()=>TS.acct||(ME.acc?String(ME.acc).replace(/-(\d+)$/,'#$1'):'');
 let wBusy=false;
+/* 시세 추적 확인 때 공개 창고 화폐도 같이 다시 셈 — 한 번이라도 '공개 창고에서 불러오기'를 했으면(TS.wallet) 자동 */
+const wAuto=()=>!!(TS.wallet&&tAcct());
+function wApply(W,quiet){ TS.wallet=W; const d=(W.divine||0)+(TS.rate?(W.exalted||0)/TS.rate:0)+(TS.crate?(W.chaos||0)/TS.crate:0); TS.myDiv=Math.round(d*10)/10; tSave(); if(!quiet) tPushRes(); return d; }
 async function wLoad(){ if(wBusy||!canCollect()) return; const acc=tAcct(); if(!acc){ tMsg('거래소 계정 이름(예: 이름#1234)을 먼저 넣어 주세요'); return; }
   wBusy=true; renderFollow();
   try{ let W=null; await scrape(TRADE_API,'collect/trade.js',{league:TS.league,jobs:[],rules:[],per:1,rate:!tRateFresh()&&!tRateBusy,budget:0,wallet:{account:acc}},180000,p=>{ tRateProg(p); if(p.wallet) W=p.wallet; });
     if(!W) throw new Error('결과 없음');
-    TS.wallet=W; const d=(W.divine||0)+(TS.rate?(W.exalted||0)/TS.rate:0)+(TS.crate?(W.chaos||0)/TS.crate:0);
-    TS.myDiv=Math.round(d*10)/10; tSave(); tPushRes();
+    wApply(W);
     tMsg(W.divine||W.exalted||W.chaos?`공개 창고: 신성한 오브 ${W.divine} · 엑잘티드 ${W.exalted} · 카오스 ${W.chaos} → 보유 ${divTxt(TS.myDiv)}디브로 맞췄어요`:'공개 창고에서 화폐를 못 찾았어요. 화폐 탭을 공개(가격 붙여 두기)로 했는지 확인해 주세요 — 거래소 반영까지 몇 분 걸릴 수 있어요');
   }catch(e){ tMsg('창고 화폐를 못 불러왔어요: '+e.message); }
   finally{ wBusy=false; renderFollow(); } }
@@ -2332,7 +2334,7 @@ async function fCheck(ids){ if(fBusy||!canCollect()) return; const L=TS.follow.f
   if(tBusy){ fSt='거래소 검색이 끝난 뒤에 확인해요'; renderFollow(); return; }
   fBusy=true; if(!ids) TS.fAt=Date.now(); let n=0; fSt=`확인 중… (0/${L.length})`; renderFollow(); const notes=[];
   try{
-    await scrape(TRADE_API,'collect/trade.js',{league:TS.league,jobs:L.map(f=>({key:f.id,steps:[f.q]})),rules:[],per:3,rate:!tRateFresh()&&!tRateBusy,budget:0},600000,p=>{ tRateProg(p);
+    await scrape(TRADE_API,'collect/trade.js',{league:TS.league,jobs:L.map(f=>({key:f.id,steps:[f.q]})),rules:[],per:3,rate:!tRateFresh()&&!tRateBusy,budget:0,wallet:wAuto()?{account:tAcct()}:null},600000,p=>{ tRateProg(p); if(p.wallet) wApply(p.wallet,true);
       if(p.wait){ fSt=`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${L.length})`; renderFollow(); }
       if(!p.key) return; n++; const f=TS.follow.find(z=>z.id===p.key); if(!f) return;
       const its=(p.items||[]).map(o=>({o,d:toDiv(o.price)})).filter(z=>z.d!=null).sort((a,b)=>a.d-b.d), top=its[0];
@@ -2351,9 +2353,10 @@ async function fCheck(ids){ if(fBusy||!canCollect()) return; const L=TS.follow.f
 /* 백그라운드(앱을 꺼도): 앱의 FollowService 가 같은 trade.js 로 확인. 설정은 followSet 으로 넘기고, 결과는 followGet 으로 받아 합침 */
 const fBgCan=()=>!!(APP&&APP.followBg);
 const fBgOn=()=>{ try{ return fBgCan()&&APP.followBgOn(); }catch(_){ return false; } };
-function fBgPush(){ if(!(APP&&APP.followSet)) return; try{ APP.followSet(JSON.stringify({league:TS.league||'',url:TRADE_API,int:+TS.fInt||60,rate:TS.rate||0,crate:TS.crate||0,myDiv:TS.myDiv!=null?TS.myDiv:-1,items:TS.follow.map(f=>({id:f.id,name:f.name,q:f.q,min:f.min,prev:f.prev,at:f.at||0,best:f.best,hist:f.hist||[],target:f.target}))})); }catch(_){ } }
+function fBgPush(){ if(!(APP&&APP.followSet)) return; try{ APP.followSet(JSON.stringify({league:TS.league||'',url:TRADE_API,int:+TS.fInt||60,rate:TS.rate||0,crate:TS.crate||0,myDiv:TS.myDiv!=null?TS.myDiv:-1,acct:wAuto()?tAcct():'',items:TS.follow.map(f=>({id:f.id,name:f.name,q:f.q,min:f.min,prev:f.prev,at:f.at||0,best:f.best,hist:f.hist||[],target:f.target}))})); }catch(_){ } }
 window.poe2FollowBg=function(){ if(!(APP&&APP.followGet)) return; let r; try{ r=JSON.parse(APP.followGet()); }catch(_){ return; } const S=r.state||{}; let ch=0;
   TS.follow.forEach(f=>{ const s=S[f.id]; if(!s||!(s.at>(f.at||0))) return; ch=1; f.at=s.at; f.cnt=s.cnt; f.err=s.err||null; if(!s.err){ f.prev=s.prev!=null&&s.prev>=0?s.prev:f.min; f.min=s.min!=null&&s.min>=0?s.min:null; f.raw=(s.raw||'').replace(/[a-z]+$/,c=>(typeof CUR_SHORT!=='undefined'&&CUR_SHORT[c])||c); f.seller=s.seller||''; } if(s.best!=null&&s.best>=0) f.best=s.best; if(Array.isArray(s.hist)) f.hist=s.hist; });
+  if(r.wallet&&r.wallet.at>((TS.wallet&&TS.wallet.at)||0)){ wApply(r.wallet,true); ch=1; }
   if(r.lastAt>(TS.fAt||0)){ TS.fAt=r.lastAt; ch=1; } window.__fBgErr=r.lastErr||''; if(ch){ tSave(); tPushRes(); } renderFollow(); };
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&fBgCan()) window.poe2FollowBg(); });
 setTimeout(()=>{ if(fBgCan()) window.poe2FollowBg(); },3000);

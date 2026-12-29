@@ -569,7 +569,8 @@ public class MainActivity extends Activity {
             try {
                 android.content.SharedPreferences p = FollowService.prefs(MainActivity.this);
                 return new org.json.JSONObject().put("state", FollowService.loadState(MainActivity.this)).put("lastAt", p.getLong("lastAt", 0))
-                        .put("lastErr", p.getString("lastErr", "")).put("running", FollowService.running).toString();
+                        .put("lastErr", p.getString("lastErr", "")).put("running", FollowService.running)
+                        .put("wallet", new org.json.JSONObject(p.getString("wallet", "{}"))).toString();
             } catch (Exception e) { return "{}"; }
         }
 
