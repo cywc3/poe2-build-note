@@ -137,7 +137,7 @@ if (ARGS.rate) {
 if (ARGS.wallet && ARGS.wallet.account) {
   const T = { divine: '신성한 오브', exalted: '엑잘티드 오브', chaos: '카오스 오브' }, W = { at: Date.now(), tabs: {} };
   for (const [k, type] of Object.entries(T)) {
-    const res = await api('/search/poe2/' + encodeURIComponent(league), { query: { status: { option: 'any' }, type, filters: { trade_filters: { filters: { account: { input: ARGS.wallet.account } } } } }, sort: { price: 'asc' } });
+    const res = await api('/search/poe2/' + encodeURIComponent(league), { query: { status: { option: 'any' }, type, filters: { trade_filters: { filters: { account: { input: ARGS.wallet.account }, sale_type: { option: 'any' } } } } }, sort: { price: 'asc' } }); // sale_type any = 가격 안 붙인 공개 탭도 (기본값은 가격 붙인 것만)
     let n = 0; const ids = (res.result || []).slice(0, 200);
     for (let c = 0; c < ids.length; c += 10) {
       const f = await api('/fetch/' + ids.slice(c, c + 10).join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
