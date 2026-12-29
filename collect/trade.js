@@ -83,7 +83,8 @@ const mtOf = it => {
     const h = H[i], idx = (h && h[1]) || [];
     // 카카오 거래소: 줄마다 그 줄을 만든 옵션(이름·티어 'P7'·범위)이 들어 있고, hashes 의 옵션 번호가 같으면 한 옵션(혼합 옵션: 물리 피해 % + 정확도 등)
     if (em && typeof em === 'object' && Array.isArray(em.mods)) {
-      const ms = em.mods.map((m, k) => ({ i: idx[k] != null ? idx[k] : null, t: m.tier || '', n: m.name || '' })), one = em.mods.length === 1 ? em.mods[0] : null;
+      const mav = (m, key) => { const g = m.magnitudes || []; return g.length ? g.reduce((a, x) => a + (+x[key] || 0), 0) / g.length : null; };
+      const ms = em.mods.map((m, k) => ({ i: idx[k] != null ? idx[k] : null, t: m.tier || '', n: m.name || '', lo: mav(m, 'min'), hi: mav(m, 'max') })), one = em.mods.length === 1 ? em.mods[0] : null;
       const mg = (one && one.magnitudes) || [], av = k => mg.length ? mg.reduce((a, m) => a + (+m[k] || 0), 0) / mg.length : null;
       return { t: one ? one.tier || '' : '', s: String(em.hash || (h && h[0]) || '').replace(/^(stat\.)?explicit\./, ''), lo: av('min'), hi: av('max'), ms };
     }
