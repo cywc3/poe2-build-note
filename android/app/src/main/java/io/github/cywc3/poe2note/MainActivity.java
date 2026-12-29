@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     static final String RELEASES = "https://github.com/cywc3/poe2-build-note/releases/download/";
 
     WebView web, bot, login;
+    static volatile MainActivity inst;
     LinearLayout loginBox;
     SwipeRefreshLayout swipe;
     // 웹이 알려 줌: 창이 열려 있거나 안쪽 목록이 스크롤 중이면 당겨서 새로고침 끔
@@ -75,6 +76,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        inst = this;
+        if (FollowService.prefs(this).getBoolean("bg", false)) try { FollowService.start(this); } catch (Exception ignored) { }
         web = new WebView(this);
         swipe = new SwipeRefreshLayout(this);
         swipe.addView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -108,6 +111,12 @@ public class MainActivity extends Activity {
     }
 
     /** 다른 앱(짬 나면)에서 poe2note://open?v=guide|me|meta|trade 로 열면 그 탭으로 */
+    @Override
+    protected void onDestroy() {
+        if (inst == this) inst = null;
+        super.onDestroy();
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -533,6 +542,55 @@ public class MainActivity extends Activity {
                     .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(pi);
                 nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
             } catch (Exception ignored) { }
+        }
+
+        /** 시세 추적 설정(목록·주기·시세)을 백그라운드 서비스용으로 저장 */
+        @JavascriptInterface
+        public void followSet(String json) {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(json);
+                FollowService.prefs(MainActivity.this).edit().putString("cfg", json).putInt("int", o.optInt("int", 60)).apply();
+            } catch (Exception ignored) { }
+        }
+
+        /** 백그라운드 확인 켜기/끄기 (켜면 '시세 추적 중' 알림이 계속 떠 있음) */
+        @JavascriptInterface
+        public void followBg(boolean on) {
+            FollowService.prefs(MainActivity.this).edit().putBoolean("bg", on).apply();
+            runOnUiThread(() -> { if (on) FollowService.start(MainActivity.this); else FollowService.stop(MainActivity.this); });
+        }
+
+        @JavascriptInterface
+        public boolean followBgOn() { return FollowService.prefs(MainActivity.this).getBoolean("bg", false); }
+
+        /** 서비스가 찾은 결과 {state:{id:{min,prev,best,hist,at,cnt,raw,err}}, lastAt, lastErr} */
+        @JavascriptInterface
+        public String followGet() {
+            try {
+                android.content.SharedPreferences p = FollowService.prefs(MainActivity.this);
+                return new org.json.JSONObject().put("state", FollowService.loadState(MainActivity.this)).put("lastAt", p.getLong("lastAt", 0))
+                        .put("lastErr", p.getString("lastErr", "")).put("running", FollowService.running).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        /** 배터리 최적화에서 빠졌는지 (빠져야 화면이 꺼져도 잘 돔) */
+        @JavascriptInterface
+        public boolean batteryFree() {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        }
+
+        /** 배터리 최적화 제외 요청 창 */
+        @JavascriptInterface
+        public void askBattery() {
+            runOnUiThread(() -> {
+                try {
+                    Intent it = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+                    startActivity(it);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) { }
+                }
+            });
         }
 
         @JavascriptInterface
