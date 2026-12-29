@@ -1814,6 +1814,8 @@ const tro=new ResizeObserver(()=>treeDraw()); tro.observe(tc);
 
 /* ---------- 거래소 (카카오 한국 서버). 검색은 폰 앱의 숨은 브라우저가 사용자의 로그인 상태로 함 ---------- */
 const TRADE='https://poe.kakaogames.com/trade2';
+/* 숨은 브라우저가 여는 주소: /trade2 는 로그인 화면(+사람 확인)으로 보내지만 API는 로그인 없이 됨 → 가벼운 API 주소(JSON)에서 바로 실행 */
+const TRADE_API='https://poe.kakaogames.com/api/trade2/data/leagues';
 const CURS={exalted:'엑잘티드 오브',divine:'디바인 오브',chaos:'카오스 오브'};
 const CUR_SHORT={exalted:'엑잘',divine:'디바인',chaos:'카오스',regal:'리갈',alch:'연금술',annul:'소멸',vaal:'바알',mirror:'거울',aug:'확대',transmute:'변화'};
 const TS=(()=>{ try{ return JSON.parse(localStorage.getItem('poe2app.trade')||'null')||{}; }catch(_){ return {}; } })();
@@ -2285,7 +2287,7 @@ async function tradeSearch(keys){
   tMsg(`카카오 거래소에서 검색 중… (0/${jobs.length})`);
   const rules=bud?[{cur:'divine',max:TS.budget},...(TS.rate>0?[{cur:'exalted',max:Math.floor(TS.budget*TS.rate)}]:[]),...(TS.crate>0?[{cur:'chaos',max:Math.floor(TS.budget*TS.crate)}]:[])]:[];
   try{
-    const r=await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:!tRateFresh()&&!tRateBusy,budget:bud?TS.budget:0},600000,p=>{
+    const r=await scrape(TRADE_API,'collect/trade.js',{league:TS.league,jobs,rules,per:TS.per,rate:!tRateFresh()&&!tRateBusy,budget:bud?TS.budget:0},600000,p=>{
       tRateProg(p);
       if(p.wait) tMsg(`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${jobs.length})`);
       if(p.step!=null&&p.try) tMsg(`검색 중… (${n}/${jobs.length}) · 수치 낮춰 다시 찾는 중`);
@@ -2295,7 +2297,7 @@ async function tradeSearch(keys){
     tPushRes();
     tMsg(`검색 완료 · ${n}칸`+(bud?` · 칸마다 ${TS.budget} 디바인 이하`:'')+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:'')+(window.__crErr&&!TS.crate?` · 카오스 시세 못 받음(${window.__crErr}) — 직접 넣어 주세요`:''));
   }catch(e){
-    if(/LOGIN/.test(e.message)) tMsg('카카오 거래소 로그인(또는 사람 확인)이 필요해요. "카카오 거래소 로그인"을 눌러 직접 로그인한 뒤 다시 검색해 주세요.',true);
+    if(/LOGIN/.test(e.message)) tMsg('카카오 거래소가 요청을 막았어요(사람 확인 등). "카카오 거래소 로그인"을 눌러 창에서 확인을 마친 뒤 다시 검색해 주세요.',true);
     else tMsg('검색하지 못했어요: '+e.message,true);
   }finally{ tBusy=false; $('#tSearch').disabled=false; tPend.clear(); renderTradeCards(); }
 }
@@ -2316,7 +2318,7 @@ async function fCheck(ids){ if(fBusy||!canCollect()) return; const L=TS.follow.f
   if(tBusy){ fSt='거래소 검색이 끝난 뒤에 확인해요'; renderFollow(); return; }
   fBusy=true; if(!ids) TS.fAt=Date.now(); let n=0; fSt=`확인 중… (0/${L.length})`; renderFollow(); const notes=[];
   try{
-    await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs:L.map(f=>({key:f.id,steps:[f.q]})),rules:[],per:3,rate:!tRateFresh()&&!tRateBusy,budget:0},600000,p=>{ tRateProg(p);
+    await scrape(TRADE_API,'collect/trade.js',{league:TS.league,jobs:L.map(f=>({key:f.id,steps:[f.q]})),rules:[],per:3,rate:!tRateFresh()&&!tRateBusy,budget:0},600000,p=>{ tRateProg(p);
       if(p.wait){ fSt=`거래소 요청 한도 때문에 ${p.wait}초 기다리는 중… (${n}/${L.length})`; renderFollow(); }
       if(!p.key) return; n++; const f=TS.follow.find(z=>z.id===p.key); if(!f) return;
       const its=(p.items||[]).map(o=>({o,d:toDiv(o.price)})).filter(z=>z.d!=null).sort((a,b)=>a.d-b.d), top=its[0];
@@ -2330,12 +2332,12 @@ async function fCheck(ids){ if(fBusy||!canCollect()) return; const L=TS.follow.f
       fSt=`확인 중… (${n}/${L.length})`; tSave(); renderFollow(); });
     fSt=`확인 완료 ✓ · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
     if(notes.length) fNotify(notes.length>1?`목표 장비 ${notes.length}개가 싸졌어요`:'목표 장비가 싸졌어요',notes.join('\n'));
-  }catch(e){ fSt=/LOGIN/.test(e.message)?'카카오 거래소 로그인(사람 확인)이 필요해요 — "카카오 거래소 로그인"을 눌러 주세요':'확인 못 함: '+e.message; }
+  }catch(e){ fSt=/LOGIN/.test(e.message)?'카카오 거래소가 요청을 막았어요(사람 확인 등) — "카카오 거래소 로그인"을 눌러 확인해 주세요':'확인 못 함: '+e.message; }
   finally{ fBusy=false; tSave(); tPushRes(); renderFollow(); } }
 /* 백그라운드(앱을 꺼도): 앱의 FollowService 가 같은 trade.js 로 확인. 설정은 followSet 으로 넘기고, 결과는 followGet 으로 받아 합침 */
 const fBgCan=()=>!!(APP&&APP.followBg);
 const fBgOn=()=>{ try{ return fBgCan()&&APP.followBgOn(); }catch(_){ return false; } };
-function fBgPush(){ if(!(APP&&APP.followSet)) return; try{ APP.followSet(JSON.stringify({league:TS.league||'',url:TRADE,int:+TS.fInt||60,rate:TS.rate||0,crate:TS.crate||0,items:TS.follow.map(f=>({id:f.id,name:f.name,q:f.q,min:f.min,at:f.at||0,best:f.best,hist:f.hist||[],target:f.target}))})); }catch(_){ } }
+function fBgPush(){ if(!(APP&&APP.followSet)) return; try{ APP.followSet(JSON.stringify({league:TS.league||'',url:TRADE_API,int:+TS.fInt||60,rate:TS.rate||0,crate:TS.crate||0,items:TS.follow.map(f=>({id:f.id,name:f.name,q:f.q,min:f.min,at:f.at||0,best:f.best,hist:f.hist||[],target:f.target}))})); }catch(_){ } }
 window.poe2FollowBg=function(){ if(!(APP&&APP.followGet)) return; let r; try{ r=JSON.parse(APP.followGet()); }catch(_){ return; } const S=r.state||{}; let ch=0;
   TS.follow.forEach(f=>{ const s=S[f.id]; if(!s||!(s.at>(f.at||0))) return; ch=1; f.at=s.at; f.cnt=s.cnt; f.err=s.err||null; if(!s.err){ f.prev=s.prev!=null&&s.prev>=0?s.prev:f.min; f.min=s.min!=null&&s.min>=0?s.min:null; f.raw=(s.raw||'').replace(/[a-z]+$/,c=>(typeof CUR_SHORT!=='undefined'&&CUR_SHORT[c])||c); f.seller=s.seller||''; } if(s.best!=null&&s.best>=0) f.best=s.best; if(Array.isArray(s.hist)) f.hist=s.hist; });
   if(r.lastAt>(TS.fAt||0)){ TS.fAt=r.lastAt; ch=1; } window.__fBgErr=r.lastErr||''; if(ch){ tSave(); tPushRes(); } renderFollow(); };
@@ -2348,7 +2350,7 @@ function renderFollow(){ const box=$('#tFollow'); if(!box) return; fBgPush(); co
   const drop=F.filter(f=>f.min!=null&&f.prev!=null&&f.min<f.prev).length;
   box.innerHTML=`<details class="tfol" ${O?'open':''}><summary><h3 style="display:inline;margin:0;font-size:15px">시세 추적 · ${F.length}개</h3>${drop?` <b class="fdn">▼ ${drop}개 싸짐</b>`:''} <span class="small">${esc(fSt|| (TS.fAt?'마지막 확인 '+ago(TS.fAt):''))}</span></summary>
     <div class="trow" style="margin:6px 0">${app?`<label class="small">확인 주기 <select id="fInt">${[[0,'끔'],[30,'30분'],[60,'1시간'],[120,'2시간'],[360,'6시간']].map(([v,t])=>`<option value="${v}" ${+TS.fInt===v?'selected':''}>${t}</option>`).join('')}</select></label><button class="tbtn out" id="fNow" ${fBusy||tBusy?'disabled':''}>지금 확인</button>${fBgCan()?`<label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="fBg" ${fBgOn()?'checked':''}> 앱을 꺼도 확인</label>`:''}`:'<span class="small">확인은 폰 앱에서 해요 (여기서는 결과만 받아 봐요)</span>'}</div>
-    ${fBgOn()?`<p class="hint" style="margin:0 0 6px">앱을 꺼도 휴대폰이 주기마다 확인해요 (상단에 '시세 추적 중' 알림이 계속 떠 있어요)${window.__fBgErr==='LOGIN'?' · <b>카카오 거래소 로그인이 풀려서 확인을 못 하고 있어요</b>':''}${APP.batteryFree&&!APP.batteryFree()?' · <b>배터리 최적화 때문에 화면이 꺼지면 멈출 수 있어요</b> <button class="tbtn out" id="fBat">배터리 제한 풀기</button>':''}</p>`:''}<p class="hint" style="margin:0 0 6px">${fBgOn()?'':'앱이 켜져 있는 동안(뒤로 가 있어도) 주기마다 다시 찾아요. '}지난번보다 싸지거나 알림 가격 이하가 되면 휴대폰 알림을 띄워요.</p>
+    ${fBgOn()?`<p class="hint" style="margin:0 0 6px">앱을 꺼도 휴대폰이 주기마다 확인해요 (상단에 '시세 추적 중' 알림이 계속 떠 있어요)${window.__fBgErr==='LOGIN'?' · <b>카카오 거래소가 요청을 막아서(사람 확인 등) 확인을 못 하고 있어요</b>':''}${APP.batteryFree&&!APP.batteryFree()?' · <b>배터리 최적화 때문에 화면이 꺼지면 멈출 수 있어요</b> <button class="tbtn out" id="fBat">배터리 제한 풀기</button>':''}</p>`:''}<p class="hint" style="margin:0 0 6px">${fBgOn()?'':'앱이 켜져 있는 동안(뒤로 가 있어도) 주기마다 다시 찾아요. '}지난번보다 싸지거나 알림 가격 이하가 되면 휴대폰 알림을 띄워요.</p>
     <ul class="flist">${F.map(f=>{ const ch=f.min!=null&&f.prev!=null?f.min-f.prev:null, h=(f.hist||[]).slice(-6).map(z=>divTxt(z[1])).join(' → ');
       return `<li><div class="fh"><b>${esc(f.name)}</b> <small>${esc(f.slot)} · ${esc(f.build)}</small></div>
         <div class="fp">${f.min!=null?`최저 <b>${divS(f.min)}</b>${f.raw&&!/디바인|divine/.test(f.raw)?` <small>(${esc(f.raw)})</small>`:''}`:f.at?(f.err?'오류: '+esc(f.err):'매물 없음'):'아직 확인 안 함'}${ch!=null&&Math.abs(ch)>=0.01?` <b class="${ch<0?'fdn':'fup'}">${ch<0?'▼':'▲'} ${divTxt(Math.abs(ch))}</b>`:''}${f.best!=null?` <small>· 지금까지 최저 ${divS(f.best)}</small>`:''}${f.at?` <small>· ${esc(ago(f.at))}${f.cnt?` · 매물 ${f.cnt}개`:''}</small>`:''}</div>
@@ -2373,7 +2375,7 @@ function tRateProg(p){
 let tRateBusy=false;
 async function tRateLoad(){
   if(!canCollect()||tBusy||tRateBusy||tRateFresh()) return; tRateBusy=true;
-  try{ await scrape(TRADE,'collect/trade.js',{league:TS.league,jobs:[],rules:[],per:1,rate:true,budget:0},60000,tRateProg); if(!tBusy) tMsg('시세 받음'+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:'')+' (30분 동안 그대로 써요)'); }
+  try{ await scrape(TRADE_API,'collect/trade.js',{league:TS.league,jobs:[],rules:[],per:1,rate:true,budget:0},60000,tRateProg); if(!tBusy) tMsg('시세 받음'+(TS.rate?` · 디바인 1 = 엑잘 ${TS.rate}`:'')+(TS.crate?` · 카오스 ${TS.crate}`:'')+' (30분 동안 그대로 써요)'); }
   catch(e){ /* 로그인 전이면 조용히 넘어감 — 검색할 때 다시 받음 */ }
   finally{ tRateBusy=false; }
 }

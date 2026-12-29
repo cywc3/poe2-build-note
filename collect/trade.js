@@ -3,10 +3,11 @@
 // ARGS = { league?: 리그 이름, jobs: [{ key, steps: [검색 조건…] }], rules: [{ cur, max }](비면 가격 조건 없음), per: 칸마다 보여줄 개수, rate?: 디바인 시세도 받기 }
 // steps: 앞에서부터 검색해 매물이 나오는 첫 단계에서 멈춤 (디브 제한: 수치를 낮춰 가며). 결과에 step = 찾은 단계 번호.
 // 칸 하나가 끝날 때마다 PoeBot.progress(__JOB, JSON) 으로 바로 보내고, 끝나면 { league } 를 돌려줌.
-// 로그인이 풀렸거나 사람 확인이 필요하면 'LOGIN' 오류.
+// 거래소 API가 막으면(401/403 — 사람 확인 등) 'LOGIN' 오류. 로그인은 없어도 됨.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const send = o => { try { PoeBot.progress(__JOB, JSON.stringify(o)); } catch (e) { } };
-if (/^\/login/.test(location.pathname) || !/kakaogames\.com$/.test(location.hostname) || /잠시만|just a moment/i.test(document.title)) throw new Error('LOGIN');
+// 로그인 안 해도 거래소 API(검색·매물·화폐 거래)는 됨(2026-12-29 확인) → 페이지가 로그인·사람 확인 화면이어도 API를 그대로 시도하고, API가 401/403을 줄 때만 'LOGIN'
+if (!/kakaogames\.com$/.test(location.hostname)) throw new Error('LOGIN');
 
 // 거래소가 알려주는 요청 한도(X-Rate-Limit-*)를 보고 한도에 가까우면 기다림
 async function pace(r) {

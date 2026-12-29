@@ -215,7 +215,7 @@ public class FollowService extends Service {
             });
             timeoutR = () -> end("시간 초과");
             ui.postDelayed(timeoutR, 5 * 60000L);
-            wv.loadUrl(cfg.optString("url", "https://poe.kakaogames.com/trade2"));
+            wv.loadUrl(cfg.optString("url", "https://poe.kakaogames.com/api/trade2/data/leagues"));
         } catch (Exception e) { end("오류: " + e.getMessage()); }
     }
 
@@ -308,8 +308,8 @@ public class FollowService extends Service {
         SharedPreferences sp = prefs(this);
         SharedPreferences.Editor ed = sp.edit().putLong("lastAt", lastAt);
         if ("LOGIN".equals(err)) {
-            lastMsg = "로그인 필요";
-            if (!sp.getBoolean("loginWarned", false)) { push("시세 추적: 카카오 거래소 로그인이 필요해요", "앱을 열고 '카카오 거래소 로그인'을 눌러 주세요. 그동안은 확인을 못 해요."); ed.putBoolean("loginWarned", true); }
+            lastMsg = "거래소가 막음";
+            if (!sp.getBoolean("loginWarned", false)) { push("시세 추적: 카카오 거래소가 요청을 막았어요", "사람 확인이 필요할 수 있어요. 앱을 열고 '카카오 거래소 로그인' 창에서 확인을 마쳐 주세요."); ed.putBoolean("loginWarned", true); }
         } else if (err != null) {
             lastMsg = "확인 못 함";
         } else {
