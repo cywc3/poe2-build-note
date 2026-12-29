@@ -132,6 +132,22 @@ if (ARGS.rate) {
   } else send({ crateErr: cerr || '매물 없음' });
 }
 
+// 공개 창고의 화폐 개수 (사용자 요청): 창고 탭을 공개(가격 붙여 판매 목록)로 두면 거래소에 '내 계정 매물'로 올라옴
+// → 내 계정(trade_filters.account) + 신성한·엑잘티드·카오스 오브로 찾아 묶음 개수(stackSize)를 더함. 로그인 필요 없음.
+if (ARGS.wallet && ARGS.wallet.account) {
+  const T = { divine: '신성한 오브', exalted: '엑잘티드 오브', chaos: '카오스 오브' }, W = { at: Date.now(), tabs: {} };
+  for (const [k, type] of Object.entries(T)) {
+    const res = await api('/search/poe2/' + encodeURIComponent(league), { query: { status: { option: 'any' }, type, filters: { trade_filters: { filters: { account: { input: ARGS.wallet.account } } } } }, sort: { price: 'asc' } });
+    let n = 0; const ids = (res.result || []).slice(0, 200);
+    for (let c = 0; c < ids.length; c += 10) {
+      const f = await api('/fetch/' + ids.slice(c, c + 10).join(',') + '?query=' + encodeURIComponent(res.id) + '&realm=poe2');
+      for (const r of f.result || []) if (r && r.item) { n += r.item.stackSize || 1; const t = (r.listing.stash && r.listing.stash.name) || ''; W.tabs[t] = 1; }
+    }
+    W[k] = n;
+  }
+  W.tabs = Object.keys(W.tabs);
+  send({ wallet: W });
+}
 for (const job of ARGS.jobs) {
   let out = { key: job.key, total: 0, qid: null, items: [], err: null, step: null, at: Date.now() };
   const rules = ARGS.rules && ARGS.rules.length ? ARGS.rules : [null];
