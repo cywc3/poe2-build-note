@@ -3340,7 +3340,7 @@ function renderStats(si){ if(si==null) si=window.__stSi??stage; window.__stSi=si
     const note=lab==='정신력'&&d!=null&&Math.abs(Math.abs(d)-100)<=5?'<br><small>퀘스트 정신력(+100)이 한쪽만 들어간 것 같아요</small>':'';
     const cell=(v,raw,off)=>off&&raw!=null?`<span class="mute" title="PoB 주 스킬 기준 값">${stFmt(raw,fm)}</span><br><small>다른 스킬</small>`:stFmt(v,fm);
     return head+`<tr><td>${lab}${note}</td><td>${atk?cell(a,ra,offA):stFmt(a,fm)}</td><td>${atk?cell(b,rb,offB):stFmt(b,fm)}</td><td class="${good}">${d==null||Math.abs(d)<0.005?'':(d>0?'+':'')+stFmt(d,fm==='+%'?'n':fm).replace('/초','')}</td></tr>`; }).join('');
-  const S=stages(), cv=S[si]&&S[si].v, need=RAW&&RAW.link&&cv&&(!(cv.ps&&Object.keys(cv.ps).length)||(cv.dv||0)<3);
+  const S=stages(), cv=S[si]&&S[si].v, need=RAW&&RAW.link&&cv&&(!(cv.ps&&Object.keys(cv.ps).length)||(cv.dv||0)<(cv.src&&cv.src.type==='pob'?4:3));
   const fix=need?`<div class="stfix">이 구간(${esc(cv.title||'')})은 목표 능력치(스킬별 DPS 포함)를 새로 받아야 해요. ${canCollect()?'<button class="ghost" id="stRef">↻ 지금 받기</button>':'폰 앱에서 받은 뒤 동기화하면 여기에도 나와요.'}<span id="stMsg"></span></div>`:'';
   box.innerHTML=fix+`<table class="sttab"><thead><tr><th></th><th>내 캐릭터${CH?`<small>${esc(CH.name||'')} · ${CH.level||''}레벨</small>`:''}</th><th>목표${tg?`<small>${esc(tg.label)}</small>`:'<small>능력치 없음</small>'}</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table>${CH&&!mp?`<div class="stfix">내 캐릭터의 DPS·치명타 같은 수치는 캐릭터를 새 방식으로 다시 받아야 나와요. ${canCollect()?'<button class="ghost" id="stMe">↻ 내 캐릭터 다시 받기</button>':'폰 앱에서 내 캐릭터를 다시 받은 뒤 동기화하면 나와요.'}</div>`:''}`;
   // 예전 방식으로 받아 둔 캐릭터면 앱에서 한 번 자동으로 다시 받음
@@ -3498,9 +3498,10 @@ function lVariant(src,o,IX){
   const pri=ids=>ids.filter(id=>A[id]&&A[id][2]>0||isAsc(id)&&A[id][2]>0).map(id=>[id,A[id][0],isAsc(id)?'ASCENDANCY_LARGE':A[id][2]===2?'KEYSTONE':'NOTABLE','']);
   const main=nodes.filter(id=>!isAsc(id)), asc=nodes.filter(isAsc);
   const tree={mainTree:{nodes:main,pri:pri(main)},ascendancyTree:{nodes:asc,pri:pri(asc)}};
-  if(!isP&&o.tree){ if((o.tree.s1||[]).length) tree.set1Tree={nodes:o.tree.s1.map(Number),pri:pri(o.tree.s1.map(Number))}; if((o.tree.s2||[]).length) tree.set2Tree={nodes:o.tree.s2.map(Number),pri:pri(o.tree.s2.map(Number))}; if((o.tree.s3||[]).length) tree.set3Tree={nodes:o.tree.s3.map(Number),pri:pri(o.tree.s3.map(Number))}; }
+  const ST=isP?(o.sets||{}):(o.tree||{});
+  if(ST){ if((ST.s1||[]).length) tree.set1Tree={nodes:ST.s1.map(Number),pri:pri(ST.s1.map(Number))}; if((ST.s2||[]).length) tree.set2Tree={nodes:ST.s2.map(Number),pri:pri(ST.s2.map(Number))}; if((ST.s3||[]).length) tree.set3Tree={nodes:ST.s3.map(Number),pri:pri(ST.s3.map(Number))}; }
   const lvl=isP?o.level:o.level, ascName=isP?o.asc:o.cls;
-  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,dv:3,ps:o.ps||null,skd:o.skd||null,fetched:new Date().toISOString()}}; }
+  return {lvl,ascName,cls:isP?o.cls:(ASC.cls[o.cls]||''),main:isP?o.main:'',v:{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:'',eq,gems,req:null,tree,src,impl:1,dv:4,ps:o.ps||null,skd:o.skd||null,fetched:new Date().toISOString()}}; }
 // 주 스킬: PoB는 PoB가 정한 주 스킬, 캐릭터는 보조 젬이 가장 많은 스킬(전직·아이템 스킬 빼고)
 const L_UTIL=/^(Shroud|Blasphemy|Despair|Grim Bargain|Ravenous Swarm|Eclipse|Ghost Dance|Wind Dancer|Scrap Collector|Herald of .*|Withering Presence|Purity of .*|Archmage|Elemental Conflux|Trinity|Cast on .*|Charge Regulation|Blink|Escape Shot|Dash)$/;
 // 주 스킬 = 보조 젬이 가장 많은 공격·주문 스킬 (유틸·정신·이동 스킬 제외). PoB가 정한 주 스킬은 같은 개수일 때만 우선
@@ -3554,7 +3555,7 @@ async function collectLink(raw0){ await ascLoad(); const raw=structuredClone(raw
   for(const v of raw.builds[0].variants){
     // 예전에 넣은 PoB 구간: 장비 고정 옵션(implicit)이 빠져 있어서 한 번만 다시 받아 장비만 채움 (PoB 내용은 안 바뀜)
     // 예전에 넣은 PoB 구간: 고정 옵션·베이스·퀄리티·능력치(ps)가 빠져 있어서 한 번만 다시 받아 채움 (PoB 내용은 안 바뀜, dv = 데이터 판)
-    if(v.src&&v.src.type==='pob'&&(v.dv||0)<3){ try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); v.eq=x.v.eq; v.impl=1; v.ps=x.v.ps; v.dv=3; done.push(v.title); }catch(e){ fail.push(v.title+'('+e.message+')'); } continue; }
+    if(v.src&&v.src.type==='pob'&&(v.dv||0)<4){ try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); v.eq=x.v.eq; v.impl=1; v.ps=x.v.ps; v.tree=x.v.tree; v.dv=4; /* dv4: 무기 세트 I·II 패시브를 PoB WeaponSet 으로 나눔 */ done.push(v.title); }catch(e){ fail.push(v.title+'('+e.message+')'); } continue; }
     if(!v.src||v.src.type!=='char') continue;
     try{ const o=await lFetch(v.src), x=lVariant(v.src,o,IX); const d=lDiff(v,x.v); v.checked=new Date().toISOString(); done.push(v.title);
       if((v.dv||0)<3){ v.ps=x.v.ps||v.ps; v.skd=x.v.skd; if(!d.length) v.eq=x.v.eq; v.dv=3; } // 예전 캐릭터 구간: 능력치·장비 속성만 채움 (모습은 그대로)

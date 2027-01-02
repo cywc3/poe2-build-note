@@ -1,7 +1,7 @@
 // 폰 앱의 숨은 브라우저가 poe.ninja 페이지 안에서 실행하는 PoB(Path of Building) 링크 수집 스크립트 (async 함수 본문).
 // poe.ninja 'Path of Building link' 페이지(/poe2/pob/<id>)가 받는 원본 코드(/poe2/pob/raw/<id>)를 풀어서 젬·장비·패시브만 추림.
 // ARGS = { id: 'PoB 링크 id', url: '원래 주소' }
-// 돌려주는 값: { url, id, level, cls, asc, main: '주 스킬', fetched, skills: [{ g: ['젬 영어 이름', …], on }], items: [{ slot, r, n, b, ql: 퀄리티, im: [고정 옵션], m: [옵션] }], nodes: [패시브 번호…], ps: { PoB 계산 능력치 } }
+// 돌려주는 값: { url, id, level, cls, asc, main: '주 스킬', fetched, skills: [{ g: ['젬 영어 이름', …], on }], items: [{ slot, r, n, b, ql: 퀄리티, im: [고정 옵션], m: [옵션] }], nodes: [패시브 번호… (무기 세트 노드 빼고)], sets: {s1:[세트 I 노드], s2:[세트 II], s3:[세트 III]}, ps: { PoB 계산 능력치 } }
 // 한글 변환은 웹(tr.js)이 함.
 const id = String(ARGS.id || '').trim();
 if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('PoB 링크 id가 이상해요: ' + id);
@@ -42,6 +42,11 @@ doc.querySelectorAll('Spec Sockets Socket').forEach(s => { const L = raw.get(s.g
 // PoB가 계산해 둔 능력치 (DPS·생명력·저항 등)
 const ps = {}; doc.querySelectorAll('Build > PlayerStat').forEach(x => { const v = parseFloat(x.getAttribute('value')); if (isFinite(v)) ps[x.getAttribute('stat')] = Math.round(v * 100) / 100; });
 if (main) ps._main = main;
-const spec = doc.querySelector('Spec');
-const nodes = String(spec && spec.getAttribute('nodes') || '').split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
-return { url: ARGS.url || ('https://poe.ninja/poe2/pob/' + id), id, level: +B.getAttribute('level') || 0, cls: B.getAttribute('className') || '', asc: B.getAttribute('ascendClassName') || '', main, fetched: new Date().toISOString(), skills, items, nodes, ps };
+// 트리: 켜 둔 Spec(Tree activeSpec, 1부터) — 무기 세트 노드는 Spec 안 <WeaponSet1/2/3 nodes="…"> 에 따로 있고, Spec nodes 에는 전부 섞여 있음
+const specs = [...doc.querySelectorAll('Tree > Spec')], tr = doc.querySelector('Tree');
+const spec = specs[(parseInt(tr && tr.getAttribute('activeSpec'), 10) || 1) - 1] || specs[0] || doc.querySelector('Spec');
+const ids = t => String(t || '').split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
+const sets = {}; if (spec) [...spec.children].forEach(c => { const m = /^WeaponSet(\d)$/.exec(c.tagName); if (m) sets['s' + m[1]] = ids(c.getAttribute('nodes')); });
+const inSet = new Set([].concat(...Object.values(sets)));
+const nodes = ids(spec && spec.getAttribute('nodes')).filter(x => !inSet.has(x));
+return { url: ARGS.url || ('https://poe.ninja/poe2/pob/' + id), id, level: +B.getAttribute('level') || 0, cls: B.getAttribute('className') || '', asc: B.getAttribute('ascendClassName') || '', main, fetched: new Date().toISOString(), skills, items, nodes, sets, ps };
